@@ -1,14 +1,40 @@
-# 🛠️ Guia de Modding & Expansão — Dragon Arena 2D (`v16.1`)
+<div align="center">
 
-Este guia mostra passo a passo como adicionar **novas raças**, **técnicas**, **lutadores**, **transformações/recursos**, **visuais no Canvas** e até converter o motor para **outro anime ou universo original**.
+🌐 **English** | [Português (BR)](MODDING_GUIDE.pt-BR.md)
+
+# 🛠️ Modding & Total Conversion Guide — Dragon Arena 2D (`v16.1`)
+
+[![Engine](https://img.shields.io/badge/Engine-window.DA_(Zero--Build)-f7df1e?style=for-the-badge)](#golden-rule-windowda-without-es-modules-importexport)
+[![Version](https://img.shields.io/badge/Version-v16.1-ff6b00?style=for-the-badge)](#global-combat-balance-constants-config--v161)
+[![Status](https://img.shields.io/badge/Status-Active_Development-2ea44f?style=for-the-badge)](README.md#-public-roadmap--development-status)
+[![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
+
+*Step-by-step guide to adding races, skills, fighters, transformations, vector visuals, and total conversions.*
+
+[← Back to README](README.md) • [Report a Bug / Suggest Idea](https://github.com/77Near77/dragon-arena-2d/issues)
+
+</div>
+
+> **Note:** Dragon Arena 2D is in **active development** (`v16.1`). Upcoming updates (`v16.2+`) will continue expanding combat mechanics, visuals, audio, and modding hooks. All JavaScript object keys, array names, and engine enum strings below match the live codebase verbatim.
 
 ---
 
-## ⚠️ Regra de Ouro: `window.DA` sem ES Modules (`import`/`export`)
+## 📋 Table of Contents
 
-O Dragon Arena 2D foi projetado para abrir com **duplo clique local (`file://`)** e também rodar online no **GitHub Pages / PWA**, sem bundler ou servidor obrigatório. Navegadores bloqueiam `import`/`export` de ES Modules em `file://` por segurança (CORS), portanto **não use `import` nem `export`**.
+- [Golden Rule: `window.DA` Without ES Modules (`import`/`export`)](#golden-rule-windowda-without-es-modules-importexport)
+- [Step 1: Add a New Race in `RACAS` & Heavy `[U]` Signature in `PESADOS_U`](#step-1-add-a-new-race-in-racas--heavy-u-signature-in-pesados_u)
+- [Step 2: Create Skills in `HABILIDADES` (`dados.js`)](#step-2-create-skills-in-habilidades-dadosjs)
+- [Step 3: Register a New Fighter (`PERSONAGENS`, `TRANSFORMACOES_E_RECURSOS`, `PERFIL_PERSONAGEM`)](#step-3-register-a-new-fighter-personagens-transformacoes_e_recursos-and-perfil_personagem)
+- [Step 4: Vector Visuals / Portraits in `render.js` & Balance Validation in `dev-lab.html`](#step-4-vector-visuals--portraits-in-renderjs--balance-validation-in-dev-labhtml)
+- [Converting the Engine to Another Anime or Original Universe](#converting-the-engine-to-another-anime-or-original-universe)
 
-Todos os módulos `.js` usam o padrão **IIFE** compartilhando o namespace global `window.DA`:
+---
+
+## ⚠️ Golden Rule: `window.DA` Without ES Modules (`import`/`export`)
+
+Dragon Arena 2D is designed to run both when **opened directly from disk (`file://`)** and when hosted online (**GitHub Pages / PWA**), with no bundler or server required. Browsers block ES Module `import`/`export` statements on `file://` due to CORS restrictions, so **never use `import` or `export`**.
+
+Every `.js` module uses the **IIFE** pattern sharing the single global `window.DA` namespace:
 
 ```js
 (() => {
@@ -17,43 +43,43 @@ Todos os módulos `.js` usam o padrão **IIFE** compartilhando o namespace globa
     const DA = (window.DA = window.DA || {});
     const { ESTADOS, CONFIG, gameState } = DA;
 
-    // Seu código aqui...
+    // Your code here...
 
     Object.assign(DA, {
-        minhaNovaFuncao
+        myNewFunction
     });
 })();
 ```
 
-### Ordem obrigatória dos `<script>`
-- **Em [`index.html`](./index.html):**
-  `dados.js` → `audio.js` → `render.js` → `efeitos.js` → `fisica.js` → `ia.js` → `combate.js` → controlador inline da UI.
-- **Em [`dev-lab.html`](./dev-lab.html) (modo Headless 60Hz):**
-  Define `window.DA_HEADLESS_LAB = true` e stubs (`render`, `resizeCanvas`, `updateCamera`) antes de carregar `dados.js` → `audio.js` → `efeitos.js` → `fisica.js` → `ia.js` → `combate.js` (**sem** `render.js`).
+### Mandatory `<script>` Load Order
+- **In [`index.html`](index.html):**
+  `dados.js` → `audio.js` → `render.js` → `efeitos.js` → `fisica.js` → `ia.js` → `combate.js` → inline UI controller.
+- **In [`dev-lab.html`](dev-lab.html) (Headless 60Hz mode):**
+  Defines `window.DA_HEADLESS_LAB = true` and stubs (`render`, `resizeCanvas`, `updateCamera`) before loading `dados.js` → `audio.js` → `efeitos.js` → `fisica.js` → `ia.js` → `combate.js` (**without** `render.js`).
 
-> **Dica:** nunca acesse `document` sem checar `typeof document !== "undefined"` dentro de funções de lógica/dados, para manter compatibilidade com o simulador headless e testes em Node.
+> **Tip:** Always guard `document` access with `typeof document !== "undefined"` inside data and logic functions to preserve compatibility with the headless simulator and Node-based tests.
 
-### Constantes de Equilíbrio (`CONFIG` — `v16.1`)
-Em [`dados.js`](./dados.js), o objeto `CONFIG` centraliza os parâmetros globais de ritmo e justiça de combate:
-- `grabRangeBase` (`108`): alcance base em pixels do agarrão `[U]` (Namekuseijin aplica `1.35×` ≈ `146 px`).
-- `grabStartup` (`0.11`): tempo em segundos (`110ms`) antes da captura efetiva do agarrão, permitindo que golpes leves `[J]` interrompam a troca.
-- `comboBreakerKiCost` (`22`), `comboBreakerCooldown` (`4.5`), `comboBreakerMinHits` (`2`), `comboBreakerInvuln` (`0.35`): regras do **Escape de Combo** em `[L]` durante *hitstun*.
-- `hitstopLightFinal` (`0.035`), `hitstopHeavy` (`0.065`), `hitstopUltimate` (`0.090`): congelamento breve de impacto no 4º hit de `[J]`, golpes pesados `[U]` / *Parry Perfeito* e Técnicas Supremas.
+### Global Combat Balance Constants (`CONFIG` — `v16.1`)
+In [`dados.js`](dados.js), the `CONFIG` object centralizes core pacing and combat fairness parameters:
+- `grabRangeBase` (`108`): base pixel reach for the `[U]` grab (Namekians apply `1.35×` ≈ `146 px`).
+- `grabStartup` (`0.11`): startup time in seconds (`110ms`) before the grab connects, allowing fast `[J]` light attacks to interrupt the exchange.
+- `comboBreakerKiCost` (`22`), `comboBreakerCooldown` (`4.5`), `comboBreakerMinHits` (`2`), `comboBreakerInvuln` (`0.35`): **Combo Breaker** rules when pressing `[L]` during *hitstun*.
+- `hitstopLightFinal` (`0.035`), `hitstopHeavy` (`0.065`), `hitstopUltimate` (`0.090`): brief impact freeze frames on the 4th `[J]` hit, `[U]` heavy attacks / *Perfect Parry*, and Ultimate techniques.
 
 ---
 
-## Passo 1: Adicionar uma Nova Raça em `RACAS` e Assinatura `[U]` em `PESADOS_U`
+## Step 1: Add a New Race in `RACAS` & Heavy `[U]` Signature in `PESADOS_U`
 
-Abra [`dados.js`](./dados.js) e localize o objeto `RACAS` (por volta da linha `2195`). Cada chave define os atributos base, tipo de ataque `[K]`, paleta padrão, estilo de cabelo e passiva racial.
+Open [`dados.js`](dados.js) and locate the `RACAS` object (around line `2195`). Each key defines base stats, `[K]` secondary attack type, default color palette, hair style, and racial passive.
 
-### 1.1. Cadastrando em `RACAS` (`dados.js`)
+### 1.1. Registering in `RACAS` (`dados.js`)
 
 ```js
 ciborgue_solar: {
     id: "ciborgue_solar",
-    tag: "CIBORGUE",
-    nome: "Ciborgues Solares",
-    nomeExibicao: "CIBORGUE SOLAR",
+    tag: "CYBORG",
+    nome: "Solar Cyborgs",
+    nomeExibicao: "SOLAR CYBORG",
     vidaMax: 102,
     kiMax: 112,
     kiRegenCarga: 38,
@@ -64,9 +90,9 @@ ciborgue_solar: {
     defesaRegen: 21,
     reducaoDanoDefesa: 0.75,
     defesaExaustaoMin: 40,
-    velMod: 1.02,                  // Opcional: multiplicador de velocidade base
-    kiCargaMod: 1.04,              // Opcional: multiplicador de carga de Ki
-    tipoK: "projetil",             // "projetil", "elastico", "death_beam", "projetil_sombrio", "hakai_orb" ou "padrao"
+    velMod: 1.02,                  // Optional: base movement speed multiplier
+    kiCargaMod: 1.04,              // Optional: Ki charge rate multiplier
+    tipoK: "projetil",             // "projetil", "elastico", "death_beam", "projetil_sombrio", "hakai_orb", or "padrao"
     corAura: "#f59e0b",
     corEnergia: "#fbbf24",
     corEnergiaNucleo: "#fefce8",
@@ -75,75 +101,75 @@ ciborgue_solar: {
     corFaixa: "#ef4444",
     corPele: "#f5caa0",
     corCabelo: "#0f172a",
-    estiloCabelo: "ciborgue_solar", // Usado em render.js (ou reutilize "saiyajin", "humano", "anjo", etc.)
+    estiloCabelo: "ciborgue_solar", // Handled in render.js (or reuse "saiyajin", "humano", "anjo", etc.)
     estiloRacial: {
         personalidadeIA: "disciplinado"
     },
     passivaConfig: {
-        // Parâmetros lidos pela lógica de combate se você implementar uma passiva customizada
+        // Parameters read by combat logic if you implement a custom passive
     },
     passiva: {
-        nome: "Núcleo Fotônico",
-        descricaoCurta: "Equilíbrio ofensivo com alta reserva de Ki"
+        nome: "Photonic Core",
+        descricaoCurta: "Balanced offense with a high Ki reserve"
     }
 }
 ```
 
-### 1.2. Assinatura do Golpe Pesado `[U]` em `PESADOS_U` (`dados.js`)
+### 1.2. Heavy Attack `[U]` Signature in `PESADOS_U` (`dados.js`)
 
-Logo abaixo de `COMBO_STEPS`, localize `PESADOS_U.byRace` (e `PESADOS_U.overrides` para exceções por personagem):
+Right below `COMBO_STEPS`, locate `PESADOS_U.byRace` (and `PESADOS_U.overrides` for per-fighter overrides):
 
 ```js
 ciborgue_solar: {
-    grabName: "Trava Fotônica",
-    spinName: "Impacto Solar",
-    visualType: "kinetic_bash", // Visual suportado: meteor_dive, mystic_palm, majin_ball, imperial_pierce,
+    grabName: "Photonic Lock",
+    spinName: "Solar Impact",
+    visualType: "kinetic_bash", // Supported visuals: meteor_dive, mystic_palm, majin_ball, imperial_pierce,
                                 // kinetic_bash, dragon_palm, abyssal_slash, telekinetic_hold, hakai_rush,
                                 // staff_pulse, vengeful_charge, elite_squad, dark_dragon, colossus_slam,
                                 // brutal_ram, janemba_cubes, power_pole, saiyan_impact
-    rangedGrab: false,          // true permite agarrão à distância (ex: Namek / Shin-jin)
-    grabReachMult: 1.10,        // Opcional: multiplicador de alcance do agarrão
-    slamAngleBias: 1.12         // Opcional: força/inclinação da queda por altura
+    rangedGrab: false,          // true enables ranged grabs (e.g. Namekian / Shin-jin)
+    grabReachMult: 1.10,        // Optional: grab reach multiplier
+    slamAngleBias: 1.12         // Optional: height-fall slam force/angle bias
 }
 ```
 
-### 1.3. Integração opcional na UI, IA e Matriz
-- **Tela de Seleção ([`index.html`](./index.html)):** adicione `{ racaId: "ciborgue_solar", label: "Ciborgues Solares" }` no array `groups` dentro de `buildRosterGrid()` para a nova raça aparecer agrupada na grade.
-- **Técnicas padrão da raça:** adicione a chave em `DEFAULT_SKILLS_BY_RACE` em [`combate.js`](./combate.js) e [`dev-lab.html`](./dev-lab.html) (usado na Matriz Raça × Classe).
-- **Humor de Combate da IA ([`ia.js`](./ia.js)):** opcionalmente adicione um ramo para o novo `racaId` em `updateCombatMood` e `getMoodModifiers`.
+### 1.3. Optional UI, AI & Matrix Integration
+- **Fighter Select Screen ([`index.html`](index.html)):** add `{ racaId: "ciborgue_solar", label: "Solar Cyborgs" }` to the `groups` array inside `buildRosterGrid()` so the new race appears grouped in the roster grid.
+- **Default Racial Skills:** add the key to `DEFAULT_SKILLS_BY_RACE` in [`combate.js`](combate.js) and [`dev-lab.html`](dev-lab.html) (used by the Race × Class matrix).
+- **AI Combat Mood ([`ia.js`](ia.js)):** optionally add a branch for the new `racaId` inside `updateCombatMood` and `getMoodModifiers`.
 
 ---
 
-## Passo 2: Criar Técnicas em `HABILIDADES` (`dados.js`)
+## Step 2: Create Skills in `HABILIDADES` (`dados.js`)
 
-No objeto `HABILIDADES` (início de [`dados.js`](./dados.js)), cada técnica define `slot`:
-- `"especial"` → disparada ao **tocar** `[I]`
-- `"ultimate"` → carregada ao **segurar** `[I]`
+In the `HABILIDADES` object (near the top of [`dados.js`](dados.js)), each skill defines a `slot`:
+- `"especial"` → fired by **tapping** `[I]`
+- `"ultimate"` → charged by **holding** `[I]`
 
-O motor suporta **6 tipos** (`tipo`):
+The engine supports **6 skill archetypes** (`tipo`):
 
-### 1. `feixe` (Beam contínuo — participa de *Beam Clash*)
+### 1. `feixe` (Continuous Beam — participates in *Beam Clash*)
 ```js
 raio_solar: {
     id: "raio_solar",
-    nome: "RAIO SOLAR",
+    nome: "SOLAR BEAM",
     slot: "especial",
     tipo: "feixe",
     tier: 3,
     danoBase: 19,
     custoKi: 50,
     cooldown: 1.5,
-    larguraFeixe: 34,     // Opcional
+    larguraFeixe: 34,     // Optional
     corNucleo: "#fef9c3",
     corAura: "#f59e0b"
 }
 ```
 
-### 2. `esfera` (Projétil gigante carregável com explosão em área)
+### 2. `esfera` (Chargeable Giant Sphere with AoE Blast)
 ```js
 estrela_cadente: {
     id: "estrela_cadente",
-    nome: "ESTRELA CADENTE",
+    nome: "SHOOTING STAR",
     slot: "ultimate",
     tipo: "esfera",
     tier: 5,
@@ -151,17 +177,17 @@ estrela_cadente: {
     custoKi: 50,
     cooldown: 4.0,
     tempoCargaMax: 1.40,
-    raioMult: 1.10,       // Opcional
+    raioMult: 1.10,       // Optional
     corNucleo: "#ffffff",
     corAura: "#f97316"
 }
 ```
 
-### 3. `perfurante` (Feixe fino ultrarrápido com penetração de defesa)
+### 3. `perfurante` (Ultra-Fast Thin Piercing Beam with Guard Penetration)
 ```js
 lanca_fotonica: {
     id: "lanca_fotonica",
-    nome: "LANÇA FOTÔNICA",
+    nome: "PHOTONIC LANCE",
     slot: "especial",
     tipo: "perfurante",
     tier: 3,
@@ -176,11 +202,11 @@ lanca_fotonica: {
 }
 ```
 
-### 4. `rajada_rapida` (Rajada sequencial de múltiplos projéteis)
+### 4. `rajada_rapida` (Sequential Multi-Projectile Barrage)
 ```js
 salva_prismatica: {
     id: "salva_prismatica",
-    nome: "SALVA PRISMÁTICA",
+    nome: "PRISMATIC BARRAGE",
     slot: "especial",
     tipo: "rajada_rapida",
     tier: 3,
@@ -195,11 +221,11 @@ salva_prismatica: {
 }
 ```
 
-### 5. `explosao_area` (Onda expansiva centrada no lutador)
+### 5. `explosao_area` (Fighter-Centered Expanding Shockwave)
 ```js
 pulso_supernova: {
     id: "pulso_supernova",
-    nome: "PULSO SUPERNOVA",
+    nome: "SUPERNOVA PULSE",
     slot: "ultimate",
     tipo: "explosao_area",
     tier: 5,
@@ -214,11 +240,11 @@ pulso_supernova: {
 }
 ```
 
-### 6. `cortante` (Disco ou onda de lâmina com alta penetração)
+### 6. `cortante` (High-Penetration Disc or Blade Wave)
 ```js
 lamina_eclipse: {
     id: "lamina_eclipse",
-    nome: "LÂMINA ECLIPSE",
+    nome: "ECLIPSE BLADE",
     slot: "especial",
     tipo: "cortante",
     tier: 3,
@@ -228,7 +254,7 @@ lamina_eclipse: {
     penetracaoDefesa: 0.55,
     velocidade: 880,
     raio: 27,
-    formaProjetil: "onda_lamina", // Opcional: estilo visual de lâmina em arco
+    formaProjetil: "onda_lamina", // Optional: arc-shaped blade visual style
     corNucleo: "#fbcfe8",
     corAura: "#db2777"
 }
@@ -236,19 +262,19 @@ lamina_eclipse: {
 
 ---
 
-## Passo 3: Cadastrar Novo Lutador (`PERSONAGENS`, `TRANSFORMACOES_E_RECURSOS` e `PERFIL_PERSONAGEM`)
+## Step 3: Register a New Fighter (`PERSONAGENS`, `TRANSFORMACOES_E_RECURSOS`, and `PERFIL_PERSONAGEM`)
 
-Todos esses registros ficam em [`dados.js`](./dados.js).
+All three registries live in [`dados.js`](dados.js).
 
-### 3.1. Cadastro em `PERSONAGENS`
-Adicione um objeto ao array `PERSONAGENS` (por volta da linha `3013`):
+### 3.1. Entry in `PERSONAGENS`
+Append a fighter object to the `PERSONAGENS` array (around line `3013`):
 
 ```js
 {
     id: "solaris_prime",
     nome: "Solaris",
-    saga: "Filmes & Especiais",    // Ex: "Saga Super", "Saga Majin Buu", "Dragon Ball Clássico", etc.
-    racaId: "ciborgue_solar",      // Ou qualquer raça existente (ex: "saiyajin", "humano", "anjo")
+    saga: "Filmes & Especiais",    // e.g. "Saga Super", "Saga Majin Buu", "Dragon Ball Clássico", etc.
+    racaId: "ciborgue_solar",      // Or any existing race (e.g. "saiyajin", "humano", "anjo")
     classeId: "tatico",            // "duelista" | "guerreiro" | "mago" | "juggernaut" | "tatico"
     especialId: "raio_solar",
     ultimateId: "estrela_cadente",
@@ -257,20 +283,20 @@ Adicione um objeto ao array `PERSONAGENS` (por volta da linha `3013`):
     corPrimaria: "#1e293b",
     corSecundaria: "#f59e0b",
     corCabelo: "#fde047",
-    corPele: "#f5caa0",            // Opcional: sobrescreve a cor de pele da raça
-    propulsaoAerea: null           // Opcional: "nuvem_voadora" ou "jetpack"
+    corPele: "#f5caa0",            // Optional: overrides the race's default skin color
+    propulsaoAerea: null           // Optional: "nuvem_voadora" or "jetpack"
 }
 ```
 
-### 3.2. Configurar `[O]` em `TRANSFORMACOES_E_RECURSOS`
-Você pode escolher entre **3 formatos** para o botão `[O]`:
+### 3.2. Configure `[O]` in `TRANSFORMACOES_E_RECURSOS`
+Choose from **3 formats** for the `[O]` action button:
 
-#### Opção A: Recurso Tático Único (`tipo: "recurso"`)
+#### Option A: Unique Tactical Resource (`tipo: "recurso"`)
 ```js
 solaris_prime: {
     tipo: "recurso",
-    subtipo: "explosao_ki", // Ou subtipos nativos como "bastao_magico", "barreira_cinetica", etc.
-    nome: "SOBRECARGA SOLAR",
+    subtipo: "explosao_ki", // Or built-in subtypes like "bastao_magico", "barreira_cinetica", etc.
+    nome: "SOLAR OVERDRIVE",
     custoKi: 35,
     cooldown: 12.0,
     duracao: 6.0,
@@ -280,7 +306,7 @@ solaris_prime: {
 }
 ```
 
-#### Opção B: Transformação Linear (`tipo: "transformacao"`)
+#### Option B: Linear Transformation (`tipo: "transformacao"`)
 ```js
 solaris_prime: {
     tipo: "transformacao",
@@ -305,7 +331,7 @@ solaris_prime: {
             modificadores: []
         },
         {
-            nome: "MODO SUPERNOVA",
+            nome: "SUPERNOVA MODE",
             custoKi: 45,
             classeId: "mago",
             corCabelo: "#ffffff",
@@ -322,15 +348,15 @@ solaris_prime: {
             kiRegenMult: 1.06,
             guardaMult: 1.0,
             alcanceMult: 1.0,
-            especialIdOverride: "lanca_fotonica",   // Opcional
-            ultimateIdOverride: "pulso_supernova",  // Opcional
+            especialIdOverride: "lanca_fotonica",   // Optional
+            ultimateIdOverride: "pulso_supernova",  // Optional
             modificadores: []
         }
     ]
 }
 ```
 
-#### Opção C: Transformação Ramificada (`tipo: "transformacao_ramificada"` — Segurar `[O]` + `J/K/U/L`)
+#### Option C: Branched Transformation (`tipo: "transformacao_ramificada"` — Hold `[O]` + `J/K/U/L`)
 ```js
 solaris_prime: {
     tipo: "transformacao_ramificada",
@@ -339,29 +365,29 @@ solaris_prime: {
     defaultTapKey: "j",
     formas: [
         { nome: "BASE", classeId: "tatico", escalaVisual: 1.0, escalaFisica: 1.0, danoMult: 1.0, velMult: 1.0, kiRegenMult: 1.0, guardaMult: 1.0, alcanceMult: 1.0, modificadores: [] },
-        { nome: "FORMA ÁGIL", custoKi: 40, classeId: "duelista", corAura: "#38bdf8", escalaVisual: 1.0, escalaFisica: 1.0, danoMult: 1.05, velMult: 1.12, kiRegenMult: 1.05, guardaMult: 1.0, alcanceMult: 1.0, modificadores: [] },
-        { nome: "FORMA TITÃ", custoKi: 50, classeId: "juggernaut", corAura: "#ef4444", escalaVisual: 1.12, escalaFisica: 1.05, danoMult: 1.12, velMult: 0.96, kiRegenMult: 1.0, guardaMult: 1.10, alcanceMult: 1.05, modificadores: [] }
+        { nome: "AGILE FORM", custoKi: 40, classeId: "duelista", corAura: "#38bdf8", escalaVisual: 1.0, escalaFisica: 1.0, danoMult: 1.05, velMult: 1.12, kiRegenMult: 1.05, guardaMult: 1.0, alcanceMult: 1.0, modificadores: [] },
+        { nome: "TITAN FORM", custoKi: 50, classeId: "juggernaut", corAura: "#ef4444", escalaVisual: 1.12, escalaFisica: 1.05, danoMult: 1.12, velMult: 0.96, kiRegenMult: 1.0, guardaMult: 1.10, alcanceMult: 1.05, modificadores: [] }
     ],
     ramos: {
-        j: { key: "J", nome: "FORMA ÁGIL", formIndex: 1, custoKi: 40 },
-        k: { key: "K", nome: "FORMA TITÃ", formIndex: 2, custoKi: 50 },
-        l: { key: "L", nome: "REVERTER À BASE", formIndex: 0, isRevert: true, kiRefund: 15 }
+        j: { key: "J", nome: "AGILE FORM", formIndex: 1, custoKi: 40 },
+        k: { key: "K", nome: "TITAN FORM", formIndex: 2, custoKi: 50 },
+        l: { key: "L", nome: "REVERT TO BASE", formIndex: 0, isRevert: true, kiRefund: 15 }
     }
 }
 ```
 
-### 3.3. Ajuste Fino em `PERFIL_PERSONAGEM` (`dados.js`)
-Adicione a entrada com o mesmo `id` para ajustar multiplicadores sutis e o comportamento tático da IA (campos omitidos herdam `DEFAULT_PERFIL_PERSONAGEM`):
+### 3.3. Fine-Tuning in `PERFIL_PERSONAGEM` (`dados.js`)
+Add an entry with the same `id` to tune subtle combat multipliers and tactical AI preferences (any omitted fields inherit from `DEFAULT_PERFIL_PERSONAGEM`):
 
 ```js
 solaris_prime: {
-    titulo: "Engenharia Solar",
+    titulo: "Solar Engineering",
     comboVelMult: 1.04,
     especialPrepMult: 0.94,
     ultimateRaioMult: 1.05,
     iaPreferencia: { meleeBias: 1.05, beamBias: 1.12, guardBias: 1.06 },
     formas: {
-        "MODO SUPERNOVA": {
+        "SUPERNOVA MODE": {
             especialDanoMult: 1.06,
             iaPreferencia: { beamBias: 1.18, ultimateBias: 1.10 }
         }
@@ -371,43 +397,43 @@ solaris_prime: {
 
 ---
 
-## Passo 4: Visual/Retrato em `render.js` e Validação no `dev-lab.html`
+## Step 4: Vector Visuals / Portraits in `render.js` & Balance Validation in `dev-lab.html`
 
-### 4.1. Como funciona o Visual Vetorial em [`render.js`](./render.js)
-Mesmo sem editar `render.js`, todo personagem novo já recebe automaticamente:
-- **Corpo e proporções** pela propriedade `silhueta` (`SILHOUETTE_METRICS`: `padrao`, `gordo`, `esbelto`, `pequeno`, `gigante`, `musculoso`, `oozaru`).
-- **Paleta de traje, detalhes, cabelo e pele** vinda de `corPrimaria`, `corSecundaria`, `corCabelo`, `corPele`.
-- **Avatar circular na tela de seleção** gerado automaticamente via `generateFighterAvatarDataURL(...)`.
-- **Retrato dinâmico no HUD** desenhado em tempo real por `drawFighterPortrait(...)`, reagindo a dano, transformações e humor de combate.
+### 4.1. How Vector Rendering Works in [`render.js`](render.js)
+Even without editing `render.js`, every new fighter automatically receives:
+- **Body & proportions** from `silhueta` (`SILHOUETTE_METRICS`: `padrao`, `gordo`, `esbelto`, `pequeno`, `gigante`, `musculoso`, `oozaru`).
+- **Outfit, trim, hair, and skin palette** from `corPrimaria`, `corSecundaria`, `corCabelo`, and `corPele`.
+- **Circular Fighter Select avatar** auto-generated via `generateFighterAvatarDataURL(...)`.
+- **Dynamic HUD portrait** drawn in real time by `drawFighterPortrait(...)`, reacting to damage, transformations, and combat mood.
 
-Para criar traços exclusivos (capa, capacete, cicatriz, corte de cabelo inédito, auréola, etc.), abra [`render.js`](./render.js) e localize `drawFighterBody(...)` (por volta da linha `1518`):
-1. Crie uma flag a partir de `estiloVisual` (que recebe `personagem.id`):
+To add bespoke visual traits (cape, helmet, scar, unique hairstyle, halo, etc.), open [`render.js`](render.js) and locate `drawFighterBody(...)` (around line `1518`):
+1. Create a flag from `estiloVisual` (which receives `personagem.id`):
    ```js
    const isSolaris = estiloVisual === "solaris_prime";
    ```
-2. Use `isSolaris` no desenho do tronco/armadura ou no bloco de cabelos/acessórios (por volta das linhas `3695–4550`, onde `raca.estiloCabelo` e `estiloVisual` são tratados). Como `generateFighterAvatarDataURL` e `drawFighterPortrait` também chamam `drawFighterBody`, o visual customizado aparece na **luta**, no **HUD** e no **card de seleção** de uma só vez.
+2. Use `isSolaris` when drawing the torso/armor or inside the hair & accessories block (around lines `3695–4550`, where `raca.estiloCabelo` and `estiloVisual` are handled). Because both `generateFighterAvatarDataURL` and `drawFighterPortrait` also call `drawFighterBody`, your custom artwork appears in **combat**, the **HUD**, and the **roster card** automatically.
 
-### 4.2. Validar o Equilíbrio no [`dev-lab.html`](./dev-lab.html)
-Antes de publicar seu personagem ou mod:
-1. Abra [`dev-lab.html`](./dev-lab.html) diretamente no navegador (`file://`).
-2. Teste primeiro no modo **3. Duelo 1v1 em Lote**:
-   - Escolha seu novo lutador contra referências do elenco (ex.: `goku_fim`, `vegeta_z`, `super_buu`).
-   - Defina **20** ou **50 lutas**, marque **Espelhamento de Lados (P1 ↔ P2)** e informe uma **Seed PRNG** (ex.: `v16-test`) para resultados reproduzíveis.
-3. Depois rode **1. Benchmark Elenco Oficial** (ou filtre pela raça/classe) e exporte o `.csv`.
-4. **Critérios saudáveis de balanceamento:**
-   - Taxa de vitória geral entre **45% e 55%** em confrontos neutros.
-   - Equilíbrio P1 vs P2 próximo de **50% / 50%** com espelhamento ligado.
-   - Se estiver forte ou fraco demais, ajuste os multiplicadores em `PERFIL_PERSONAGEM` ou `TRANSFORMACOES_E_RECURSOS` e rode o mesmo seed novamente para comparar o impacto exato.
+### 4.2. Balance Validation in [`dev-lab.html`](dev-lab.html)
+Before publishing your fighter or mod:
+1. Open [`dev-lab.html`](dev-lab.html) directly in your browser (`file://`).
+2. Start with **Mode 3: Batch 1v1 Duel**:
+   - Pit your new fighter against roster benchmarks (e.g., `goku_fim`, `vegeta_z`, `super_buu`).
+   - Set **20** or **50 fights**, enable **Side Mirroring (`P1 ↔ P2`)**, and enter a **PRNG Seed** (e.g., `v16-test`) for deterministic, reproducible runs.
+3. Next, run **Mode 1: Official Roster Benchmark** (or filter by race/class) and export the `.csv` telemetry.
+4. **Healthy balance targets:**
+   - Overall win rate between **45% and 55%** in neutral matchups.
+   - `P1` vs `P2` symmetry close to **50% / 50%** with side mirroring enabled.
+   - If a fighter is over- or under-performing, tweak multipliers in `PERFIL_PERSONAGEM` or `TRANSFORMACOES_E_RECURSOS` and re-run with the exact same seed to measure the delta.
 
 ---
 
-## 🌌 Convertendo a Engine para Outro Anime ou Universo Original
+## 🌌 Converting the Engine to Another Anime or Original Universe
 
-Como toda a mecânica (voo 360°, combos, *Parry*, *Beam Clash*, queda por altura, 2v2, Modo História e Torneios) é guiada por dados em [`dados.js`](./dados.js), você pode criar um **total conversion** sem reescrever o motor:
+Because core combat mechanics (360° flight, combos, *Parry*, *Beam Clash*, height-fall damage, `2v2`, Story Mode, and Tournaments) are data-driven inside [`dados.js`](dados.js), you can build a **total conversion** without rewriting the engine:
 
-1. **Arenas ([`dados.js`](./dados.js) → `ARENAS`):** troque nomes e paletas (`skyStops`, `groundTop`, `farMountainColor`, `rockColor`) para cenários do seu universo.
-2. **Raças & Classes (`RACAS`, `CLASSES`, `PESADOS_U`):** renomeie as raças para clãs, organizações ou estilos de luta (ex.: *Ninjas*, *Shinigamis*, *Caçadores*, *Mechas*).
-3. **Elenco, Técnicas & Transformações (`PERSONAGENS`, `HABILIDADES`, `TRANSFORMACOES_E_RECURSOS`, `FUSOES`):** substitua os 86 lutadores e 143 habilidades pelos seus personagens, transformações e fusões.
-4. **Campanha (`STORY_SAGAS`):** crie suas próprias sagas, episódios, falas pré-luta e regras especiais.
-5. **Áudio Customizado ([`audio.js`](./audio.js)):** além do sintetizador Web Audio nativo, você pode definir `window.DA_CUSTOM_AUDIO = { beam_fire: "sfx/meu_golpe.mp3", transform: "sfx/minha_transf.ogg" }` (qualquer chave não mapeada continua usando o som procedural como fallback).
-6. **PWA (`manifest.json` e `sw.js`):** atualize `name`, `short_name` e `CACHE_NAME` ao publicar sua variação no GitHub Pages.
+1. **Arenas ([`dados.js`](dados.js) → `ARENAS`):** replace stage names and color palettes (`skyStops`, `groundTop`, `farMountainColor`, `rockColor`) to match your world.
+2. **Races & Classes (`RACAS`, `CLASSES`, `PESADOS_U`):** repurpose races into clans, factions, or fighting styles (e.g., *Shinobi*, *Soul Reapers*, *Hunters*, *Mechs*).
+3. **Roster, Skills & Transformations (`PERSONAGENS`, `HABILIDADES`, `TRANSFORMACOES_E_RECURSOS`, `FUSOES`):** swap out the 86 fighters and 143 skills for your own characters, forms, and fusion pairs.
+4. **Campaign (`STORY_SAGAS`):** author custom sagas, episodes, pre-fight dialogues, and special match rules.
+5. **Custom Audio ([`audio.js`](audio.js)):** alongside the built-in Web Audio synthesizer, you can define `window.DA_CUSTOM_AUDIO = { beam_fire: "sfx/my_beam.mp3", transform: "sfx/my_transform.ogg" }` (any unmapped key automatically falls back to procedural audio).
+6. **PWA (`manifest.json` & `sw.js`):** update `name`, `short_name`, and `CACHE_NAME` before deploying your fork or conversion to GitHub Pages.

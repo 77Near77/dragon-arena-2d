@@ -1,133 +1,156 @@
 <div align="center">
 
-# 🐉 Dragon Arena 2D — `v16.1`
+🌐 **English** | [Português (BR)](README.pt-BR.md)
 
-**Arena Fighter 2D de voo livre 360° em HTML5 Canvas e JavaScript puro — Open Source, Zero Dependências, Offline (`file://`) & PWA Ready.**
+# 🐉 DRAGON ARENA 2D
 
-[![HTML5 Canvas](https://img.shields.io/badge/Engine-HTML5%20Canvas%202D-e34f26?style=for-the-badge&logo=html5&logoColor=white)](#arquitetura-modular-windowda--como-criar-variações)
-[![Vanilla JS](https://img.shields.io/badge/Vanilla%20JS-Zero%20Dependencies-f7df1e?style=for-the-badge&logo=javascript&logoColor=black)](#arquitetura-modular-windowda--como-criar-variações)
-[![Offline / PWA Ready](https://img.shields.io/badge/Offline%20%2F%20PWA-Ready-0ea5e9?style=for-the-badge&logo=pwa&logoColor=white)](#como-jogar-online--offline)
-[![86 Fighters](https://img.shields.io/badge/Roster-86%20Fighters%20%E2%80%A2%2013%20Races-f97316?style=for-the-badge)](#destaques-das-mecânicas)
-[![MIT License](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](./LICENSE)
+### High-Speed 2D Aerial Anime Arena Fighter & Modular Open-Source Engine
 
-*Fangame gratuito e open-source inspirado em **Dragon Ball Z: Budokai Tenkaichi 3** e **Dragon Ball: Sparking! ZERO**, projetado também como template/engine modular 2D para estudo, balanceamento e criação de novos jogos.*
+[![Version](https://img.shields.io/badge/Version-v16.1-ff6b00?style=for-the-badge)](https://github.com/77Near77/dragon-arena-2d)
+[![Status](https://img.shields.io/badge/Status-Active_Development-2ea44f?style=for-the-badge)](#-public-roadmap--development-status)
+[![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
+[![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero_(Vanilla_JS)-f7df1e?style=for-the-badge)](#architecture)
+[![PWA Ready](https://img.shields.io/badge/Mobile-PWA_%26_Multi--Touch-8a2be2?style=for-the-badge)](#platforms--controls)
 
-[🚀 Como Jogar](#-como-jogar-online--offline) • [🎮 Controles](#-controles) • [⚡ Mecânicas](#-destaques-das-mecânicas) • [🧩 Arquitetura & Modding](#-arquitetura-modular-windowda--como-criar-variações) • [🌐 English Summary](#-english-summary)
+### [▶ PLAY LIVE IN BROWSER (PC & MOBILE)](https://77near77.github.io/dragon-arena-2d/)
+
+*English Documentation • [Read Modding & Conversion Guide](MODDING_GUIDE.md) • [Report a Bug / Suggest Idea](https://github.com/77Near77/dragon-arena-2d/issues)*
 
 </div>
 
 ---
 
-## 🌟 Visão Geral
+## 🚧 Project Status & Note from the Creator
 
-**Dragon Arena 2D** coloca combates aéreos em alta velocidade dentro de arenas de `2400×1400` com física de voo 360°, queda por altura com recuperação aérea, disputa de poderes (*Beam Clash*), deflexão de projéteis, *Parry Perfeito* (150ms), transformações em tempo real, fusões em combate e áudio procedural via Web Audio API — tudo rodando diretamente no navegador sem nenhuma biblioteca externa, bundler ou servidor obrigatório.
-
----
-
-## 🚀 Como Jogar (Online & Offline)
-
-### 1. Direto no Navegador (GitHub Pages)
-Se o repositório estiver publicado no GitHub Pages:
-1. Acesse a URL publicada (ex.: `https://<seu-usuario>.github.io/dragon-arena-2d/`).
-2. Jogue imediatamente em desktop, notebook ou celular — todo o progresso do Modo História e os remapeamentos de controles são salvos localmente via `localStorage`.
-
-### 2. Instalar como App no Celular (PWA)
-Quando servido via HTTPS (como no GitHub Pages), o jogo registra automaticamente o [`manifest.json`](./manifest.json) e o Service Worker ([`sw.js`](./sw.js)):
-- **Android (Chrome / Edge):** toque no menu `⋮` → **"Instalar aplicativo"** ou **"Adicionar à tela inicial"**.
-- **iOS (Safari):** toque em **Compartilhar** → **"Adicionar à Tela de Início"**.
-- O app abre em modo **tela cheia** e **paisagem**, com HUD Multi-Touch adaptativo e suporte a execução offline após o primeiro carregamento.
-
-### 3. Offline Local (`file://`) — Sem Servidor e Sem Build
-1. Baixe o ZIP do repositório (ou faça `git clone`).
-2. Dê um duplo clique em [`index.html`](./index.html) para abrir diretamente no navegador (`file://`).
-3. Para testar balanceamento e simular centenas de lutas em 60Hz, abra [`dev-lab.html`](./dev-lab.html) diretamente no navegador.
+> **This project is actively under development!**  
+> Dragon Arena 2D is my first game development project, built both as a passionate tribute to *Dragon Ball* and as a hands-on study in game architecture, UX, and programming. **I am not done yet** — I will continue rolling out major UI/UX, visual, audio, and online multiplayer updates, as well as fixing bugs reported by players.  
+>
+> Found a bug, balance issue, or layout glitch on desktop or mobile? Please open an **[Issue](https://github.com/77Near77/dragon-arena-2d/issues)** — your feedback directly shapes upcoming patches!
 
 ---
 
-## 🎮 Controles
+## ✨ Key Features
 
-O jogo possui **3 predefinições de teclado** (`SOLO_CLASSICO`, `COMPACTO_TKL` e `NUMPAD_100`) com **remapeamento livre para P1 e P2**, suporte nativo à **Gamepad API** e **HUD Multi-Touch** completo para dispositivos móveis.
-
-| Ação | Teclado Solo (`SOLO_CLASSICO`) | Compacto 60%/TKL — P1 (`COMPACTO_TKL`) | Compacto 60%/TKL — P2 (`COMPACTO_TKL`) | Gamepad API | Multi-Touch Mobile |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Voo 360°** | `W` `A` `S` `D` | `W` `A` `S` `D` | `↑` `↓` `←` `→` | Analógico / D-Pad | Joystick Virtual 360° |
-| **Combo Corpo a Corpo** | `J` | `F` | `J` | `X` | Botão `J` (COMBO) |
-| **Secundário / Ki / Elástico / Death Beam** | `K` | `G` | `K` | `Y` | Botão `K` (KI) |
-| **Pesado / Agarrão (108 px • Namek 1.35× • 110ms startup)** | `U` | `H` | `U` | `B` | Botão `U` (PESADO) |
-| **Especial (Toque) / Ultimate (Segurar)** | `I` | `R` | `I` | `A` | Botão `I` (ESP/ULT) |
-| **Transformação / Recurso / Ramificada (Segurar + J/K/U/L)** | `O` | `T` | `O` | `RT` | Botão `O` (TRANSF) |
-| **Teleporte / Escape de Combo (22 Ki, CD 4.5s) / Dragon Dash (Segurar)** | `L` | `Y` | `L` | `RB` | Botão `L` (DASH) |
-| **Carregar Ki** | `Espaço` | `C` | `Espaço` | `LT` | Botão `KI` (CARGA) |
-| **Defesa / Parry Perfeito (150ms)** | `L-Shift` | `V` | `R-Shift` | `LB` | Botão `DEF` (PARRY) |
-| **Trocar Alvo (2v2) / Menu de Fusão** | `Q` | `Q` | `P` | `Select` | Botão `Q` (ALVO) |
-
-> **Atalhos úteis durante a partida:** `H` ou `F1` oculta/exibe o painel de controles • `M` alterna o áudio mudo • `Tab` alterna a velocidade da simulação (`1x` / `2x` / `4x`) • `Esc` pausa a luta.
-> **Mobile / Touch:** configure o modo (`AUTO` / `ON` / `OFF`), lado dominante (`DESTRO` / `CANHOTO`), escala (`85%` / `100%` / `115%`) e opacidade (`35%`–`85%`) pelo botão de configurações.
-
----
-
-## ⚡ Destaques das Mecânicas
-
-- **Escape de Combo (`[L]` durante combo inimigo) & Combate Calibrado (`v16.1`):**
-  - Ao receber 2+ hits corpo a corpo consecutivos em *hitstun*, pressionar `[L]` dispara o **Escape de Combo** (`22 Ki`, cooldown de `4.5s`, `0.35s` de invulnerabilidade), afastando o atacante sem causar dano.
-  - Agarrão `[U]` calibrado para **`108 px`** (`1.35×` em Namekuseijin) com **`110ms` de startup** interrompível por golpes leves `[J]`, *hitstop* diferenciado (`35ms` no 4º hit, `65ms` em `[U]`/Parry e `90ms` na Suprema), sinais visuais limpos no corpo (Guarda Frágil `< 30% DEF` âmbar/vermelha pulsante e lampejo azul/dourado ao cruzar `50`/`80 Ki`), curva em escada no Modo História e **Ficha Descritiva** na Seleção (exibindo Raça/Passiva, Classe/Bônus e técnicas `[I]`/`[Seg. I]`/`[O]`).
-- **86 Lutadores em 13 Raças & 8 Arenas:**
-  - **Raças:** `Saiyajin`, `Majin`, `Namekuseijin`, `Androide`, `Icejin / Clã do Freeza`, `Humano`, `Demônio`, `Shin-jin / Kais`, `Deuses da Destruição`, `Anjos`, `Tsufurujin`, `Mutante Galáctico` e `Dragão Maligno`.
-  - **143 Habilidades** divididas em 6 tipos (`feixe`, `perfurante`, `rajada_rapida`, `cortante`, `esfera`, `explosao_area`) e **8 Arenas** jogáveis (`Tenkaichi Budokai`, `Namekusei`, `Vale Rochoso`, `Sala do Tempo`, `Namekusei em Chamas`, `Arena dos Jogos de Cell`, `Planeta Supremo`, `Arena do Torneio do Poder`).
-- **5 Classes Calibradas:**
-  - `Duelista` (alta velocidade e teleporte mais barato), `Guerreiro` (equilibrado e cancelamento agressivo), `Mago de Ki` (dano de energia e vantagem no *Beam Clash*), `Juggernaut` (HP/Defesa altos, golpes pesados e impacto no solo) e `Tático` (regen de guarda acelerada e janela pós-Parry).
-- **Transformações Ramificadas & Recursos (`[O]`):**
-  - Personagens com ramos (como `Vegeta Z`, `Super Buu`, `Goku Super` e `Vegeta Super`) permitem **segurar `[O]` e escolher com `J`/`K`/`U`/`L`** em voo livre para trocar de forma, realizar absorções ou reverter à base, além de transformações lineares (`Kaioken`, `Oozaru`, `SSJ1`–`SSJ4`, `Instinto Superior`, `Gohan Beast`) e recursos táticos únicos.
-- **2v2 Simultâneo Real com Lock-On (`[Q]`):**
-  - Até 4 lutadores simultâneos na arena (Solo + Parceiro IA, Co-op Local `P1+P2` ou `CPU vs CPU`), com troca rápida de alvo em `[Q]`, indicadores offscreen e assistência de dupla.
-- **Fusões Metamoru & Potara em Combate:**
-  - **6 Fusões executáveis durante a luta 2v2:** `Gogeta (Z)`, `Vegito (Z)`, `Gogeta (Super)`, `Vegito (Super)`, `Zamasu Fundido` e `Gogeta SSJ4`, com sequência cinemática de aproximação e regras próprias de duração.
-- **Corrida pelas Esferas 2.0:**
-  - **Radar da Bulma** integrado ao HUD, caixas e rochas destrutíveis com **iscas falsas**, 3 Regras de Era (`Padrão / Namekusei`, `Clássico — Roubo Rápido` e `GT — Corrompido`), modo **Vitória Instantânea** ou **3 Desejos Contínuos** com invocação do dragão (*Vida Eterna / Ressurreição*, *Poder Ilimitado* e *Golpe do Dragão*).
-- **Modo História (8 Sagas / 45 Episódios):**
-  - Campanha completa cobrindo `Dragon Ball Clássico` (5), `Saga Saiyajin` (4), `Planeta Namekusei & Freeza` (6), `Androides & Jogos de Cell` (4), `Saga Majin Buu` (7), `Dragon Ball Super` (5), `Dragon Ball GT` (4) e `Filmes & Especiais` (10), com diálogos, regras especiais e backup de save em JSON.
-- **5 Formatos de Torneios 2.0 (`8`, `16` ou `32` participantes):**
-  - `Tenkaichi Clássico`, `Jogos de Cell` (como Desafiante ou Campeão da Arena), `Torneio das Esferas`, `Torneio do Poder (2v2)` e `Torneio do Outro Mundo (Grupos + Mata-Mata)`, com chave visual, estatísticas por luta e ranking MVP.
+- **86 Playable Fighters across 13 Races:** Saiyans, Androids, Humans, Majins, Galactic Mutants, Shin-jin (Kais), Icejins, Namekians, Gods of Destruction, Demons, Shadow Dragons, Angels, and Tuffles — each with unique racial passives and `K` secondary attacks.
+- **5 Balanced Combat Classes:** *Duelist*, *Warrior*, *Ki Mage*, *Juggernaut*, and *Tactician*, each with situational combat bonuses and AI behavior profiles.
+- **High-Speed 360° Aerial Combat:**
+  - 4-hit melee combos (`J`) with special/heavy cancels (`J → I`, `J → U`)
+  - Close-range Aerial Throws & Guard-Breaking Heavy Attacks (`U`) with unique racial/character signatures
+  - **Combo Breaker / Z-Escape (`L` during hitstun):** Spend `22 Ki` after taking 2+ consecutive hits to shockwave-reset neutral
+  - **Beam Clashes (`I` vs `I`):** Counter-beam alignment and rapid button-mash energy struggles
+  - **150ms Perfect Parry & Ki Deflect (`Shift`):** Timed blocks that nullify damage and boost counter-attacks
+  - **Linear & Branched Transformations (`O`):** Hold `O + J / K / U` to pick forms mid-flight (Super Buu absorptions, Goku/Vegeta God/Blue branches)
+  - **In-Combat Fusions (`Hold O + Q`):** Trigger *Metamoru* or *Potara* fusions live during `2v2` battles
+- **8 Game Modes:**
+  - **Story Mode:** 8 Sagas & Categories (*Classic*, *Saiyan*, *Frieza*, *Cell*, *Majin Buu*, *Super*, *GT*, and *Movies & Specials*) with staircase difficulty and JSON save export/import
+  - **1v1 Versus:** `P1 vs CPU` & Local `P1 vs P2`
+  - **Simultaneous 2v2:** Real 4-fighter chaos (`P1 + AI vs 2 CPUs`, `2P Co-op vs 2 CPUs`, or `CPU vs CPU`) with target Lock-On (`Q`)
+  - **Dragon Ball Hunt 2.0:** Search destructible crates/rocks (avoiding fake decoys!), track signals with Bulma's Circular Radar, and summon *Shenron* or *Porunga* for 3 tactical wishes
+  - **Tournaments 2.0:** 5 classic bracket formats (8/16/32 entrants) with hybrid MVP awards
+  - **Training Mode:** Frame-accurate sandbox with toggleable AI sparring
+- **100% Procedural Web Audio + Custom Audio Support:** Built-in retro/anime synth SFX via Web Audio API with automatic support for custom audio packs.
+- **Developer Lab (`dev-lab.html`):** Standalone headless simulation suite for batch balance testing, Race × Class matrices, and CSV telemetry export.
 
 ---
 
-## 🧩 Arquitetura Modular (`window.DA`) & Como Criar Variações
+## 🎮 Platforms & Controls
 
-Para funcionar tanto em **`file://`** (sem bloqueios de CORS de ES Modules) quanto em **GitHub Pages / PWA**, todo o motor usa scripts clássicos IIFE conectados por um único namespace compartilhado: `window.DA`.
+Runs directly in any modern browser (**Desktop**, **Gamepad API**, and **Mobile Multi-Touch PWA**). On mobile, open the [live link](https://77near77.github.io/dragon-arena-2d/) in landscape mode and tap **"Add to Home Screen / Install"** for fullscreen offline play.
 
-| Arquivo | Papel na Engine |
-| :--- | :--- |
-| [`dados.js`](./dados.js) | Catálogo completo (`RACAS`, `CLASSES`, `ARENAS`, `HABILIDADES`, `PERSONAGENS`, `PESADOS_U`, `PERFIL_PERSONAGEM`, `TRANSFORMACOES_E_RECURSOS`, `FUSOES`, `STORY_SAGAS`), `CONFIG`, `gameState`, controles, save e helpers base. |
-| [`audio.js`](./audio.js) | Sintetizador procedural Web Audio API (SFX de golpes, feixes, teleporte, transformações, Oozaru, Shenlong) + suporte a áudio customizado (`window.DA_CUSTOM_AUDIO`) com fallback automático. |
-| [`render.js`](./render.js) | Renderização 2D Cel-Shaded no `<canvas>`: 8 arenas, silhuetas e cabelos vetoriais, avatares/retratos dinâmicos, auras, feixes, Beam Clash, Radar do Dragão e HUD. |
-| [`efeitos.js`](./efeitos.js) | Câmera dinâmica com zoom/shake, partículas prismáticas/Hakai, ondas de choque, crateras, detritos, afterimages, textos flutuantes e banners. |
-| [`fisica.js`](./fisica.js) | Voo livre 360°, colisão com paredes/teto/chão, arremesso por altura, Recuperação Aérea, impacto no solo e física de quique das Esferas do Dragão. |
-| [`ia.js`](./ia.js) | Máquina de decisão da CPU (3 níveis de dificuldade), humores raciais de combate, uso de `[O]`, leitura de clones *Zanzoken*, troca de alvo 2v2 e decisão de fusões. |
-| [`combate.js`](./combate.js) | Loop principal (`requestAnimationFrame`), hitbox/hurtbox, combos, *Parry*/Deflect, *Beam Clash*, sistema 2v2/Fusões, Torneios 2.0, Corrida pelas Esferas 2.0 e ponte Multi-Touch. |
-| [`index.html`](./index.html) | Shell principal do jogo: CSS, menus, seleção de elenco, modais de História/Torneio/Controles/Áudio e HUD Multi-Touch. |
-| [`dev-lab.html`](./dev-lab.html) | **Dev Balance Lab (Headless 60Hz):** simula lutas sem `render.js` com seed determinística (`Mulberry32`), Benchmark dos 86 lutadores, Matriz 13×5, Duelo 1v1 em lote e exportação CSV. |
-| [`manifest.json`](./manifest.json) & [`sw.js`](./sw.js) | Manifesto PWA e Service Worker com cache offline para execução instalável via HTTP/HTTPS. |
-
-### Quer criar seu próprio mod ou jogo derivado?
-A arquitetura foi pensada para ser facilmente adaptada — seja adicionando novos personagens, novas raças e técnicas, ou convertendo a engine inteira para **outro anime** ou **universo original**:
-
-👉 **Leia o guia prático passo a passo em [`MODDING_GUIDE.md`](./MODDING_GUIDE.md)**.
+| Action | Default P1 Key | Gamepad | Combat Notes |
+| :--- | :---: | :---: | :--- |
+| **360° Flight / Move** | `W A S D` | Left Stick / D-Pad | Full omnidirectional flight (iconic vehicles for non-flyers) |
+| **Melee Combo (4-Hit)** | `J` | `A` / Cross | 3rd & 4th hits cancel into `I` or `U`; 10-hit combo slams to ground |
+| **Secondary Ki / Racial** | `K` | `X` / Square | Ki Blast, Majin Elastic Punch, Death Beam, or Hakai Orb |
+| **Grab / Heavy Attack** | `U` | `B` / Circle | Tap close (`<= 108px`) for Aerial Throw; hold (`>= 170ms`) to break guard |
+| **Special / Ultimate** | `I` | `Y` / Triangle | Tap for Special (or Counter-Beam Clash); hold (`50+ Ki`) for Ultimate |
+| **Transform / Resource** | `O` | `RT` / `R2` | Tap to ascend; hold `O + J/K/U` for branched forms; `O + L` to revert |
+| **Lock-On / 2v2 Fusion** | `Q` | `Select` | Tap `Q` to switch target in `2v2`; hold `O + Q` to fuse compatible allies |
+| **Z-Vanish / Dash / Escape** | `L` | `RB` / `R1` | Tap to teleport behind foe (`12 Ki`); hold to Dragon Dash; tap in combo (`22 Ki`) to **Combo Break** |
+| **Charge Ki** | `Space` | `LT` / `L2` | Restores Ki; also triggers **Air Recovery** (`10 Ki`) when knocked down |
+| **Guard / Perfect Parry** | `Left Shift` | `LB` / `L1` | Tap within `150ms` of impact for **Perfect Parry**; holding drains Guard (`Guard Decay`) |
+| **Pause / Mute / Help** | `Esc` / `M` / `H` | `Start` | Audio controls, custom key remapping (`60%/TKL/100%`), and move list |
 
 ---
 
-## ⚖️ Aviso Legal (Disclaimer)
+## 🗺️ Public Roadmap & Development Status
 
-Este é um projeto **fangame gratuito, educacional e sem fins lucrativos**, desenvolvido de fã para fã e distribuído sob licença **MIT** para estudo e criação de derivados open-source.
+Here is what is already live and what I am building next:
 
-*Dragon Ball*, *Dragon Ball Z*, *Dragon Ball Super*, *Dragon Ball GT* e todos os respectivos personagens, nomes, técnicas e elementos relacionados são marcas registradas e propriedade intelectual de **Akira Toriyama / Bird Studio / Shueisha / Toei Animation**. Nenhuma afiliação oficial é reivindicada.
+### ✅ Completed Milestones
+- [x] **`v15.0 – v15.5b`:** Full 86-fighter canonical roster across 13 races, Movies & Specials saga, compact keyboard PvP remapping, responsive Multi-Touch mobile controls (Left/Right-handed), and installable PWA support.
+- [x] **`v16.0`:** Open-source release (`MIT`), initial documentation, modding template, and GitHub Pages deployment.
+- [x] **`v16.1`:** Human vs. CPU combat polish (**Combo Breaker** in `L`, calibrated `108px` grab range with startup window, humanized AI reaction delay, staircase Story Mode difficulty, impact *hitstop*, non-intrusive body Ki/Guard cues, and clean descriptive Fighter Selection cards).
+
+### 🔨 Planned Updates (Coming Soon)
+- [ ] **`v16.2` — UI/UX Overhaul, Multi-Bar HP & Fluid Combat Clashes:**
+  - Clean 4-pillar Main Menu (*Story*, *Battle*, *Tournaments*, *Wiki & Training*) + decluttered Fighter Select with collapsible *"Match Rules"* drawer and mobile landscape prompt.
+  - **Multi-Bar Health System (`1–5 HP Bars`) + Dynamic Timer (`60s + 30s per extra bar`)** for longer, dramatic battles without breaking damage math.
+  - **Power Clash (`U` vs `U` in `1.2s`)**, simultaneous Melee Clashes, Dragon Pursuit follow-ups, Z-Vanish Wars (up to 2 exchanges), moving Ki Deflects, and temporary ground craters.
+  - Modular **Practical Training** in 6 jargon-free categories + persistent Rematch Scoreboard & shareable **Victory Card**.
+- [ ] **`v16.3` — In-Game Compendium Wiki, Career Profile & `"What If...? (Fanbase)"` Unlockables:**
+  - Searchable internal Wiki detailing all 13 races, 5 classes, move archetypes, and all 86 fighters.
+  - Unified Career Profile (`PC ↔ Mobile` transfer code + JSON), match history/favorites, *Brotato*-style difficulty borders on every fighter, and a dedicated non-canon **`"What If...? (Fanbase)"`** unlockable roster (*Zaiko/Xicor*, *Majin Broly*, *Gohan SSJ4*, *Vegeta Ultra Ego*, etc.).
+  - **Story Mode Tournament Finals Tab:** Play either side of iconic *Tenkaichi Budokai* finals.
+- [ ] **`v16.4` — Anime-Style Background Music (BGM) System:**
+  - Dedicated BGM player with smooth crossfades between menus and arenas, separate Music/SFX volume sliders, and support for custom `.mp3`/`.ogg` tracks.
+- [ ] **`v16.5` — Anime 2.5D Vector Art Upgrade & Episode-Specific Story Stages:**
+  - Dynamic articulated fighter poses, 2-tone cel-shading, parallax arena depth, and faithful Story Mode stages (*Karin Tower*, *Planet Vegeta Orbit*, *Tree of Might*, *Other World Tournament*, etc.).
+- [ ] **`v17.0` — Online Multiplayer (`1v1` & `2v2 Co-op` via Room Code):**
+  - Serverless Peer-to-Peer (WebRTC) rooms playable directly on GitHub Pages using a 5-letter invite code.
+- [ ] **`v17.2 – v17.5+` — Optional Cloud Save (`Supabase`), Match Analytics & Final Competitive Balance:**
+  - Optional multi-device cloud sync, anonymized real-player telemetry, and final competitive tuning powered by `dev-lab.html`.
 
 ---
 
-## 🌐 English Summary
+## 🧩 Architecture
 
-**Dragon Arena 2D (`v16.1`)** is a free, open-source 2D 360°-flight arena fighter built with **HTML5 Canvas** and **zero-dependency Vanilla JavaScript**, inspired by *Dragon Ball Z: Budokai Tenkaichi 3* and *Dragon Ball: Sparking! ZERO*.
+Dragon Arena 2D uses a strict **zero-bundler, global namespace (`window.DA`)** architecture so it works both over HTTP/HTTPS (GitHub Pages) and directly from disk (`file://`) without CORS errors:
 
-- **Play Anywhere:** Open [`index.html`](./index.html) directly via `file://` with zero build steps, host on **GitHub Pages**, or install as an **offline-capable PWA** (`manifest.json` + `sw.js`).
-- **Core Content:** **86 fighters** across **13 races**, **5 balanced classes**, **143 skills**, **8 arenas**, **branched transformations** (hold `O` + `J/K/U/L`), real-time **2v2** with `[Q]` target lock, **6 Metamoru/Potara mid-match fusions**, **Dragon Ball Rush 2.0** (Bulma's Radar, decoys, 3 Era Rules & 3 Wishes), **Story Mode** (8 Sagas / 45 Episodes), and **5 Tournament 2.0 formats** (8/16/32 entrants).
-- **Inputs:** Solo & Compact 60%/TKL/Numpad keyboard presets with full P1/P2 remapping, Gamepad API, and customizable Multi-Touch mobile controls.
-- **Modular Engine & Modding:** Uses classic IIFE scripts over `window.DA` (preserving `file://` + GitHub Pages compatibility) plus a headless 60Hz balance simulator in [`dev-lab.html`](./dev-lab.html). Forks and total conversions to other anime or original universes are encouraged — see [`MODDING_GUIDE.md`](./MODDING_GUIDE.md) and [`LICENSE`](./LICENSE) (MIT).
+```text
+dragon-arena-2d/
+├── index.html        # Main game shell, responsive menus, HUD, touch overlay & script loader
+├── dados.js          # Catalogs (Races, Classes, 143 Skills, 86 Fighters, Sagas) & state helpers
+├── audio.js          # Procedural Web Audio API synthesizer & custom audio hooks
+├── render.js         # 2D cel-shaded Canvas renderer, avatars, HUD, radar & beam clashes
+├── efeitos.js        # Dynamic multi-fighter camera, screen shake & particle VFX
+├── fisica.js         # 360° flight physics, height fall damage, Dragon Balls & arena drops
+├── ia.js             # Class-driven AI state machine, racial moods & reaction profiles
+├── combate.js        # Main game loop, input handling, hitboxes, Combo Breaker & tournaments
+├── dev-lab.html      # Isolated headless benchmark & balance analysis tool
+├── manifest.json     # PWA manifest (fullscreen landscape mobile app)
+├── sw.js             # Service Worker for offline caching
+├── MODDING_GUIDE.md  # Step-by-step guide to adding content or creating total conversions
+└── LICENSE           # MIT License (code & engine)
+```
+
+---
+
+## 💻 Running Locally & Offline Play
+
+- **Zero-Build Local Play (`file://`):** Clone this repository or download the ZIP archive and double-click [`index.html`](index.html) to launch the game directly in any modern browser — no Node.js, bundler, or local HTTP server required.
+- **Developer Balance Lab (`dev-lab.html`):** Open [`dev-lab.html`](dev-lab.html) directly via `file://` to run deterministic 60Hz headless simulations (`Mulberry32` PRNG), benchmark all 86 fighters, generate the 13×5 Race × Class matrix, run batch 1v1 duels, and export CSV telemetry.
+- **Installable Mobile PWA:** Visit the [live GitHub Pages app](https://77near77.github.io/dragon-arena-2d/) over HTTPS so [`manifest.json`](manifest.json) and [`sw.js`](sw.js) register automatically, then tap **"Add to Home Screen / Install"** (Android Chrome/Edge or iOS Safari) for fullscreen landscape offline play. Story Mode progress and custom keybindings are saved locally in `localStorage` (with JSON export/import).
+
+---
+
+## 🛠️ Modding & Total Conversions
+
+Dragon Arena 2D is built as a data-driven 2D aerial arena fighter engine (`window.DA`). You can add new races, fighters, skills, branched transformations, vector visuals, and custom audio — or convert the entire engine into another anime or an original universe without rewriting core combat physics.
+
+👉 **Read the full step-by-step walkthrough in [`MODDING_GUIDE.md`](MODDING_GUIDE.md).**
+
+---
+
+## 🤝 Contributing & Feedback
+
+Because Dragon Arena 2D is in **active development**, bug reports, balance feedback, mobile layout reports, and Pull Requests are always welcome via **[GitHub Issues](https://github.com/77Near77/dragon-arena-2d/issues)**.
+
+- **Architecture Rule for PRs:** Keep all code zero-dependency using the classic IIFE `window.DA` pattern (no ES `import`/`export` statements) so local `file://` execution continues to work out of the box.
+
+---
+
+## ⚖️ Disclaimer & License
+
+- **Fan Project Disclaimer:** This is a free, non-profit, educational open-source fangame built by a fan for fans. *Dragon Ball*, *Dragon Ball Z*, *Dragon Ball Super*, *Dragon Ball GT*, and all related characters, names, techniques, and elements are trademarks and intellectual property of **Akira Toriyama / Bird Studio / Shueisha / Toei Animation**. No official affiliation is claimed.
+- **License:** Engine and source code are released under the **[MIT License](LICENSE)**.
