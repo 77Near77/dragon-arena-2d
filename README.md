@@ -123,7 +123,12 @@ dragon-arena-2d/
 ├── MODDING_GUIDE.md  # Step-by-step guide to adding content or creating total conversions
 └── LICENSE           # MIT License (code & engine)
 ```
+## 📖 Open Game Design Document (GDD & Balance Study)
 
+To help fellow indie developers, students, and modders understand how **Dragon Arena 2D** was designed and balanced from scratch, the full **Game Design Document** is openly available:
+
+- 🧠 **[Interactive GDD Notebook (NotebookLM)](https://notebook.google.com/notebook/0d5e9e3a-90aa-443d-be17-917de7d1c7e5)** — Explore combat formulas, the 13-race × 5-class matrix, PWA mobile ergonomics, and the `20,400`-match headless balance report (`v13.0 → v13.1`).
+- 🛠️ **[Modding & Total Conversion Guide](MODDING_GUIDE.md)** — Step-by-step technical manual for extending `window.DA`.
 ---
 
 ## 💻 Running Locally & Offline Play
