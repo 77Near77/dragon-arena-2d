@@ -4708,6 +4708,11 @@
         const isParry = entity.parryTimer > 0 || entity.parrySuccessFlash > 0;
         const isAndroidKinetic = Boolean(entity.raca && entity.raca.estiloRacial && entity.raca.estiloRacial.barreiraCineticaParry);
         const def = entity.defesa;
+        const defRatio = entity.defesaMax > 0 ? (def / entity.defesaMax) : 0;
+        const lowGuardThresh = (CONFIG.DEFESA_ATIVA && CONFIG.DEFESA_ATIVA.lowGuardThreshold !== undefined)
+            ? CONFIG.DEFESA_ATIVA.lowGuardThreshold
+            : 0.30;
+        const isFragileGuard = !isParry && defRatio < lowGuardThresh;
         const sc = entity.escalaFisica || entity.escalaVisual || 1.0;
         const shieldX = entity.facing * 32 * sc;
 
@@ -4717,6 +4722,13 @@
             innerCol = isAndroidKinetic ? "rgba(207, 250, 254, 0.86)" : "rgba(255, 255, 255, 0.86)";
             outerCol = isAndroidKinetic ? "rgba(16, 185, 129, 0.42)" : "rgba(250, 204, 21, 0.38)";
             pulseFreq = 34;
+        } else if (isFragileGuard) {
+            const warnBlink = 0.5 + 0.5 * Math.sin(gameState.time * 24);
+            strokeCol = warnBlink > 0.5 ? "rgba(239, 68, 68, 0.98)" : "rgba(245, 158, 11, 0.98)";
+            innerCol = warnBlink > 0.5 ? "rgba(254, 202, 202, 0.58)" : "rgba(253, 230, 138, 0.56)";
+            outerCol = warnBlink > 0.5 ? "rgba(220, 38, 38, 0.24)" : "rgba(217, 119, 6, 0.22)";
+            pulseFreq = 26;
+            isCracked = true;
         } else if (isAndroidKinetic && def >= 40) {
             strokeCol = def >= 80 ? "rgba(16, 185, 129, 0.96)" : "rgba(45, 212, 191, 0.95)";
             innerCol = "rgba(167, 243, 208, 0.54)";
@@ -4797,8 +4809,9 @@
             ctx.arc(0, 0, 46, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ratio);
             ctx.stroke();
         } else if (isCracked) {
-            ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
-            ctx.lineWidth = 1.6;
+            const crackAlpha = 0.72 + 0.28 * Math.sin(gameState.time * 24);
+            ctx.strokeStyle = `rgba(254, 243, 199, ${crackAlpha.toFixed(2)})`;
+            ctx.lineWidth = 1.9;
             ctx.beginPath();
             ctx.moveTo(-8, -22); ctx.lineTo(2, -6); ctx.lineTo(-6, 8); ctx.lineTo(7, 24);
             ctx.moveTo(2, -6); ctx.lineTo(13, -10);
@@ -6485,6 +6498,31 @@
 
         if (entity.estado === ESTADOS.DEFENDENDO) {
             renderDynamicHexShield(entity);
+        }
+
+        if ((entity.kiFlashTimer || 0) > 0) {
+            const kRatio = clamp(entity.kiFlashTimer / 0.28, 0, 1);
+            const isGoldKi = entity.kiFlashColor === "#facc15" || (entity.lastKiThreshold || 0) >= 80;
+            const colOuter = isGoldKi ? "#facc15" : "#38bdf8";
+            const colInner = isGoldKi ? "#fef9c3" : "#e0f2fe";
+            const expand = 1 + (1 - kRatio) * 0.26;
+            const rx = 34 * bodyScale * expand;
+            const ry = 48 * bodyScale * expand;
+            ctx.save();
+            ctx.globalAlpha = kRatio * 0.82;
+            ctx.strokeStyle = colOuter;
+            ctx.lineWidth = 1.8 + 4.2 * kRatio;
+            ctx.beginPath();
+            ctx.ellipse(0, -4, rx, ry, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.globalAlpha = kRatio * 0.95;
+            ctx.strokeStyle = colInner;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.ellipse(0, -4, rx * 0.94, ry * 0.94, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
         }
 
         if (entity.estado === ESTADOS.ATORDOADO) {

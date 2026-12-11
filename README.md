@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🐉 Dragon Arena 2D — `v16.0`
+# 🐉 Dragon Arena 2D — `v16.1`
 
 **Arena Fighter 2D de voo livre 360° em HTML5 Canvas e JavaScript puro — Open Source, Zero Dependências, Offline (`file://`) & PWA Ready.**
 
@@ -53,10 +53,10 @@ O jogo possui **3 predefinições de teclado** (`SOLO_CLASSICO`, `COMPACTO_TKL` 
 | **Voo 360°** | `W` `A` `S` `D` | `W` `A` `S` `D` | `↑` `↓` `←` `→` | Analógico / D-Pad | Joystick Virtual 360° |
 | **Combo Corpo a Corpo** | `J` | `F` | `J` | `X` | Botão `J` (COMBO) |
 | **Secundário / Ki / Elástico / Death Beam** | `K` | `G` | `K` | `Y` | Botão `K` (KI) |
-| **Pesado / Agarrão** | `U` | `H` | `U` | `B` | Botão `U` (PESADO) |
+| **Pesado / Agarrão (108 px • Namek 1.35× • 110ms startup)** | `U` | `H` | `U` | `B` | Botão `U` (PESADO) |
 | **Especial (Toque) / Ultimate (Segurar)** | `I` | `R` | `I` | `A` | Botão `I` (ESP/ULT) |
 | **Transformação / Recurso / Ramificada (Segurar + J/K/U/L)** | `O` | `T` | `O` | `RT` | Botão `O` (TRANSF) |
-| **Teleporte (Toque) / Dragon Dash (Segurar)** | `L` | `Y` | `L` | `RB` | Botão `L` (DASH) |
+| **Teleporte / Escape de Combo (22 Ki, CD 4.5s) / Dragon Dash (Segurar)** | `L` | `Y` | `L` | `RB` | Botão `L` (DASH) |
 | **Carregar Ki** | `Espaço` | `C` | `Espaço` | `LT` | Botão `KI` (CARGA) |
 | **Defesa / Parry Perfeito (150ms)** | `L-Shift` | `V` | `R-Shift` | `LB` | Botão `DEF` (PARRY) |
 | **Trocar Alvo (2v2) / Menu de Fusão** | `Q` | `Q` | `P` | `Select` | Botão `Q` (ALVO) |
@@ -68,6 +68,9 @@ O jogo possui **3 predefinições de teclado** (`SOLO_CLASSICO`, `COMPACTO_TKL` 
 
 ## ⚡ Destaques das Mecânicas
 
+- **Escape de Combo (`[L]` durante combo inimigo) & Combate Calibrado (`v16.1`):**
+  - Ao receber 2+ hits corpo a corpo consecutivos em *hitstun*, pressionar `[L]` dispara o **Escape de Combo** (`22 Ki`, cooldown de `4.5s`, `0.35s` de invulnerabilidade), afastando o atacante sem causar dano.
+  - Agarrão `[U]` calibrado para **`108 px`** (`1.35×` em Namekuseijin) com **`110ms` de startup** interrompível por golpes leves `[J]`, *hitstop* diferenciado (`35ms` no 4º hit, `65ms` em `[U]`/Parry e `90ms` na Suprema), sinais visuais limpos no corpo (Guarda Frágil `< 30% DEF` âmbar/vermelha pulsante e lampejo azul/dourado ao cruzar `50`/`80 Ki`), curva em escada no Modo História e **Ficha Descritiva** na Seleção (exibindo Raça/Passiva, Classe/Bônus e técnicas `[I]`/`[Seg. I]`/`[O]`).
 - **86 Lutadores em 13 Raças & 8 Arenas:**
   - **Raças:** `Saiyajin`, `Majin`, `Namekuseijin`, `Androide`, `Icejin / Clã do Freeza`, `Humano`, `Demônio`, `Shin-jin / Kais`, `Deuses da Destruição`, `Anjos`, `Tsufurujin`, `Mutante Galáctico` e `Dragão Maligno`.
   - **143 Habilidades** divididas em 6 tipos (`feixe`, `perfurante`, `rajada_rapida`, `cortante`, `esfera`, `explosao_area`) e **8 Arenas** jogáveis (`Tenkaichi Budokai`, `Namekusei`, `Vale Rochoso`, `Sala do Tempo`, `Namekusei em Chamas`, `Arena dos Jogos de Cell`, `Planeta Supremo`, `Arena do Torneio do Poder`).
@@ -122,7 +125,7 @@ Este é um projeto **fangame gratuito, educacional e sem fins lucrativos**, dese
 
 ## 🌐 English Summary
 
-**Dragon Arena 2D (`v16.0`)** is a free, open-source 2D 360°-flight arena fighter built with **HTML5 Canvas** and **zero-dependency Vanilla JavaScript**, inspired by *Dragon Ball Z: Budokai Tenkaichi 3* and *Dragon Ball: Sparking! ZERO*.
+**Dragon Arena 2D (`v16.1`)** is a free, open-source 2D 360°-flight arena fighter built with **HTML5 Canvas** and **zero-dependency Vanilla JavaScript**, inspired by *Dragon Ball Z: Budokai Tenkaichi 3* and *Dragon Ball: Sparking! ZERO*.
 
 - **Play Anywhere:** Open [`index.html`](./index.html) directly via `file://` with zero build steps, host on **GitHub Pages**, or install as an **offline-capable PWA** (`manifest.json` + `sw.js`).
 - **Core Content:** **86 fighters** across **13 races**, **5 balanced classes**, **143 skills**, **8 arenas**, **branched transformations** (hold `O` + `J/K/U/L`), real-time **2v2** with `[Q]` target lock, **6 Metamoru/Potara mid-match fusions**, **Dragon Ball Rush 2.0** (Bulma's Radar, decoys, 3 Era Rules & 3 Wishes), **Story Mode** (8 Sagas / 45 Episodes), and **5 Tournament 2.0 formats** (8/16/32 entrants).

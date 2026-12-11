@@ -2300,7 +2300,7 @@
             estiloCabelo: "namekuseijin",
             estiloRacial: {
                 personalidadeIA: "disciplinado",
-                alcanceAgarraoMult: 1.45
+                alcanceAgarraoMult: 1.35
             },
             passivaConfig: {
                 limiarHpRatio: 0.35,
@@ -4306,9 +4306,18 @@
     ];
 
     const CONFIG = {
-        VERSAO: "v16.0",
+        VERSAO: "v16.1",
         parryJanela: 0.15,        // Exatos 150ms de Parry Perfeito
         parryCooldown: 2.0,       // 2.0s anti-spam de Parry
+        grabRangeBase: 108,
+        grabStartup: 0.11,
+        comboBreakerKiCost: 22,
+        comboBreakerCooldown: 4.5,
+        comboBreakerMinHits: 2,
+        comboBreakerInvuln: 0.35,
+        hitstopLightFinal: 0.035,
+        hitstopHeavy: 0.065,
+        hitstopUltimate: 0.090,
         ARENA: {
             WIDTH: 2400,
             HEIGHT: 1400,
@@ -4468,7 +4477,8 @@
             HOLD_THRESHOLD: 0.17,
             MAX_CHARGE_TIME: 0.70,
             COST: 10,
-            GRAB_RANGE: 145,
+            GRAB_RANGE: 108,
+            GRAB_STARTUP: 0.11,
             GRAB_CAPTURE_TIME: 0.20,
             GRAB_SPIN_TIME: 0.35,
             GRAB_RECOIL_TIME: 0.24,
@@ -4476,7 +4486,7 @@
             GRAB_SLAM_DAMAGE: 14,
             GRAB_SLAM_SPEED_Y: 1620,
             GRAB_SLAM_SPEED_X: 460,
-            GRAB_SLAM_HITSTOP: 0.11,
+            GRAB_SLAM_HITSTOP: 0.065,
             SPIN_DURATION: 0.42,
             SPIN_BASE_DAMAGE: 10,
             SPIN_MAX_BONUS_DAMAGE: 6,
@@ -4646,28 +4656,28 @@
             id: 1, nome: "Soco Direto", duracao: 0.21,
             janelaHitInicio: 0.05, janelaHitFim: 0.14,
             alcance: 78, raioHit: 40, dano: CONFIG.combate.danosComboJ[0],
-            hitstun: 0.44, hitstop: 0.048, knockback: 175, liftY: -20,
+            hitstun: 0.44, hitstop: 0.016, knockback: 175, liftY: -20,
             finalizador: false, shake: 4.5, corArco: "#fde047"
         },
         {
             id: 2, nome: "Chute Cruzado", duracao: 0.24,
             janelaHitInicio: 0.06, janelaHitFim: 0.16,
             alcance: 86, raioHit: 44, dano: CONFIG.combate.danosComboJ[1],
-            hitstun: 0.48, hitstop: 0.050, knockback: 215, liftY: -35,
+            hitstun: 0.48, hitstop: 0.018, knockback: 215, liftY: -35,
             finalizador: false, shake: 5.5, corArco: "#fb923c"
         },
         {
             id: 3, nome: "Gancho Ascendente", duracao: 0.27,
             janelaHitInicio: 0.07, janelaHitFim: 0.18,
             alcance: 82, raioHit: 46, dano: CONFIG.combate.danosComboJ[2],
-            hitstun: 0.56, hitstop: 0.054, knockback: 240, liftY: -175,
+            hitstun: 0.56, hitstop: 0.022, knockback: 240, liftY: -175,
             finalizador: false, shake: 7.0, corArco: "#38bdf8"
         },
         {
             id: 4, nome: "Finalizador Pesado", duracao: 0.38,
             janelaHitInicio: 0.10, janelaHitFim: 0.22,
             alcance: 96, raioHit: 54, dano: CONFIG.combate.danosComboJ[3],
-            hitstun: 0.92, hitstop: 0.095, knockback: 980, liftY: -130,
+            hitstun: 0.92, hitstop: 0.035, knockback: 980, liftY: -130,
             finalizador: true, shake: 13.5, corArco: "#f97316"
         }
     ];
@@ -10861,6 +10871,13 @@
             hitstunTimer: 0,
             knockbackTimer: 0,
             stunTimer: 0,
+            comboHitsTaken: 0,
+            comboBreakerCd: 0,
+            grabStartupTimer: 0,
+            grabStartupTarget: null,
+            kiFlashTimer: 0,
+            kiFlashColor: "#38bdf8",
+            lastKiThreshold: 0,
             dashTrailTimer: 0,
             kiBlastCooldown: 0,
             // Combo J

@@ -9,7 +9,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#f59e0b">
     <link rel="manifest" href="manifest.json">
-    <title>Dragon Arena 2D — v16.0</title>
+    <title>Dragon Arena 2D — v16.1</title>
     <style>
         /* Reset e tela cheia responsiva sem barras de rolagem */
         * {
@@ -429,7 +429,9 @@
             padding: 12px;
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 7px;
+            min-height: 0;
+            overflow-y: auto;
             backdrop-filter: blur(8px);
             transition: border-color 0.16s ease, box-shadow 0.16s ease;
         }
@@ -493,7 +495,8 @@
         .preview-canvas-wrap {
             position: relative;
             width: 100%;
-            height: 158px;
+            height: 132px;
+            flex-shrink: 0;
             border-radius: 10px;
             background: radial-gradient(circle at 50% 60%, rgba(30, 58, 138, 0.5), rgba(6, 11, 24, 0.9));
             border: 1px solid rgba(148, 163, 184, 0.22);
@@ -546,35 +549,71 @@
             font-weight: 700;
         }
 
-        .override-group {
+        .fighter-sheet {
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 5px;
             margin-top: 2px;
+            padding: 7px 8px;
+            border-radius: 8px;
+            background: rgba(15, 23, 42, 0.82);
+            border: 1px solid rgba(125, 211, 252, 0.24);
+            font-size: 10px;
+            line-height: 1.32;
+            color: #e2e8f0;
         }
 
-        .override-row {
+        .sheet-block {
             display: flex;
-            align-items: center;
+            flex-direction: column;
+            gap: 1px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+        }
+
+        .sheet-block:last-child {
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .sheet-label {
+            font-size: 9px;
+            font-weight: 900;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
+            color: #7dd3fc;
+        }
+
+        .sheet-value {
+            color: #f8fafc;
+            font-weight: 700;
+        }
+
+        .sheet-desc {
+            color: #cbd5e1;
+            font-weight: 500;
+        }
+
+        .sheet-skill-line {
+            display: flex;
             justify-content: space-between;
             gap: 6px;
-            font-size: 11px;
-            font-weight: 800;
-            color: #cbd5e1;
+            font-size: 9.8px;
         }
 
-        .override-row select {
-            flex: 1;
-            max-width: 155px;
-            background: rgba(15, 23, 42, 0.94);
+        .sheet-skill-key {
+            color: #fde047;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .sheet-skill-name {
             color: #f8fafc;
-            border: 1px solid rgba(125, 211, 252, 0.35);
-            border-radius: 6px;
-            padding: 4px 6px;
-            font-family: inherit;
-            font-size: 11px;
             font-weight: 700;
-            cursor: pointer;
+            text-align: right;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .confirm-slot-btn {
@@ -3668,7 +3707,7 @@
          ========================================== -->
     <div id="menuOverlay" class="screen-overlay active">
         <div class="menu-title-wrap">
-            <div class="menu-badge">Tenkaichi Budokai • v16.0</div>
+            <div class="menu-badge">Tenkaichi Budokai • v16.1</div>
             <h1 class="menu-title">DRAGON ARENA 2D</h1>
             <div class="menu-subtitle">Combate Aéreo de Alta Velocidade</div>
         </div>
@@ -3790,16 +3829,7 @@
                 <div id="p1PreviewName" class="preview-name">GOKU (SAGA MAJIN BUU)</div>
                 <div id="p1PreviewSub" class="preview-sub">SAIYAJIN • GUERREIRO</div>
                 <div id="p1Stats" class="preview-stats"></div>
-                <div class="override-group">
-                    <div class="override-row">
-                        <label for="p1RaceSelect">Raça</label>
-                        <select id="p1RaceSelect"></select>
-                    </div>
-                    <div class="override-row">
-                        <label for="p1ClassSelect">Classe</label>
-                        <select id="p1ClassSelect"></select>
-                    </div>
-                </div>
+                <div id="p1FighterSheet" class="fighter-sheet"></div>
                 <div id="p1Team2v2Box" class="team-2v2-box">
                     <div class="team-2v2-slots">
                         <button type="button" class="team-2v2-slot-btn active" data-t2slot="1A">
@@ -3832,16 +3862,7 @@
                     <div id="p2PreviewName" class="preview-name">SUPER BUU</div>
                     <div id="p2PreviewSub" class="preview-sub">MAJIN • GUERREIRO</div>
                     <div id="p2Stats" class="preview-stats"></div>
-                    <div class="override-group">
-                        <div class="override-row">
-                            <label for="p2RaceSelect">Raça</label>
-                            <select id="p2RaceSelect"></select>
-                        </div>
-                        <div class="override-row">
-                            <label for="p2ClassSelect">Classe</label>
-                            <select id="p2ClassSelect"></select>
-                        </div>
-                    </div>
+                    <div id="p2FighterSheet" class="fighter-sheet"></div>
                     <div id="p2Team2v2Box" class="team-2v2-box">
                         <div class="team-2v2-slots">
                             <button type="button" class="team-2v2-slot-btn" data-t2slot="2A">
@@ -4322,7 +4343,7 @@
     <!-- Legenda de controles (ocultável com H e visível só durante a luta) -->
     <div id="controlsPanel">
         <div class="panel-header">
-            Dragon Arena 2D — v16.0
+            Dragon Arena 2D — v16.1
             <span id="controlsPanelToggleLabel">[H] / [F1] Ocultar</span>
         </div>
         <div id="controlsRowsDefault"></div>
@@ -4476,7 +4497,7 @@
             "use strict";
 
             const DA = window.DA;
-            const { gameState, RACAS, CLASSES, PERSONAGENS } = DA;
+            const { gameState, RACAS, CLASSES, PERSONAGENS, HABILIDADES, TRANSFORMACOES_E_RECURSOS } = DA;
 
             const menuOverlay = document.getElementById("menuOverlay");
             const storyOverlay = document.getElementById("storyOverlay");
@@ -4519,10 +4540,8 @@
             const p2PreviewCanvas = document.getElementById("p2PreviewCanvas");
             const p1PreviewCtx = p1PreviewCanvas.getContext("2d");
             const p2PreviewCtx = p2PreviewCanvas.getContext("2d");
-            const p1RaceSelect = document.getElementById("p1RaceSelect");
-            const p1ClassSelect = document.getElementById("p1ClassSelect");
-            const p2RaceSelect = document.getElementById("p2RaceSelect");
-            const p2ClassSelect = document.getElementById("p2ClassSelect");
+            const p1FighterSheet = document.getElementById("p1FighterSheet");
+            const p2FighterSheet = document.getElementById("p2FighterSheet");
             const confirmP1Btn = document.getElementById("confirmP1Btn");
             const confirmP2Btn = document.getElementById("confirmP2Btn");
             const rosterContainer = document.getElementById("rosterContainer");
@@ -4725,18 +4744,30 @@
             let currentLogFilter = "all";
             let copyFeedbackTimer = null;
 
-            function populateSelects() {
-                const raceOpts = Object.values(RACAS)
-                    .map((r) => `<option value="${r.id}">${r.tag}</option>`)
-                    .join("");
-                const classOpts = Object.values(CLASSES)
-                    .map((c) => `<option value="${c.id}">${c.nome}</option>`)
-                    .join("");
+            const CLASS_STYLE_SUMMARIES = {
+                duelista: "+13% Vel • +12% Vel. Combo • -15% Custo TP • +15% Dano pós-TP & 4º hit J",
+                guerreiro: "+10% Dano Físico • +5% HP/DEF • +12% Dano no Combo Cancel [J→U/I]",
+                mago: "+25% Dano Energia • -20% Custo Ki • +12% Dano >380px & Impulso Clash",
+                juggernaut: "+20% HP/DEF • +28% Dano Físico • -30% CD [U] • Super Armor em [U] • +15% Queda",
+                tatico: "+30% Regen DEF • -30% CD Parry • +14 Ki/+10 DEF no Parry • +25% Dano pós-Parry"
+            };
 
-                p1RaceSelect.innerHTML = raceOpts;
-                p2RaceSelect.innerHTML = raceOpts;
-                p1ClassSelect.innerHTML = classOpts;
-                p2ClassSelect.innerHTML = classOpts;
+            function formatSkillOSummary(charId) {
+                const cfgO = (TRANSFORMACOES_E_RECURSOS && charId && TRANSFORMACOES_E_RECURSOS[charId])
+                    ? TRANSFORMACOES_E_RECURSOS[charId]
+                    : null;
+                if (!cfgO) return "EXPLOSÃO DE KI";
+                if (cfgO.tipo === "transformacao") {
+                    const formas = (cfgO.formas || []).slice(1).map((f) => f.nome).filter(Boolean);
+                    return formas.length ? formas.join(" → ") : "TRANSFORMAÇÃO";
+                }
+                if (cfgO.tipo === "transformacao_ramificada") {
+                    const ramos = Object.values(cfgO.ramos || {})
+                        .filter((r) => r && !r.isRevert)
+                        .map((r) => `${r.key || "?"}: ${r.nome}`);
+                    return ramos.length ? ramos.join(" • ") : "TRANSFORMAÇÃO RAMIFICADA";
+                }
+                return cfgO.nome || "EXPLOSÃO DE KI";
             }
 
             function buildRosterGrid() {
@@ -4806,6 +4837,10 @@
                             ? `<div class="char-saga-tag"${sagaStyleAttr}>${escapeHtml(ch.saga)}</div>`
                             : "";
 
+                        const espNome = (HABILIDADES && ch.especialId && HABILIDADES[ch.especialId]) ? HABILIDADES[ch.especialId].nome : "KAMEHAMEHA";
+                        const ultNome = (HABILIDADES && ch.ultimateId && HABILIDADES[ch.ultimateId]) ? HABILIDADES[ch.ultimateId].nome : "GENKI DAMA";
+                        const skillONome = formatSkillOSummary(ch.id);
+                        card.title = `${ch.nome} (${raca.nomeExibicao} • ${cls.nome})\nPassiva: ${(raca.passiva && raca.passiva.nome) || "-"} — ${(raca.passiva && raca.passiva.descricaoCurta) || ""}\n[I] ${espNome} | [Seg. I] ${ultNome} | [O] ${skillONome}`;
                         card.innerHTML = `
                             <div class="char-badges"></div>
                             <div class="char-avatar" style="background: linear-gradient(135deg, ${ch.corPrimaria}, ${ch.corSecundaria});">${avatarContent}</div>
@@ -5459,20 +5494,12 @@
                         ? { personagem: p2B, racaId: p2B.racaId, classeId: p2B.classeId }
                         : { ...gameState.p2Config, personagem: p2FocusChar };
 
-                    updateSlotSummary(p1SummaryCfg, "p1", p1RaceSelect, p1ClassSelect);
-                    updateSlotSummary(p2SummaryCfg, "p2", p2RaceSelect, p2ClassSelect);
-                    p1RaceSelect.disabled = activeTeamSubSlot === "1B";
-                    p1ClassSelect.disabled = activeTeamSubSlot === "1B";
-                    p2RaceSelect.disabled = activeTeamSubSlot === "2B";
-                    p2ClassSelect.disabled = activeTeamSubSlot === "2B";
+                    updateSlotSummary(p1SummaryCfg, "p1");
+                    updateSlotSummary(p2SummaryCfg, "p2");
                 } else {
-                    p1RaceSelect.disabled = false;
-                    p1ClassSelect.disabled = false;
-                    p2RaceSelect.disabled = false;
-                    p2ClassSelect.disabled = false;
-                    updateSlotSummary(gameState.p1Config, "p1", p1RaceSelect, p1ClassSelect);
+                    updateSlotSummary(gameState.p1Config, "p1");
                     if (!isTorneio) {
-                        updateSlotSummary(gameState.p2Config, "p2", p2RaceSelect, p2ClassSelect);
+                        updateSlotSummary(gameState.p2Config, "p2");
                     } else {
                         tSubButtons.forEach((btn) => {
                             btn.classList.toggle("active", btn.dataset.tsub === tSub);
@@ -5593,16 +5620,21 @@
                 syncInputStatusIndicators();
             }
 
-            function updateSlotSummary(cfg, prefix, raceEl, classEl) {
-                const raca = RACAS[cfg.racaId] || RACAS.saiyajin;
-                const cls = CLASSES[cfg.classeId] || CLASSES.guerreiro;
+            function updateSlotSummary(cfg, prefix) {
+                const ch = cfg.personagem || null;
+                if (ch) {
+                    cfg.racaId = ch.racaId;
+                    cfg.classeId = ch.classeId;
+                }
+                const raca = RACAS[ch ? ch.racaId : cfg.racaId] || RACAS.saiyajin;
+                const cls = CLASSES[ch ? ch.classeId : cfg.classeId] || CLASSES.guerreiro;
                 const hpBar = Math.round(raca.vidaMax * cls.hp);
                 const barsCount = gameState.dragonBallMode ? ([3, 4, 5].includes(Number(gameState.dragonBallHpBars)) ? Number(gameState.dragonBallHpBars) : 3) : 1;
                 const hpDisplay = barsCount > 1 ? `${hpBar * barsCount} (${barsCount}×)` : `${hpBar}`;
                 const def = Math.round(raca.defesaMax * cls.def);
 
-                document.getElementById(`${prefix}PreviewName`).textContent = cfg.personagem
-                    ? cfg.personagem.nome.toUpperCase()
+                document.getElementById(`${prefix}PreviewName`).textContent = ch
+                    ? ch.nome.toUpperCase()
                     : raca.nomeExibicao;
                 document.getElementById(`${prefix}PreviewSub`).textContent = `${raca.tag} • ${cls.nome}`;
                 document.getElementById(`${prefix}Stats`).innerHTML = `
@@ -5611,8 +5643,36 @@
                     <div class="stat-chip"><span>DEF</span>${def}</div>
                 `;
 
-                raceEl.value = raca.id;
-                classEl.value = cls.id;
+                const sheetEl = prefix === "p1" ? p1FighterSheet : p2FighterSheet;
+                if (sheetEl) {
+                    const passivaNome = (raca.passiva && raca.passiva.nome) ? raca.passiva.nome : "Passiva Racial";
+                    const passivaDesc = (raca.passiva && raca.passiva.descricaoCurta) ? raca.passiva.descricaoCurta : "";
+                    const classDesc = CLASS_STYLE_SUMMARIES[cls.id] || "";
+                    const espId = (ch && ch.especialId) || "kamehameha";
+                    const ultId = (ch && ch.ultimateId) || "genki_dama";
+                    const espNome = (HABILIDADES && HABILIDADES[espId]) ? HABILIDADES[espId].nome : "KAMEHAMEHA";
+                    const ultNome = (HABILIDADES && HABILIDADES[ultId]) ? HABILIDADES[ultId].nome : "GENKI DAMA";
+                    const skillONome = formatSkillOSummary(ch ? ch.id : null);
+
+                    sheetEl.innerHTML = `
+                        <div class="sheet-block">
+                            <span class="sheet-label">Raça &amp; Passiva Biológica</span>
+                            <span class="sheet-value">${escapeHtml(raca.nomeExibicao)} — ${escapeHtml(passivaNome)}</span>
+                            <span class="sheet-desc">${escapeHtml(passivaDesc)}</span>
+                        </div>
+                        <div class="sheet-block">
+                            <span class="sheet-label">Classe &amp; Bônus de Estilo</span>
+                            <span class="sheet-value">${escapeHtml(cls.nome)}</span>
+                            <span class="sheet-desc">${escapeHtml(classDesc)}</span>
+                        </div>
+                        <div class="sheet-block">
+                            <span class="sheet-label">Técnicas</span>
+                            <div class="sheet-skill-line"><span class="sheet-skill-key">Especial [I]</span><span class="sheet-skill-name" title="${escapeHtml(espNome)}">${escapeHtml(espNome)}</span></div>
+                            <div class="sheet-skill-line"><span class="sheet-skill-key">Suprema [Seg. I]</span><span class="sheet-skill-name" title="${escapeHtml(ultNome)}">${escapeHtml(ultNome)}</span></div>
+                            <div class="sheet-skill-line"><span class="sheet-skill-key">Transf./Rec. [O]</span><span class="sheet-skill-name" title="${escapeHtml(skillONome)}">${escapeHtml(skillONome)}</span></div>
+                        </div>
+                    `;
+                }
             }
 
             function updateMenuCursor() {
@@ -6942,25 +7002,6 @@
                 refreshSelectionPanel();
             });
 
-            p1RaceSelect.addEventListener("change", () => {
-                gameState.p1Config.racaId = p1RaceSelect.value;
-                if (gameState.selectedMode === "TORNEIO") {
-                    ensureTournamentPartnerP1();
-                    reinitTournamentFromState();
-                }
-                playUiSfx("ui_move");
-                refreshSelectionPanel();
-            });
-            p1ClassSelect.addEventListener("change", () => {
-                gameState.p1Config.classeId = p1ClassSelect.value;
-                if (gameState.selectedMode === "TORNEIO") {
-                    ensureTournamentPartnerP1();
-                    reinitTournamentFromState();
-                }
-                playUiSfx("ui_move");
-                refreshSelectionPanel();
-            });
-
             tSubButtons.forEach((btn) => {
                 btn.addEventListener("click", () => {
                     const sub = btn.dataset.tsub || "P1_VS_CPU";
@@ -7054,16 +7095,6 @@
                     openBracketModal();
                 });
             }
-            p2RaceSelect.addEventListener("change", () => {
-                gameState.p2Config.racaId = p2RaceSelect.value;
-                playUiSfx("ui_move");
-                refreshSelectionPanel();
-            });
-            p2ClassSelect.addEventListener("change", () => {
-                gameState.p2Config.classeId = p2ClassSelect.value;
-                playUiSfx("ui_move");
-                refreshSelectionPanel();
-            });
 
             diffButtons.forEach((btn) => {
                 btn.addEventListener("click", () => {
@@ -7985,7 +8016,6 @@
                 navigator.serviceWorker.register("./sw.js").catch(() => {});
             }
 
-            populateSelects();
             populateCustomAudioKeys();
             buildRosterGrid();
             updateMenuCursor();

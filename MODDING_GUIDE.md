@@ -1,4 +1,4 @@
-# 🛠️ Guia de Modding & Expansão — Dragon Arena 2D (`v16.0`)
+# 🛠️ Guia de Modding & Expansão — Dragon Arena 2D (`v16.1`)
 
 Este guia mostra passo a passo como adicionar **novas raças**, **técnicas**, **lutadores**, **transformações/recursos**, **visuais no Canvas** e até converter o motor para **outro anime ou universo original**.
 
@@ -32,6 +32,13 @@ Todos os módulos `.js` usam o padrão **IIFE** compartilhando o namespace globa
   Define `window.DA_HEADLESS_LAB = true` e stubs (`render`, `resizeCanvas`, `updateCamera`) antes de carregar `dados.js` → `audio.js` → `efeitos.js` → `fisica.js` → `ia.js` → `combate.js` (**sem** `render.js`).
 
 > **Dica:** nunca acesse `document` sem checar `typeof document !== "undefined"` dentro de funções de lógica/dados, para manter compatibilidade com o simulador headless e testes em Node.
+
+### Constantes de Equilíbrio (`CONFIG` — `v16.1`)
+Em [`dados.js`](./dados.js), o objeto `CONFIG` centraliza os parâmetros globais de ritmo e justiça de combate:
+- `grabRangeBase` (`108`): alcance base em pixels do agarrão `[U]` (Namekuseijin aplica `1.35×` ≈ `146 px`).
+- `grabStartup` (`0.11`): tempo em segundos (`110ms`) antes da captura efetiva do agarrão, permitindo que golpes leves `[J]` interrompam a troca.
+- `comboBreakerKiCost` (`22`), `comboBreakerCooldown` (`4.5`), `comboBreakerMinHits` (`2`), `comboBreakerInvuln` (`0.35`): regras do **Escape de Combo** em `[L]` durante *hitstun*.
+- `hitstopLightFinal` (`0.035`), `hitstopHeavy` (`0.065`), `hitstopUltimate` (`0.090`): congelamento breve de impacto no 4º hit de `[J]`, golpes pesados `[U]` / *Parry Perfeito* e Técnicas Supremas.
 
 ---
 

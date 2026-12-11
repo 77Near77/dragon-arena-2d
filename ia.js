@@ -17,6 +17,12 @@
         3: 0.10  // Difícil
     };
 
+    const GRAB_REACTION_DELAY = {
+        1: 0.32, // Fácil
+        2: 0.22, // Médio
+        3: 0.14  // Difícil
+    };
+
     const MAJIN_ELASTIC_EXTRA_COOLDOWN = 0.35;
 
     const AIR_RECOVERY_CHANCE = {
@@ -64,8 +70,39 @@
             lastGuardBlocks: 0,
             lastGuardParries: 0,
             lastGuardDeflects: 0,
-            aiContainerPerception: Object.create(null)
+            aiContainerPerception: Object.create(null),
+            grabRangeElapsed: 0,
+            comboBreathTimer: 0,
+            wasInCombo4: false,
+            comboBreakerRolled: false,
+            storyAggroMult: 1.0
         };
+    }
+
+    function tryAIAerialGrab(fighter, target, aiState, diff) {
+        if (!fighter || !target || !aiState || typeof DA.attemptAerialGrab !== "function") return false;
+        const reqDelay = GRAB_REACTION_DELAY[diff] !== undefined ? GRAB_REACTION_DELAY[diff] : 0.22;
+        if ((aiState.grabRangeElapsed || 0) < reqDelay) return false;
+        aiState.grabRangeElapsed = 0;
+        DA.attemptAerialGrab(fighter, target);
+        return true;
+    }
+
+    function resolveStoryStaircaseProfile(fighter, baseDiff) {
+        if (!fighter || fighter.team !== "B" || !gameState.story || !gameState.story.active) {
+            return { diff: baseDiff, aggroMult: 1.0, decisionIntervalMult: 1.0 };
+        }
+        const saga = typeof DA.getStorySaga === "function" ? DA.getStorySaga(gameState.story.sagaId) : null;
+        const totalEps = (saga && Array.isArray(saga.episodios) && saga.episodios.length) ? saga.episodios.length : 1;
+        const epIndex = clamp(Number(gameState.story.episodeIndex) || 0, 0, Math.max(0, totalEps - 1));
+        const progress = totalEps > 1 ? (epIndex / (totalEps - 1)) : 1;
+        const storyDiffSel = gameState.story.storyDifficulty || "RECOMENDADO";
+        const effectiveDiff = storyDiffSel === "RECOMENDADO"
+            ? (progress < 0.30 ? 1 : ((progress >= 0.78 || epIndex === totalEps - 1) ? 3 : 2))
+            : baseDiff;
+        const aggroMult = 0.84 + 0.24 * progress;
+        const decisionIntervalMult = 1.18 - 0.26 * progress;
+        return { diff: effectiveDiff, aggroMult, decisionIntervalMult };
     }
 
     function getAIState(fighter) {
@@ -477,12 +514,12 @@
             // 2. Pesado U se o oponente estiver perto ou defendendo
             if (dist <= Math.max(spinRange, grabReach) && fighter.cooldownU <= 0 && fighter.ki >= costU &&
                 (target.estado === ESTADOS.DEFENDENDO || Math.random() < (diff === 3 ? 0.42 : 0.28))) {
-                if (!target.colosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || Math.random() < 0.55)) {
-                    DA.attemptAerialGrab(fighter, target);
-                } else {
-                    fighter.heavyChargeRatio = diff === 3 ? 0.45 : 0.30;
-                    DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
+                if (!target.colosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || Math.random() < 0.55) &&
+                    tryAIAerialGrab(fighter, target, aiState, diff)) {
+                    return;
                 }
+                fighter.heavyChargeRatio = diff === 3 ? 0.45 : 0.30;
+                DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
                 return;
             }
             // 3. Combo J imediato em alcance corpo a corpo
@@ -2164,7 +2201,7 @@
             ? (CONFIG.ELASTICO_K.alcance * (perfil.elasticoAlcanceMult || 1.0))
             : (isDeathBeam ? 780 : 680);
 
-        const aggroScale = diff === 3 ? 1.25 : (diff === 2 ? 1.0 : 0.65);
+        const aggroScale = (diff === 3 ? 1.25 : (diff === 2 ? 1.0 : 0.65)) * (aiState.storyAggroMult || 1.0);
         const dirToTarget = {
             x: (target.x - fighter.x) / (dist || 1),
             y: ((target.y + target.floatOffsetY) - (fighter.y + fighter.floatOffsetY)) / (dist || 1),
@@ -2200,8 +2237,8 @@
 
         // Namekuseijin / Shin-jin: aproveita alcance estendido de Agarrão Esticado / Prisão Telecinética
         if (canSpendKiOffense && hasExtendedGrab && !targetIsColosso && dist <= grabReach && fighter.cooldownU <= 0 && fighter.ki >= costU &&
-            Math.random() < 0.42 * aggroScale * heavyBias) {
-            DA.attemptAerialGrab(fighter, target);
+            Math.random() < 0.42 * aggroScale * heavyBias &&
+            tryAIAerialGrab(fighter, target, aiState, diff)) {
             return;
         }
 
@@ -2209,12 +2246,12 @@
         if (canSpendKiOffense && oppBalls >= 1 && dist <= Math.max(spinRange, grabReach) && fighter.cooldownU <= 0 && fighter.ki >= costU) {
             const stealChance = clamp((oppBalls >= 5 ? 0.62 : 0.30) * aggroScale, 0.10, 0.85);
             if (Math.random() < stealChance) {
-                if (!targetIsColosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || Math.random() < 0.55)) {
-                    DA.attemptAerialGrab(fighter, target);
-                } else {
-                    fighter.heavyChargeRatio = heavyChargeForU;
-                    DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
+                if (!targetIsColosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || Math.random() < 0.55) &&
+                    tryAIAerialGrab(fighter, target, aiState, diff)) {
+                    return;
                 }
+                fighter.heavyChargeRatio = heavyChargeForU;
+                DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
                 return;
             }
         }
@@ -2271,13 +2308,14 @@
             }
 
             if (dist <= Math.max(meleeRange + 10, grabReach) && fighter.cooldownU <= 0 && fighter.ki >= costU && Math.random() < 0.32 * aggroScale * heavyBias) {
+                if (!targetIsColosso && dist <= grabReach && tryAIAerialGrab(fighter, target, aiState, diff)) {
+                    return;
+                }
                 if (targetIsColosso || dist > grabReach) {
                     fighter.heavyChargeRatio = heavyChargeForU;
                     DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
-                } else {
-                    DA.attemptAerialGrab(fighter, target);
+                    return;
                 }
-                return;
             }
 
             if (dist <= meleeRange + 5 && Math.random() < 0.58 * aggroScale * meleeBias) {
@@ -2338,12 +2376,12 @@
                 }
 
                 if (dist <= Math.max(spinRange, grabReach) && fighter.cooldownU <= 0 && fighter.ki >= costU && Math.random() < 0.44 * aggroScale * heavyBias) {
-                    if (!targetIsColosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || Math.random() < 0.55)) {
-                        DA.attemptAerialGrab(fighter, target);
-                    } else {
-                        fighter.heavyChargeRatio = heavyChargeForU;
-                        DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
+                    if (!targetIsColosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || Math.random() < 0.55) &&
+                        tryAIAerialGrab(fighter, target, aiState, diff)) {
+                        return;
                     }
+                    fighter.heavyChargeRatio = heavyChargeForU;
+                    DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
                     return;
                 }
 
@@ -2394,12 +2432,12 @@
 
             // Autodefesa do Mago de Ki quando encurralado a curta distância
             if (canSpendKiOffense && dist <= Math.max(spinRange, grabReach) && fighter.cooldownU <= 0 && fighter.ki >= costU && Math.random() < 0.32 * aggroScale * heavyBias) {
-                if (!targetIsColosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || Math.random() < 0.50)) {
-                    DA.attemptAerialGrab(fighter, target);
-                } else {
-                    fighter.heavyChargeRatio = heavyChargeForU;
-                    DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
+                if (!targetIsColosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || Math.random() < 0.50) &&
+                    tryAIAerialGrab(fighter, target, aiState, diff)) {
+                    return;
                 }
+                fighter.heavyChargeRatio = heavyChargeForU;
+                DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
                 return;
             }
 
@@ -2440,12 +2478,12 @@
 
             // Pesado U agressivo (aproveita Super Armor em U e bônus +15%)
             if (canSpendKiOffense && dist <= Math.max(spinRange + 35, grabReach) && fighter.cooldownU <= 0 && fighter.ki >= costU && Math.random() < 0.62 * aggroScale * heavyBias) {
-                if (!targetIsColosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || Math.random() < 0.48)) {
-                    DA.attemptAerialGrab(fighter, target);
-                } else {
-                    fighter.heavyChargeRatio = heavyChargeForU;
-                    DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
+                if (!targetIsColosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || Math.random() < 0.48) &&
+                    tryAIAerialGrab(fighter, target, aiState, diff)) {
+                    return;
                 }
+                fighter.heavyChargeRatio = heavyChargeForU;
+                DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
                 return;
             }
 
@@ -2493,12 +2531,12 @@
             // Prioridade 2: Pesado U em alcance
             if (canSpendKiOffense && dist <= Math.max(spinRange, grabReach) && fighter.cooldownU <= 0 && fighter.ki >= costU &&
                 (target.estado === ESTADOS.DEFENDENDO || Math.random() < 0.42 * aggroScale * heavyBias)) {
-                if (!targetIsColosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || hasExtendedGrab || Math.random() < 0.55)) {
-                    DA.attemptAerialGrab(fighter, target);
-                } else {
-                    fighter.heavyChargeRatio = heavyChargeForU;
-                    DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
+                if (!targetIsColosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || hasExtendedGrab || Math.random() < 0.55) &&
+                    tryAIAerialGrab(fighter, target, aiState, diff)) {
+                    return;
                 }
+                fighter.heavyChargeRatio = heavyChargeForU;
+                DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
                 return;
             }
 
@@ -2538,12 +2576,12 @@
 
         if (canSpendKiOffense && dist <= Math.max(spinRange, grabReach) && fighter.cooldownU <= 0 && fighter.ki >= costU &&
             (target.estado === ESTADOS.DEFENDENDO || Math.random() < 0.30 * aggroScale * heavyBias)) {
-            if (!targetIsColosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || hasExtendedGrab || Math.random() < 0.6)) {
-                DA.attemptAerialGrab(fighter, target);
-            } else {
-                fighter.heavyChargeRatio = heavyChargeForU;
-                DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
+            if (!targetIsColosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || hasExtendedGrab || Math.random() < 0.6) &&
+                tryAIAerialGrab(fighter, target, aiState, diff)) {
+                return;
             }
+            fighter.heavyChargeRatio = heavyChargeForU;
+            DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
             return;
         }
 
@@ -2654,9 +2692,41 @@
             aiState.targetSwitchCooldown = Math.max(0, aiState.targetSwitchCooldown - dt);
         }
 
-        const diff = clamp(Math.round(dificuldade || gameState.aiDificuldade || 2), 1, 3);
+        const rawDiff = clamp(Math.round(dificuldade || gameState.aiDificuldade || 2), 1, 3);
+        const storyProfile = resolveStoryStaircaseProfile(fighter, rawDiff);
+        const diff = storyProfile.diff;
+        aiState.storyAggroMult = storyProfile.aggroMult;
         const target = selectAITarget(fighter, aiState, diff, dt) || targetArg || (typeof DA.getOpponent === "function" ? DA.getOpponent(fighter) : null);
         if (!target) return;
+
+        // Atraso de reação humanizado antes de acionar agarrão [U] quando o alvo entra no alcance
+        const grabReachNow = typeof DA.getGrabReach === "function"
+            ? DA.getGrabReach(fighter)
+            : ((CONFIG.grabRangeBase !== undefined ? CONFIG.grabRangeBase : CONFIG.HEAVY_U.GRAB_RANGE) * (fighter.escalaFisica || 1.0));
+        const rawDistToTarget = Math.hypot(target.x - fighter.x, (target.y + (target.floatOffsetY || 0)) - (fighter.y + (fighter.floatOffsetY || 0)));
+        if (rawDistToTarget <= grabReachNow && !fighter.knockedOut && !target.knockedOut) {
+            aiState.grabRangeElapsed = (aiState.grabRangeElapsed || 0) + dt;
+        } else {
+            aiState.grabRangeElapsed = 0;
+        }
+
+        // Janela natural de respiro após concluir sequência de 4 hits de J (Fácil e Médio)
+        if ((aiState.comboBreathTimer || 0) > 0) {
+            aiState.comboBreathTimer = Math.max(0, aiState.comboBreathTimer - dt);
+        }
+        if (fighter.estado === ESTADOS.ATACANDO_J && fighter.comboPasso === 4) {
+            aiState.wasInCombo4 = true;
+        } else if (aiState.wasInCombo4 && fighter.estado !== ESTADOS.ATACANDO_J) {
+            aiState.wasInCombo4 = false;
+            if (diff <= 2) {
+                aiState.comboBreathTimer = diff === 1
+                    ? (0.45 + Math.random() * 0.10)
+                    : (0.35 + Math.random() * 0.15);
+            }
+        }
+        if (fighter.estado !== ESTADOS.HITSTUN) {
+            aiState.comboBreakerRolled = false;
+        }
 
         // Controle de frequência do Teleporte (L) na IA
         if ((fighter.aiTeleportCooldown || 0) > 0) {
@@ -2719,13 +2789,32 @@
             return;
         }
 
+        if (fighter.estado === ESTADOS.HITSTUN) {
+            fighter.aiChargingKi = false;
+            fighter.aiGuardDuration = 0;
+            aiState.chargingGenki = false;
+            const minCbHits = CONFIG.comboBreakerMinHits !== undefined ? CONFIG.comboBreakerMinHits : 2;
+            if (!isTrainingDummy &&
+                !aiState.comboBreakerRolled &&
+                (fighter.hitstunTimer || 0) > 0 &&
+                (fighter.comboHitsTaken || 0) >= minCbHits &&
+                (fighter.comboBreakerCd || 0) <= 0 &&
+                typeof DA.attemptComboBreaker === "function") {
+                aiState.comboBreakerRolled = true;
+                const cbChance = diff === 1 ? 0 : (diff === 2 ? ((fighter.ki || 0) >= 42 ? 0.25 : 0) : ((fighter.ki || 0) >= 36 ? 0.45 : 0));
+                if (cbChance > 0 && Math.random() < cbChance) {
+                    DA.attemptComboBreaker(fighter, target);
+                }
+            }
+            return;
+        }
+
         if (fighter.fusionSequenceLock ||
             fighter.estado === ESTADOS.BEAM_CLASH ||
             fighter.estado === ESTADOS.AGARRADO ||
             fighter.estado === ESTADOS.AGARRANDO ||
             fighter.estado === ESTADOS.ATORDOADO ||
             fighter.estado === ESTADOS.KNOCKBACK ||
-            fighter.estado === ESTADOS.HITSTUN ||
             fighter.estado === ESTADOS.LANCANDO_GENKI ||
             fighter.estado === ESTADOS.PREPARANDO_I ||
             fighter.estado === ESTADOS.DISPARANDO_BEAM ||
@@ -2898,7 +2987,7 @@
         aiState.decisionTimer -= dt;
         if (aiState.decisionTimer > 0) return;
 
-        aiState.decisionTimer = DECISION_INTERVAL[diff] || 0.22;
+        aiState.decisionTimer = (DECISION_INTERVAL[diff] || 0.22) * storyProfile.decisionIntervalMult;
 
         const effectiveTarget = resolveAITargetWithZanzokenBait(fighter, target, aiState, diff, DECISION_INTERVAL[diff] || 0.22);
         const dist = Math.hypot(effectiveTarget.x - fighter.x, effectiveTarget.y - fighter.y);
@@ -3000,6 +3089,11 @@
         fighter.aiChargingKi = false;
         if (tryAIInteractWithDragonBalls(fighter, effectiveTarget, dist, diff, aiState)) return;
         if (tryAIInteractWithDrop(fighter, effectiveTarget, dist, diff, aiState)) return;
+        if ((aiState.comboBreathTimer || 0) > 0) {
+            aiState.moveDir = computeDesiredMovement(fighter, effectiveTarget, 140, 260);
+            aiState.moveTimer = 0.20;
+            return;
+        }
         decideByClass(fighter, effectiveTarget, dist, diff, aiState);
     }
 

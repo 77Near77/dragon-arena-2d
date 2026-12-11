@@ -178,7 +178,15 @@
         const uReachMult = (cfgU && cfgU.grabReachMult) ? cfgU.grabReachMult : 1.0;
         const finalGrabMult = Math.max(raceGrabMult, uReachMult);
         const scaleMult = Math.max(fighter ? (fighter.escalaFisica || 1.0) : 1.0, fighter ? (fighter.formaAlcanceMult || 1.0) : 1.0);
-        return CONFIG.HEAVY_U.GRAB_RANGE * scaleMult * finalGrabMult;
+        const baseGrabRange = CONFIG.grabRangeBase !== undefined ? CONFIG.grabRangeBase : CONFIG.HEAVY_U.GRAB_RANGE;
+        return baseGrabRange * scaleMult * finalGrabMult;
+    }
+
+    function applyHitstop(duration) {
+        const d = Number(duration) || 0;
+        if (d <= 0) return;
+        gameState.hitstop = Math.max(gameState.hitstop || 0, d);
+        gameState.hitstopTimer = gameState.hitstop;
     }
 
     function playHeavyUSfx(cfgU, phase = "spin") {
@@ -2945,7 +2953,13 @@
         if (!fighter) return;
         const wasChargingU = fighter.estado === ESTADOS.ATACANDO_U_CARGA;
         const wasSpinningU = fighter.estado === ESTADOS.ATACANDO_U_GIRO;
+        const hadGrabStartup = (fighter.grabStartupTimer || 0) > 0;
+        fighter.grabStartupTimer = 0;
+        fighter.grabStartupTarget = null;
         if (!wasChargingU && !wasSpinningU && !fighter.heavySpinPending && !fighter.activeHeavyUVisual && !(fighter.heavyChargeTime > 0)) {
+            if (applyCooldown && hadGrabStartup) {
+                fighter.cooldownU = Math.max(fighter.cooldownU || 0, getCooldownU(fighter) * 0.5);
+            }
             return;
         }
         if (countMiss && fighter.heavySpinPending && fighter.stats) {
@@ -3526,6 +3540,7 @@
         gameState.beamClash = null;
         gameState.fusionState = createEmptyFusionStateSafe();
         gameState.hitstop = 0;
+        gameState.hitstopTimer = 0;
         gameState.skyDarken = 0;
         gameState.simFrame = 0;
         gameState.timeFreezeOverlayTimer = 0;
@@ -3821,9 +3836,13 @@
             gameState.dragonBallMode = false;
         }
         const storyDiffSel = (gameState.story && gameState.story.storyDifficulty) || "RECOMENDADO";
+        const totalEps = (saga && Array.isArray(saga.episodios) && saga.episodios.length) || 1;
+        const epPos = clamp(Number(epIndex) || 0, 0, Math.max(0, totalEps - 1));
+        const epProgress = totalEps > 1 ? (epPos / (totalEps - 1)) : 1;
+        const staircaseDiff = epProgress < 0.30 ? 1 : ((epProgress >= 0.78 || epPos === totalEps - 1) ? 3 : 2);
         const effectiveDiff = storyDiffSel !== "RECOMENDADO"
             ? clamp(Math.round(Number(storyDiffSel) || 2), 1, 3)
-            : clamp(Math.round(Number(ep.diff) || 2), 1, 3);
+            : staircaseDiff;
 
         gameState.dropMode = "DESLIGADO";
         gameState.selectedMode = "P1_VS_CPU";
@@ -5868,6 +5887,9 @@
                 }
                 break;
             case "l":
+                if ((p.estado === ESTADOS.HITSTUN || (p.hitstunTimer || 0) > 0) && attemptComboBreaker(p, opp)) {
+                    break;
+                }
                 if (!ctrl.lPressed) {
                     ctrl.lPressed = true;
                     ctrl.lHoldTime = 0;
@@ -7035,6 +7057,7 @@
         return (
             f.knockedOut ||
             f.fusionSequenceLock ||
+            (f.grabStartupTimer || 0) > 0 ||
             f.estado === ESTADOS.CAINDO_ARREMESSO ||
             f.estado === ESTADOS.BEAM_CLASH ||
             f.estado === ESTADOS.HITSTUN ||
@@ -7274,6 +7297,9 @@
         f.beamPrepPending = false;
         f.heavySpinPending = false;
         f.hitstunTimer = 0;
+        f.comboHitsTaken = 0;
+        f.grabStartupTimer = 0;
+        f.grabStartupTarget = null;
         f.knockbackTimer = 0;
         f.stunTimer = 0;
         f.isSlamFalling = false;
@@ -8524,6 +8550,9 @@
                         f.estado = ESTADOS.ATORDOADO;
                         f.stunTimer = CONFIG.DEFESA.STUN_QUEBRA;
                         f.hitstunTimer = 0;
+        f.comboHitsTaken = 0;
+        f.grabStartupTimer = 0;
+        f.grabStartupTarget = null;
                         f.knockbackTimer = 0;
                         f.attackTimer = 0;
                         spawnFloatingText(f.x, f.y - 82, "ATORDOADO (1.3s)", "#fde047", 13);
@@ -10300,7 +10329,7 @@
                         knockbackX: nx * CONFIG.ESPECIAL_I.GENKI_KNOCKBACK,
                         knockbackY: ny * CONFIG.ESPECIAL_I.GENKI_KNOCKBACK * 0.65 - 150,
                         hitstun: 1.15,
-                        hitstop: 0.12,
+                        hitstop: CONFIG.hitstopUltimate !== undefined ? CONFIG.hitstopUltimate : 0.090,
                         forceKnockback: true,
                         shake: 20.0,
                         impactColor: skill.corAura,
@@ -11056,7 +11085,7 @@
                         knockbackX: dirX * CONFIG.ESPECIAL_I.BEAM_KNOCKBACK * (isUltBeam ? 1.35 : 1.0),
                         knockbackY: dirY * CONFIG.ESPECIAL_I.BEAM_KNOCKBACK * 0.55 - (isUltBeam ? 90 : 40),
                         hitstun: isUltBeam ? 0.85 : CONFIG.ESPECIAL_I.BEAM_HITSTUN,
-                        hitstop: isUltBeam ? 0.10 : CONFIG.ESPECIAL_I.BEAM_HITSTOP,
+                        hitstop: isUltBeam ? (CONFIG.hitstopUltimate !== undefined ? CONFIG.hitstopUltimate : 0.090) : CONFIG.ESPECIAL_I.BEAM_HITSTOP,
                         forceKnockback: isUltBeam,
                         shake: isUltBeam ? 14.0 : (bm.tipo === "perfurante" ? 10.5 : 8.5),
                         impactColor: bm.color || "#38bdf8",
@@ -11712,7 +11741,7 @@
                         knockbackX: nx * CONFIG.ESPECIAL_I.GENKI_KNOCKBACK,
                         knockbackY: ny * CONFIG.ESPECIAL_I.GENKI_KNOCKBACK * 0.55 - 160,
                         hitstun: 1.15,
-                        hitstop: 0.115,
+                        hitstop: CONFIG.hitstopUltimate !== undefined ? CONFIG.hitstopUltimate : 0.090,
                         forceKnockback: true,
                         shake: 18.0,
                         impactColor: pr.color,
@@ -11739,7 +11768,7 @@
                                 knockbackX: edx * CONFIG.ESPECIAL_I.GENKI_KNOCKBACK * 0.85,
                                 knockbackY: edy * CONFIG.ESPECIAL_I.GENKI_KNOCKBACK * 0.65,
                                 hitstun: 1.1,
-                                hitstop: 0.11,
+                                hitstop: CONFIG.hitstopUltimate !== undefined ? CONFIG.hitstopUltimate : 0.090,
                                 forceKnockback: true,
                                 shake: 18.0,
                                 impactColor: pr.color,
@@ -12025,7 +12054,7 @@
                                 knockbackX: dirX * CONFIG.ESPECIAL_I.GENKI_KNOCKBACK * 0.85,
                                 knockbackY: dirY * CONFIG.ESPECIAL_I.GENKI_KNOCKBACK * 0.65,
                                 hitstun: 1.1,
-                                hitstop: 0.11,
+                                hitstop: CONFIG.hitstopUltimate !== undefined ? CONFIG.hitstopUltimate : 0.090,
                                 forceKnockback: true,
                                 shake: 18.0,
                                 impactColor: pr.color,
@@ -12047,12 +12076,106 @@
         }
     }
 
-    // --- TECLA L: TELEPORTE (+ JANELA PÓS-TELEPORTE 1.0s) / DRAGON DASH ---
+    // --- TECLA L: TELEPORTE (+ JANELA PÓS-TELEPORTE 1.0s) / ESCAPE DE COMBO / DRAGON DASH ---
+    function attemptComboBreaker(fighter, attackerArg = null) {
+        if (!fighter || fighter.knockedOut || fighter.estado === ESTADOS.KO) return false;
+        if ((fighter.hitstunTimer || 0) <= 0) return false;
+        if (fighter.estado === ESTADOS.KNOCKBACK || fighter.estado === ESTADOS.AGARRADO ||
+            fighter.estado === ESTADOS.ATORDOADO || fighter.estado === ESTADOS.CAINDO_ARREMESSO) {
+            return false;
+        }
+        const minHits = CONFIG.comboBreakerMinHits !== undefined ? CONFIG.comboBreakerMinHits : 2;
+        if ((fighter.comboHitsTaken || 0) < minHits) return false;
+        if ((fighter.comboBreakerCd || 0) > 0) return false;
+
+        const kiCost = CONFIG.comboBreakerKiCost !== undefined ? CONFIG.comboBreakerKiCost : 22;
+        if ((fighter.ki || 0) < kiCost) {
+            if (isFighterHumanControlled(fighter)) {
+                triggerInsufficientKi(fighter, kiCost);
+            }
+            return false;
+        }
+
+        const cd = CONFIG.comboBreakerCooldown !== undefined ? CONFIG.comboBreakerCooldown : 4.5;
+        const invuln = CONFIG.comboBreakerInvuln !== undefined ? CONFIG.comboBreakerInvuln : 0.35;
+
+        fighter.ki = Math.max(0, fighter.ki - kiCost);
+        fighter.comboBreakerCd = cd;
+        fighter.hitstunTimer = 0;
+        fighter.comboHitsTaken = 0;
+        fighter.estado = ESTADOS.LIVRE;
+        fighter.attackTimer = 0;
+        fighter.invulnTimer = Math.max(fighter.invulnTimer || 0, invuln);
+
+        const fx = fighter.x;
+        const fy = fighter.y + (fighter.floatOffsetY || 0);
+        const enemies = (typeof getEnemiesOf === "function")
+            ? getEnemiesOf(fighter)
+            : (attackerArg ? [attackerArg] : (getOpponent(fighter) ? [getOpponent(fighter)] : []));
+        let primaryAttacker = attackerArg;
+        if (!primaryAttacker && fighter.lastAttackerSlotId) {
+            primaryAttacker = enemies.find((e) => e && e.slotId === fighter.lastAttackerSlotId) || null;
+        }
+        if (!primaryAttacker) primaryAttacker = enemies[0] || getOpponent(fighter);
+
+        const pushedSet = new Set();
+        const pushTargets = [];
+        if (primaryAttacker && !primaryAttacker.knockedOut && primaryAttacker.estado !== ESTADOS.KO) {
+            pushTargets.push(primaryAttacker);
+            pushedSet.add(primaryAttacker);
+        }
+        for (const opp of enemies) {
+            if (!opp || pushedSet.has(opp) || opp.knockedOut || opp.estado === ESTADOS.KO) continue;
+            if (Math.hypot(opp.x - fx, (opp.y + (opp.floatOffsetY || 0)) - fy) <= 185) {
+                pushTargets.push(opp);
+                pushedSet.add(opp);
+            }
+        }
+
+        for (const opp of pushTargets) {
+            const dx = opp.x - fighter.x;
+            const dy = (opp.y + (opp.floatOffsetY || 0)) - fy;
+            const d = Math.hypot(dx, dy);
+            const nx = d > 1 ? (dx / d) : (fighter.facing || 1);
+            const ny = d > 1 ? (dy / d) : -0.15;
+            opp.x = clamp(opp.x + nx * 110, CONFIG.ARENA.WALL_MARGIN, CONFIG.ARENA.WIDTH - CONFIG.ARENA.WALL_MARGIN);
+            opp.y = clamp(opp.y + ny * 45, CONFIG.ARENA.CEILING_MARGIN, CONFIG.ARENA.GROUND_Y - (opp.radius || 34));
+            opp.vx = nx * 420;
+            opp.vy = ny * 220 - 40;
+            if (opp.estado === ESTADOS.ATACANDO_J) {
+                opp.estado = ESTADOS.LIVRE;
+                opp.attackTimer = 0;
+                opp.comboPasso = 0;
+            }
+        }
+
+        spawnShockwave(fx, fy, 16, 155, "#38bdf8", 0.30);
+        spawnShockwave(fx, fy, 10, 96, "#ffffff", 0.20);
+        spawnImpactSparks(fx, fy, "#7dd3fc", 22);
+        spawnFloatingText(fighter.x, fighter.y - 74, "ESCAPE DE COMBO!", "#38bdf8", 16);
+        addScreenShake(7.5, 0.16);
+        if (typeof DA.playSfx === "function") DA.playSfx("vanish");
+        logBattleEvent(
+            getFighterLogLabel(fighter),
+            getFighterLogLabel(primaryAttacker),
+            "Escape de Combo",
+            `Onda Repulsiva (-${kiCost} Ki, CD ${cd.toFixed(1)}s)`,
+            0,
+            0,
+            ["teleporte"]
+        );
+        return true;
+    }
+
     function attemptTeleport(fighter, target = null, dirInput = null) {
-        if (!fighter || fighter.knockedOut || fighter.teleportCooldown > 0) return;
+        if (!fighter || fighter.knockedOut) return false;
+        if (fighter.estado === ESTADOS.HITSTUN || (fighter.hitstunTimer || 0) > 0) {
+            return attemptComboBreaker(fighter, target);
+        }
+        if (fighter.teleportCooldown > 0) return false;
         if (fighter.estado === ESTADOS.KNOCKBACK || fighter.estado === ESTADOS.AGARRADO ||
             fighter.estado === ESTADOS.CAINDO_ARREMESSO || fighter.estado === ESTADOS.BEAM_CLASH ||
-            fighter.isSlamFalling || fighter.estado === ESTADOS.ATORDOADO) return;
+            fighter.isSlamFalling || fighter.estado === ESTADOS.ATORDOADO) return false;
 
         const resolvedTarget = target || getOpponent(fighter);
         const teleportCost = getTeleportCost(fighter);
@@ -12277,26 +12400,56 @@
     }
 
     function attemptAerialGrab(fighter, target = null) {
+        if (!fighter || fighter.knockedOut || (fighter.grabStartupTimer || 0) > 0 || fighter.estado === ESTADOS.AGARRANDO) return;
+        const uCost = getKiCost(fighter, CONFIG.HEAVY_U.COST);
+        if (fighter.ki < uCost) {
+            triggerInsufficientKi(fighter, uCost);
+            return;
+        }
+        let resolvedTarget = target || getOpponent(fighter);
+        if (resolvedTarget && fighter.team && resolvedTarget.team === fighter.team) {
+            resolvedTarget = getOpponent(fighter);
+        }
+        const startupDur = CONFIG.grabStartup !== undefined
+            ? CONFIG.grabStartup
+            : ((CONFIG.HEAVY_U && CONFIG.HEAVY_U.GRAB_STARTUP) || 0.11);
+        fighter.grabStartupTimer = startupDur;
+        fighter.grabStartupTarget = resolvedTarget || null;
+        if (resolvedTarget) {
+            fighter.facing = resolvedTarget.x >= fighter.x ? 1 : -1;
+        }
+        fighter.vx = fighter.facing * 95;
+        fighter.vy *= 0.4;
+        spawnShockwave(fighter.x + fighter.facing * 24, fighter.y + (fighter.floatOffsetY || 0), 8, 34, "#fbbf24", 0.12);
+    }
+
+    function executeAerialGrabCapture(fighter, target = null) {
         if (!fighter || fighter.knockedOut) return;
         let resolvedTarget = target || getOpponent(fighter);
         if (resolvedTarget && fighter.team && resolvedTarget.team === fighter.team) {
             resolvedTarget = getOpponent(fighter);
         }
         const grabReach = getGrabReach(fighter);
-        if ((!resolvedTarget || resolvedTarget.knockedOut || resolvedTarget.invulnTimer > 0 || resolvedTarget.estado === ESTADOS.AGARRADO ||
-            Math.hypot(resolvedTarget.x - fighter.x, (resolvedTarget.y + resolvedTarget.floatOffsetY) - (fighter.y + fighter.floatOffsetY)) > grabReach + resolvedTarget.radius) &&
-            typeof getEnemiesOf === "function") {
+        const targetOutOfReach = !resolvedTarget || resolvedTarget.knockedOut || resolvedTarget.invulnTimer > 0 ||
+            resolvedTarget.estado === ESTADOS.AGARRADO ||
+            Math.hypot(resolvedTarget.x - fighter.x, (resolvedTarget.y + (resolvedTarget.floatOffsetY || 0)) - (fighter.y + (fighter.floatOffsetY || 0))) > grabReach;
+        if (targetOutOfReach && typeof getEnemiesOf === "function") {
             let bestAlt = null;
             let bestAltDist = Infinity;
             for (const cand of getEnemiesOf(fighter)) {
                 if (!cand || cand.knockedOut || cand.invulnTimer > 0 || cand.estado === ESTADOS.AGARRADO) continue;
-                const d = Math.hypot(cand.x - fighter.x, (cand.y + cand.floatOffsetY) - (fighter.y + fighter.floatOffsetY));
-                if (d <= grabReach + cand.radius && d < bestAltDist) {
+                const d = Math.hypot(cand.x - fighter.x, (cand.y + (cand.floatOffsetY || 0)) - (fighter.y + (fighter.floatOffsetY || 0)));
+                if (d <= grabReach && d < bestAltDist) {
                     bestAltDist = d;
                     bestAlt = cand;
                 }
             }
             if (bestAlt) resolvedTarget = bestAlt;
+            else if (resolvedTarget && Math.hypot(resolvedTarget.x - fighter.x, (resolvedTarget.y + (resolvedTarget.floatOffsetY || 0)) - (fighter.y + (fighter.floatOffsetY || 0))) > grabReach) {
+                resolvedTarget = null;
+            }
+        } else if (targetOutOfReach) {
+            resolvedTarget = null;
         }
         const cfgU = typeof getPesadoUConfig === "function" ? getPesadoUConfig(fighter) : {
             grabName: "Agarrão Aéreo",
@@ -12503,7 +12656,7 @@
 
                 const shieldX = resolvedTarget.x + resolvedTarget.facing * 32;
                 const shieldY = resolvedTarget.y + resolvedTarget.floatOffsetY;
-                gameState.hitstop = Math.max(gameState.hitstop, 0.065);
+                applyHitstop(CONFIG.hitstopHeavy !== undefined ? CONFIG.hitstopHeavy : 0.065);
                 addScreenShake(8.0, 0.18);
                 if (typeof DA.playSfx === "function") DA.playSfx("block");
                 spawnShockwave(shieldX, shieldY, 12, 95, "#38bdf8", 0.24);
@@ -12586,7 +12739,8 @@
             spawnTacticalBonusText(resolvedTarget, tacticalBonus);
             if (actualColGrabDmg > 0) registerComboHit(actualColGrabDmg, fighter, resolvedTarget);
 
-            gameState.hitstop = Math.max(gameState.hitstop, 0.095);
+            gameState.hitstop = Math.max(gameState.hitstop, CONFIG.hitstopHeavy !== undefined ? CONFIG.hitstopHeavy : 0.065);
+            gameState.hitstopTimer = gameState.hitstop;
             addScreenShake(12.5, 0.24);
             playHeavyUSfx(cfgU, "grab");
             spawnShockwave(resolvedTarget.x, resolvedTarget.y, 16, 118, "#f97316", 0.28);
@@ -12666,7 +12820,7 @@
         spawnTacticalBonusText(resolvedTarget, tacticalBonus);
         registerComboHit(captureDmg, fighter, resolvedTarget);
 
-        gameState.hitstop = Math.max(gameState.hitstop, 0.065);
+        applyHitstop(CONFIG.hitstopHeavy !== undefined ? CONFIG.hitstopHeavy : 0.065);
         addScreenShake(7.5, 0.16);
         playHeavyUSfx(cfgU, "grab");
         const grabColMap = {
@@ -12691,6 +12845,22 @@
 
     function updateGrabSequence(fighter, dt) {
         if (!fighter) return;
+        if ((fighter.grabStartupTimer || 0) > 0) {
+            if (fighter.knockedOut || fighter.estado === ESTADOS.KO || fighter.estado === ESTADOS.HITSTUN ||
+                fighter.estado === ESTADOS.KNOCKBACK || fighter.estado === ESTADOS.ATORDOADO || fighter.estado === ESTADOS.AGARRADO) {
+                fighter.grabStartupTimer = 0;
+                fighter.grabStartupTarget = null;
+                return;
+            }
+            fighter.grabStartupTimer -= dt;
+            if (fighter.grabStartupTimer <= 0) {
+                fighter.grabStartupTimer = 0;
+                const pendingTarget = fighter.grabStartupTarget;
+                fighter.grabStartupTarget = null;
+                executeAerialGrabCapture(fighter, pendingTarget);
+            }
+            return;
+        }
         if (fighter.grabRecoilTimer > 0) {
             fighter.grabRecoilTimer -= dt;
             if (fighter.grabRecoilTimer <= 0) {
@@ -12931,7 +13101,7 @@
                     knockbackX: fighter.heavyDirX * kbPower,
                     knockbackY: fighter.heavyDirY * kbPower * 0.5 - 150,
                     hitstun: 1.05,
-                    hitstop: 0.105,
+                    hitstop: CONFIG.hitstopHeavy !== undefined ? CONFIG.hitstopHeavy : 0.065,
                     forceKnockback: true,
                     shake: cfgU.visualType === "colossus_slam" ? 19.0 : 15.5,
                     impactColor: isDarkSpin || cfgU.visualType === "hakai_rush" ? "#a855f7" : "#ef4444",
@@ -13036,7 +13206,7 @@
         const shieldX = defender.x + defender.facing * 32;
         const shieldY = defender.y + defender.floatOffsetY;
 
-        gameState.hitstop = Math.max(gameState.hitstop, 0.085);
+        applyHitstop(CONFIG.hitstopHeavy !== undefined ? CONFIG.hitstopHeavy : 0.065);
         addScreenShake(7.5, 0.18);
         if (typeof DA.playSfx === "function") {
             DA.playSfx(isKineticParry ? "absorcao_androide" : "parry");
@@ -13112,6 +13282,7 @@
         defender.estado = ESTADOS.ATORDOADO;
         defender.stunTimer = CONFIG.DEFESA.STUN_QUEBRA;
         defender.hitstunTimer = 0;
+        defender.comboHitsTaken = 0;
         defender.knockbackTimer = 0;
 
         const pushDirX = attacker ? (defender.x >= attacker.x ? 1 : -1) : (knockbackX >= 0 ? 1 : -1);
@@ -13121,7 +13292,7 @@
         const shieldX = defender.x + defender.facing * 34;
         const shieldY = defender.y + defender.floatOffsetY;
 
-        gameState.hitstop = Math.max(gameState.hitstop, 0.12);
+        applyHitstop(CONFIG.hitstopUltimate !== undefined ? CONFIG.hitstopUltimate : 0.090);
         addScreenShake(15.5, 0.34);
         if (typeof DA.playSfx === "function") DA.playSfx("parry");
         spawnImpactSparks(shieldX, shieldY, "#fde047", 36);
@@ -13310,6 +13481,13 @@
             Boolean(opts.isCommonKiBlast);
         const isNoHitstunArmorHit = isColossoSuperArmorHit || isJuggernautHeavyUSuperArmorHit || isInstintoSuperArmorHit;
 
+        if ((defender.grabStartupTimer || 0) > 0 && defender.estado !== ESTADOS.DEFENDENDO && ((opts.isMelee && srcKey === "j") || !isNoHitstunArmorHit)) {
+            defender.grabStartupTimer = 0;
+            defender.grabStartupTarget = null;
+            defender.cooldownU = Math.max(defender.cooldownU || 0, getCooldownU(defender) * 0.5);
+            spawnFloatingText(defender.x, defender.y - 68, "AGARRÃO INTERROMPIDO!", "#fde047", 13);
+        }
+
         if (!isNoHitstunArmorHit) {
             cancelGenkiChargeIfInterrupted(defender);
             if (defender.estado === ESTADOS.ATACANDO_K_ELASTICO) {
@@ -13425,7 +13603,7 @@
                 const shieldX = defender.x + defender.facing * 32;
                 const shieldY = defender.y + defender.floatOffsetY;
 
-                gameState.hitstop = Math.max(gameState.hitstop, opts.isHeavyU ? 0.08 : opts.hitstop * 0.55);
+                applyHitstop(opts.isHeavyU ? (CONFIG.hitstopHeavy !== undefined ? CONFIG.hitstopHeavy : 0.065) : opts.hitstop * 0.55);
                 addScreenShake(opts.isHeavyU ? 9.5 : opts.shake * 0.55, opts.isHeavyU ? 0.2 : 0.13);
                 if (typeof DA.playSfx === "function") DA.playSfx("block");
 
@@ -13472,6 +13650,7 @@
                 defender.estado = ESTADOS.ATORDOADO;
                 defender.stunTimer = CONFIG.DEFESA.STUN_QUEBRA;
                 defender.hitstunTimer = 0;
+                defender.comboHitsTaken = 0;
                 defender.knockbackTimer = 0;
 
                 const splitBreak = splitDamageWithTacticalBonus(fullDamage, tacticalBonus);
@@ -13553,7 +13732,7 @@
                 0,
                 buildTacticalTags(tacticalBonus, mergeTags([armorTag]))
             );
-            gameState.hitstop = Math.max(gameState.hitstop, (opts.hitstop || 0.03) * 0.5);
+            applyHitstop((opts.hitstop || 0.03) * 0.5);
             if (typeof DA.playSfx === "function" && opts.isMelee) {
                 DA.playSfx("melee", { comboPasso: attacker ? attacker.comboPasso : 1, isImpact: true });
             }
@@ -13605,7 +13784,7 @@
             buildTacticalTags(tacticalBonus, mergeTags(opts.isBeamClash ? ["beamClash"] : []))
         );
 
-        gameState.hitstop = Math.max(gameState.hitstop, opts.hitstop);
+        applyHitstop(opts.hitstop);
         if (typeof DA.playSfx === "function") {
             if (opts.isHeavyU) {
                 DA.playSfx("heavy_u", { subtype: "impact" });
@@ -13614,6 +13793,7 @@
             }
         }
 
+        const wasInHitstun = defender.estado === ESTADOS.HITSTUN && (defender.hitstunTimer || 0) > 0;
         if (wasPetrified && !breaksPetrification) {
             // Golpes leves (J/K) causam dano normal mantendo a petrificação até completar 1.4s ou sofrer U/I
             defender.hitFlashTimer = 0.16;
@@ -13624,12 +13804,16 @@
             defender.estado = ESTADOS.KNOCKBACK;
             defender.knockbackTimer = opts.hitstun;
             defender.hitstunTimer = 0;
+            defender.comboHitsTaken = 0;
             defender.stunTimer = 0;
             defender.cegadoTimer = 0;
             spawnShockwave(ix, iy, 16, 125, opts.impactColor || "#f97316", 0.30);
         } else {
             defender.estado = ESTADOS.HITSTUN;
             defender.hitstunTimer = opts.hitstun;
+            if (opts.isMelee && finalDamage > 0) {
+                defender.comboHitsTaken = wasInHitstun ? ((defender.comboHitsTaken || 0) + 1) : 1;
+            }
             defender.stunTimer = 0;
             defender.cegadoTimer = 0;
             spawnShockwave(ix, iy, 10, 62, opts.impactColor || "#fde047", 0.18);
@@ -13894,6 +14078,8 @@
                 if (f.lastAttackerTimer <= 0) f.lastAttackerSlotId = null;
             }
             if (f.invulnTimer > 0) f.invulnTimer = Math.max(0, f.invulnTimer - dt);
+            if (f.comboBreakerCd > 0) f.comboBreakerCd = Math.max(0, f.comboBreakerCd - dt);
+            if (f.kiFlashTimer > 0) f.kiFlashTimer = Math.max(0, f.kiFlashTimer - dt);
             if (f.teleportCooldown > 0) f.teleportCooldown = Math.max(0, f.teleportCooldown - dt);
             if (f.teleportVisualTimer > 0) f.teleportVisualTimer = Math.max(0, f.teleportVisualTimer - dt);
             if (f.aiTeleportCooldown > 0) f.aiTeleportCooldown = Math.max(0, f.aiTeleportCooldown - dt);
@@ -14332,7 +14518,11 @@
                 }
             } else if (f.estado === ESTADOS.HITSTUN) {
                 f.hitstunTimer -= dt;
-                if (f.hitstunTimer <= 0) f.estado = ESTADOS.LIVRE;
+                if (f.hitstunTimer <= 0) {
+                    f.hitstunTimer = 0;
+                    f.comboHitsTaken = 0;
+                    f.estado = ESTADOS.LIVRE;
+                }
             } else if (f.estado === ESTADOS.ATORDOADO) {
                 f.stunTimer -= dt;
                 if (f.stunTimer <= 0) {
@@ -14374,6 +14564,18 @@
             applySaiyajinChargeTremor(f, opp, dt);
             if (typeof DA.updateCombatMood === "function") {
                 DA.updateCombatMood(f, opp, dt);
+            }
+            if (!f.knockedOut && f.estado !== ESTADOS.KO) {
+                const curKi = f.ki || 0;
+                const curThresh = curKi >= 80 ? 80 : (curKi >= 50 ? 50 : 0);
+                if (curThresh > (f.lastKiThreshold || 0)) {
+                    if (f._kiThresholdInitialized || curKi < (f.kiMax || 100) * 0.99) {
+                        f.kiFlashTimer = 0.28;
+                        f.kiFlashColor = curThresh >= 80 ? "#facc15" : "#38bdf8";
+                    }
+                }
+                f.lastKiThreshold = curThresh;
+                f._kiThresholdInitialized = true;
             }
         }
 
@@ -15239,6 +15441,9 @@
                     f.guardHoldTime = 0;
                     f.invulnTimer = 1.0;
                     f.hitstunTimer = 0;
+        f.comboHitsTaken = 0;
+        f.grabStartupTimer = 0;
+        f.grabStartupTarget = null;
                     f.knockbackTimer = 0;
                     f.stunTimer = 0;
                     f.vx = 0;
@@ -15924,12 +16129,15 @@
 
         gameState.time += wishActive ? dt : simDt;
 
-        if (gameState.hitstop > 0) {
+        if ((gameState.hitstop || 0) > 0) {
             gameState.hitstop = Math.max(0, gameState.hitstop - dt);
+            gameState.hitstopTimer = gameState.hitstop;
+            if (typeof updateEffects === "function") updateEffects(dt);
             updateScreenShake(dt);
             safeUpdateCamera(dt);
             return;
         }
+        gameState.hitstopTimer = 0;
 
         if (!wishActive) {
             updateCombatAndKi(simDt);
@@ -16144,6 +16352,7 @@
         startKamehameha,
         launchGenkiDama,
         attemptTeleport,
+        attemptComboBreaker,
         attemptAerialGrab,
         releaseHeavySpinAttack,
         applyDamage,
