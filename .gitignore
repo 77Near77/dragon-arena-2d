@@ -1,0 +1,24 @@
+# Sistema Operacional / OS
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Editores e IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs e arquivos temporários
+*.log
+*.tmp
+*.bak
+*.orig
+
+# Pastas de backup locais
+Backups*/
+backups*/
+backup*/

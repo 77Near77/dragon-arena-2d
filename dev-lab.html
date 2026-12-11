@@ -1,0 +1,2142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dragon Arena v16.0 — Dev Balance Lab</title>
+    <style>
+        :root {
+            --bg-root: #070b12;
+            --bg-panel: #0e1524;
+            --bg-card: #131d31;
+            --bg-input: #0a101d;
+            --border: #23314d;
+            --border-bright: #33486e;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --text-dim: #64748b;
+            --accent: #38bdf8;
+            --accent-hover: #0ea5e9;
+            --amber: #f59e0b;
+            --green: #22c55e;
+            --red: #ef4444;
+            --purple: #a855f7;
+            --mono: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace;
+            --sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg-root);
+            color: var(--text-main);
+            font-family: var(--sans);
+            font-size: 13px;
+            line-height: 1.45;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: linear-gradient(180deg, #0f172a 0%, #0b111e 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 22px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-title {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #f8fafc;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: var(--mono);
+            font-size: 11px;
+            font-weight: 600;
+            border: 1px solid var(--border-bright);
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent);
+        }
+
+        .badge.amber {
+            background: rgba(245, 158, 11, 0.12);
+            border-color: rgba(245, 158, 11, 0.35);
+            color: var(--amber);
+        }
+
+        .badge.green {
+            background: rgba(34, 197, 94, 0.12);
+            border-color: rgba(34, 197, 94, 0.35);
+            color: var(--green);
+        }
+
+        .header-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-muted);
+            font-family: var(--mono);
+            font-size: 11px;
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 350px minmax(0, 1fr);
+            gap: 16px;
+            padding: 16px 20px 24px;
+            flex: 1;
+            align-items: start;
+        }
+
+        @media (max-width: 1080px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .panel-title {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .control-group {
+            margin-bottom: 13px;
+        }
+
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+
+        label.field-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        select,
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            background: var(--bg-input);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            padding: 7px 10px;
+            font-size: 12.5px;
+            font-family: var(--sans);
+            outline: none;
+            transition: border-color 0.15s ease;
+        }
+
+        select:focus,
+        input[type="text"]:focus,
+        input[type="number"]:focus {
+            border-color: var(--accent);
+        }
+
+        input.mono-input {
+            font-family: var(--mono);
+        }
+
+        .mode-cards {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .mode-btn {
+            width: 100%;
+            text-align: left;
+            background: var(--bg-input);
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 10px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .mode-btn:hover {
+            border-color: var(--border-bright);
+            color: var(--text-main);
+        }
+
+        .mode-btn.active {
+            background: rgba(56, 189, 248, 0.12);
+            border-color: var(--accent);
+            color: #f8fafc;
+        }
+
+        .mode-tag {
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--accent);
+            opacity: 0.9;
+        }
+
+        .sub-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 11px;
+            margin-bottom: 13px;
+        }
+
+        .sub-box-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 8px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .duel-fighter-block {
+            padding: 8px;
+            background: rgba(7, 11, 18, 0.55);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            margin-bottom: 8px;
+        }
+
+        .duel-fighter-block:last-child {
+            margin-bottom: 0;
+        }
+
+        .duel-fighter-head {
+            font-family: var(--mono);
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: #cbd5e1;
+        }
+
+        .checkbox-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 8px 10px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .checkbox-row input[type="checkbox"] {
+            margin-top: 2px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        .checkbox-text strong {
+            display: block;
+            font-size: 12px;
+            color: var(--text-main);
+        }
+
+        .checkbox-text span {
+            display: block;
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+
+        .hint-line {
+            margin-top: 6px;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        button.btn {
+            border: 1px solid var(--border-bright);
+            background: var(--bg-card);
+            color: var(--text-main);
+            border-radius: 5px;
+            padding: 8px 13px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        button.btn:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+        }
+
+        button.btn.primary {
+            background: #0284c7;
+            border-color: #38bdf8;
+            color: #ffffff;
+            flex: 1;
+        }
+
+        button.btn.primary:hover:not(:disabled) {
+            background: #0369a1;
+        }
+
+        button.btn.danger {
+            background: rgba(239, 68, 68, 0.16);
+            border-color: rgba(239, 68, 68, 0.5);
+            color: #fca5a5;
+        }
+
+        button.btn.danger:hover:not(:disabled) {
+            background: rgba(239, 68, 68, 0.28);
+        }
+
+        button.btn.export {
+            background: rgba(34, 197, 94, 0.14);
+            border-color: rgba(34, 197, 94, 0.45);
+            color: #86efac;
+        }
+
+        button.btn.export:hover:not(:disabled) {
+            background: rgba(34, 197, 94, 0.24);
+        }
+
+        button.btn.secondary:hover:not(:disabled) {
+            border-color: var(--accent);
+            color: #ffffff;
+        }
+
+        .main-col {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-width: 0;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px 12px;
+        }
+
+        .kpi-label {
+            font-size: 10.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-dim);
+            margin-bottom: 3px;
+        }
+
+        .kpi-value {
+            font-family: var(--mono);
+            font-size: 16px;
+            font-weight: 700;
+            color: #f8fafc;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .kpi-value.accent {
+            color: var(--accent);
+        }
+
+        .progress-wrap {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px 12px;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 7px;
+            font-family: var(--mono);
+            font-size: 11.5px;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 10px;
+            background: #06090f;
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #0284c7, #38bdf8, #22c55e);
+            transition: width 0.1s linear;
+        }
+
+        .table-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--bg-input);
+            max-height: 620px;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #0f172a;
+            color: #cbd5e1;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 9px 10px;
+            text-align: right;
+            border-bottom: 1px solid var(--border-bright);
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        thead th:nth-child(1),
+        thead th:nth-child(2) {
+            text-align: left;
+        }
+
+        thead th:hover {
+            background: #162238;
+            color: #ffffff;
+        }
+
+        thead th.sorted {
+            color: var(--accent);
+        }
+
+        .sort-ind {
+            margin-left: 4px;
+            font-size: 10px;
+            opacity: 0.85;
+        }
+
+        tbody td {
+            padding: 7px 10px;
+            border-bottom: 1px solid rgba(35, 49, 77, 0.55);
+            text-align: right;
+            font-family: var(--mono);
+            font-size: 11.5px;
+            white-space: nowrap;
+        }
+
+        tbody td:nth-child(1),
+        tbody td:nth-child(2) {
+            text-align: left;
+            font-family: var(--sans);
+            font-size: 12px;
+        }
+
+        tbody td:nth-child(1) {
+            font-weight: 600;
+            color: #f1f5f9;
+        }
+
+        tbody tr:hover {
+            background: rgba(56, 189, 248, 0.07);
+        }
+
+        .wr-high {
+            color: #4ade80;
+            font-weight: 700;
+        }
+
+        .wr-mid {
+            color: #e2e8f0;
+        }
+
+        .wr-low {
+            color: #f87171;
+            font-weight: 700;
+        }
+
+        .empty-state {
+            padding: 36px 20px;
+            text-align: center;
+            color: var(--text-dim);
+            font-family: var(--mono);
+        }
+
+        .csv-fallback {
+            margin-top: 10px;
+            display: none;
+            background: var(--bg-card);
+            border: 1px solid var(--border-bright);
+            border-radius: 6px;
+            padding: 10px;
+        }
+
+        .csv-fallback.visible {
+            display: block;
+        }
+
+        .csv-fallback textarea {
+            width: 100%;
+            height: 110px;
+            margin-top: 6px;
+            background: var(--bg-input);
+            color: #cbd5e1;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 8px;
+            font-family: var(--mono);
+            font-size: 11px;
+            resize: vertical;
+        }
+
+        .status-msg {
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--green);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Canvas oculto obrigatório para inicialização de dados.js -->
+    <canvas id="gameCanvas" width="1280" height="720" style="display:none"></canvas>
+
+    <header>
+        <div class="brand">
+            <span class="brand-title">Dragon Arena // Dev Balance Lab</span>
+            <span class="badge" id="versionBadge">v16.0</span>
+            <span class="badge green">HEADLESS 60Hz</span>
+            <span class="badge amber" id="muteBadge">ÁUDIO MUTADO</span>
+        </div>
+        <div class="header-meta">
+            <span id="rosterSummaryBadge">86 Lutadores • 13 Raças • 5 Classes</span>
+            <span>|</span>
+            <span>Execução local file:// (sem render.js)</span>
+        </div>
+    </header>
+
+    <main class="workspace">
+        <section class="panel" aria-label="Configuração da Simulação">
+            <div class="panel-title">
+                <span>Painel de Controle</span>
+                <span class="badge" id="scheduleCountBadge">0 lutas</span>
+            </div>
+
+            <div class="control-group">
+                <label class="field-label">Modo de Simulação</label>
+                <div class="mode-cards" id="modeCards">
+                    <button type="button" class="mode-btn active" data-mode="ROSTER_BENCHMARK">
+                        <span>1. Benchmark Elenco Oficial (86 Lutadores)</span>
+                        <span class="mode-tag">ELENCO</span>
+                    </button>
+                    <button type="button" class="mode-btn" data-mode="RACE_CLASS_MATRIX">
+                        <span>2. Matriz Raça × Classe (13 Raças × 5 Classes)</span>
+                        <span class="mode-tag">65x</span>
+                    </button>
+                    <button type="button" class="mode-btn" data-mode="DUEL_1V1">
+                        <span>3. Duelo 1v1 em Lote</span>
+                        <span class="mode-tag">1v1</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Subpainel Modo 1: Filtros do Elenco -->
+            <div class="sub-box" id="rosterFilterBox">
+                <div class="sub-box-title">Seleção / Filtros do Elenco</div>
+                <div class="grid-2">
+                    <div>
+                        <label class="field-label" for="filterRaca">Raça</label>
+                        <select id="filterRaca">
+                            <option value="ALL">Todas (13)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="field-label" for="filterClasse">Classe</label>
+                        <select id="filterClasse">
+                            <option value="ALL">Todas (5)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="hint-line" id="rosterFilterHint">86 lutadores selecionados (pareamento balanceado).</div>
+            </div>
+
+            <!-- Subpainel Modo 2: Matriz -->
+            <div class="sub-box hidden" id="matrixInfoBox">
+                <div class="sub-box-title">Matriz Raça × Classe</div>
+                <div class="hint-line" style="margin-top:0; color:#cbd5e1;">
+                    Simula todas as 65 combinações (13 Raças × 5 Classes) usando as técnicas raciais padrão e recurso [O] base em confrontos balanceados.
+                </div>
+            </div>
+
+            <!-- Subpainel Modo 3: Duelo 1v1 -->
+            <div class="sub-box hidden" id="duelBox">
+                <div class="sub-box-title">Configuração do Duelo 1v1</div>
+                <div class="duel-fighter-block">
+                    <div class="duel-fighter-head">LUTADOR A</div>
+                    <div class="control-group" style="margin-bottom:6px;">
+                        <select id="duelFighterA"></select>
+                    </div>
+                    <div class="grid-2">
+                        <div>
+                            <label class="field-label" for="duelRacaA">Override Raça</label>
+                            <select id="duelRacaA">
+                                <option value="">Padrão</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="field-label" for="duelClasseA">Override Classe</label>
+                            <select id="duelClasseA">
+                                <option value="">Padrão</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="duel-fighter-block">
+                    <div class="duel-fighter-head">LUTADOR B</div>
+                    <div class="control-group" style="margin-bottom:6px;">
+                        <select id="duelFighterB"></select>
+                    </div>
+                    <div class="grid-2">
+                        <div>
+                            <label class="field-label" for="duelRacaB">Override Raça</label>
+                            <select id="duelRacaB">
+                                <option value="">Padrão</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="field-label" for="duelClasseB">Override Classe</label>
+                            <select id="duelClasseB">
+                                <option value="">Padrão</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2 control-group">
+                <div>
+                    <label class="field-label" for="fightsPerMatchup">Lutas / Confronto</label>
+                    <select id="fightsPerMatchup">
+                        <option value="10" selected>10 lutas</option>
+                        <option value="20">20 lutas</option>
+                        <option value="50">50 lutas</option>
+                        <option value="100">100 lutas</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label" for="aiDifficulty">Dificuldade IA</label>
+                    <select id="aiDifficulty">
+                        <option value="1">1 — Fácil</option>
+                        <option value="2" selected>2 — Médio</option>
+                        <option value="3">3 — Difícil</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid-2 control-group">
+                <div>
+                    <label class="field-label" for="matchTimer">Timer da Luta</label>
+                    <select id="matchTimer">
+                        <option value="99" selected>99s</option>
+                        <option value="180">180s</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label" for="prngSeed">Seed PRNG (Opcional)</label>
+                    <input type="text" id="prngSeed" class="mono-input" placeholder="Ex: 1337 ou v13">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="checkbox-row" for="mirrorSides">
+                    <input type="checkbox" id="mirrorSides" checked>
+                    <span class="checkbox-text">
+                        <strong>Espelhamento de Lados (P1 ↔ P2)</strong>
+                        <span>Inverte lados automaticamente em 50% das lutas para zerar viés de lado.</span>
+                    </span>
+                </label>
+            </div>
+
+            <div class="btn-row">
+                <button type="button" class="btn primary" id="startBtn">▶ Iniciar Benchmark</button>
+                <button type="button" class="btn danger" id="stopBtn" disabled>■ Parar</button>
+            </div>
+        </section>
+
+        <section class="main-col" aria-label="Telemetria e Resultados">
+            <div class="panel">
+                <div class="panel-title">
+                    <span>Progresso do Motor Headless</span>
+                    <span class="status-msg" id="engineStatusText">Pronto para simular</span>
+                </div>
+
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Lutas Concluídas</div>
+                        <div class="kpi-value accent" id="kpiCompleted">0 / 0</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Velocidade</div>
+                        <div class="kpi-value" id="kpiSpeed">0.0 lutas/s</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Tempo Decorrido</div>
+                        <div class="kpi-value" id="kpiElapsed">0.0s</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Vitórias P1 vs P2</div>
+                        <div class="kpi-value" id="kpiSideBalance">0% / 0%</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Seed Mulberry32</div>
+                        <div class="kpi-value" id="kpiSeed">Nativa</div>
+                    </div>
+                </div>
+
+                <div class="progress-wrap">
+                    <div class="progress-header">
+                        <span id="progressLabel">Aguardando execução...</span>
+                        <span id="progressPct">0.0%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="table-toolbar">
+                    <div>
+                        <span class="panel-title" style="margin:0; padding:0; border:none;">Tabela de Telemetria Agregada</span>
+                        <div class="hint-line" style="margin-top:2px;">Clique em qualquer cabeçalho para ordenar (asc/desc).</div>
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                        <span class="status-msg" id="exportFeedback"></span>
+                        <button type="button" class="btn secondary" id="copyCsvBtn" disabled>📋 Copiar CSV</button>
+                        <button type="button" class="btn export" id="exportCsvBtn" disabled>Exportar CSV Completo</button>
+                    </div>
+                </div>
+
+                <div class="table-scroll">
+                    <table id="resultsTable">
+                        <thead>
+                            <tr>
+                                <th data-sort="label">Lutador/Raça <span class="sort-ind"></span></th>
+                                <th data-sort="classeLabel">Classe <span class="sort-ind"></span></th>
+                                <th data-sort="fights">Lutas <span class="sort-ind"></span></th>
+                                <th data-sort="wins">Vitórias <span class="sort-ind"></span></th>
+                                <th data-sort="winRatePct">Taxa Vitória % <span class="sort-ind">▼</span></th>
+                                <th data-sort="dmgDealtPerFight">Dano Causado/Luta <span class="sort-ind"></span></th>
+                                <th data-sort="dmgTakenPerFight">Dano Sofrido/Luta <span class="sort-ind"></span></th>
+                                <th data-sort="physicalPct">Físico % <span class="sort-ind"></span></th>
+                                <th data-sort="energyPct">Energia % <span class="sort-ind"></span></th>
+                                <th data-sort="oUsesPerFight">Uso [O]/Luta <span class="sort-ind"></span></th>
+                                <th data-sort="parriesPerFight">Parries/Luta <span class="sort-ind"></span></th>
+                                <th data-sort="avgDurationSec">Duração Média <span class="sort-ind"></span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsBody">
+                            <tr>
+                                <td colspan="12" class="empty-state">Nenhum dado coletado ainda. Configure um modo e clique em "Iniciar Benchmark".</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="csv-fallback" id="csvFallbackBox">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong style="font-size:11.5px; color:#fde047;">CSV Completo (Fallback de Cópia Manual — Ctrl+C)</strong>
+                        <button type="button" class="btn secondary" id="closeFallbackBtn" style="padding:3px 8px; font-size:11px;">Fechar</button>
+                    </div>
+                    <textarea id="csvFallbackText" readonly></textarea>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Configuração headless obrigatória ANTES dos scripts do jogo -->
+    <script>
+        window.DA_HEADLESS_LAB = true;
+        window.DA = window.DA || {};
+        window.render = window.render || function () {};
+        window.resizeCanvas = window.resizeCanvas || function () {};
+        window.updateCamera = window.updateCamera || function () {};
+        window.DA.render = window.DA.render || window.render;
+        window.DA.resizeCanvas = window.DA.resizeCanvas || window.resizeCanvas;
+        window.DA.updateCamera = window.DA.updateCamera || window.updateCamera;
+    </script>
+
+    <!-- Scripts clássicos em ordem obrigatória (sem render.js, sem módulos ES) -->
+    <script src="dados.js"></script>
+    <script src="audio.js"></script>
+    <script src="efeitos.js"></script>
+    <script src="fisica.js"></script>
+    <script src="ia.js"></script>
+    <script src="combate.js"></script>
+
+    <script>
+        (() => {
+            "use strict";
+
+            const DA = (window.DA = window.DA || {});
+            if (typeof DA.setMuted === "function") {
+                DA.setMuted(true);
+            }
+
+            const DEFAULT_SKILLS_BY_RACE = {
+                saiyajin: { especialId: "kamehameha", ultimateId: "genki_dama" },
+                majin: { especialId: "energia_majin", ultimateId: "super_esfera" },
+                namekuseijin: { especialId: "makankosappo", ultimateId: "bomba_energia" },
+                androide: { especialId: "canhao_androide", ultimateId: "bomba_energia" },
+                freeza: { especialId: "disco_destruidor", ultimateId: "supernova" },
+                humano: { especialId: "kienzan", ultimateId: "kamehameha_maximo" },
+                demonio: { especialId: "chama_demoniaca", ultimateId: "explosao_sombria" },
+                shin_jin: { especialId: "onda_telecinetica", ultimateId: "explosao_divina" },
+                hakaishin: { especialId: "hakai_ray", ultimateId: "esfera_destruicao" },
+                anjo: { especialId: "sinfonia_celestial", ultimateId: "julgamento_cajado" },
+                tsufurujin: { especialId: "final_flash_sombrio", ultimateId: "revenge_death_ball" },
+                mutante_galactico: { especialId: "milky_cannon", ultimateId: "ginyu_galaxy_dynamite" },
+                dragao_maligno: { especialId: "dragon_thunder", ultimateId: "minus_energy_power_ball" }
+            };
+
+            const originalMathRandom = Math.random;
+            let prngInstalled = false;
+
+            function hashSeedString(seedInput) {
+                if (seedInput === null || seedInput === undefined) return null;
+                const raw = String(seedInput).trim();
+                if (!raw) return null;
+                if (/^-?\d+$/.test(raw)) {
+                    return (Number(raw) >>> 0);
+                }
+                let h = 2166136261 >>> 0;
+                for (let i = 0; i < raw.length; i++) {
+                    h ^= raw.charCodeAt(i);
+                    h = Math.imul(h, 16777619) >>> 0;
+                }
+                return h >>> 0;
+            }
+
+            function createMulberry32(seedUint32) {
+                let state = seedUint32 >>> 0;
+                return function () {
+                    state = (state + 0x6D2B79F5) >>> 0;
+                    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+                    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+                };
+            }
+
+            function installSeededRandom(seedInput) {
+                const hashed = hashSeedString(seedInput);
+                if (hashed === null) {
+                    restoreRandom();
+                    return null;
+                }
+                Math.random = createMulberry32(hashed);
+                prngInstalled = true;
+                return hashed;
+            }
+
+            function restoreRandom() {
+                if (prngInstalled || Math.random !== originalMathRandom) {
+                    Math.random = originalMathRandom;
+                }
+                prngInstalled = false;
+            }
+
+            function getRacasMap() {
+                return DA.RACAS || {};
+            }
+
+            function getClassesMap() {
+                return DA.CLASSES || {};
+            }
+
+            function getPersonagensList() {
+                return Array.isArray(DA.PERSONAGENS) ? DA.PERSONAGENS : [];
+            }
+
+            function resolveEntryDisplay(entry) {
+                const racas = getRacasMap();
+                const classes = getClassesMap();
+                const rId = entry.racaId || (entry.personagem ? entry.personagem.racaId : "saiyajin");
+                const cId = entry.classeId || (entry.personagem ? entry.personagem.classeId : "guerreiro");
+                const racaObj = racas[rId];
+                const classeObj = classes[cId];
+                const baseLabel = entry.label || (entry.personagem ? entry.personagem.nome : (racaObj ? racaObj.tag : rId));
+                const classeLabel = entry.classeLabel || (classeObj ? classeObj.nome : cId);
+                return {
+                    racaId: rId,
+                    classeId: cId,
+                    label: baseLabel,
+                    classeLabel
+                };
+            }
+
+            function createEntryFromCharacter(charObj, racaOverride = "", classeOverride = "", keyPrefix = "", suffixLabel = "") {
+                const rId = racaOverride || charObj.racaId;
+                const cId = classeOverride || charObj.classeId;
+                const classes = getClassesMap();
+                const classeObj = classes[cId];
+                return {
+                    key: `${keyPrefix}${charObj.id}`,
+                    personagem: charObj,
+                    racaId: rId,
+                    classeId: cId,
+                    label: `${charObj.nome}${suffixLabel}`,
+                    classeLabel: classeObj ? classeObj.nome : cId
+                };
+            }
+
+            function buildNRegularPairings(entries, fightsPerEntry, mirrorSides) {
+                const M = entries.length;
+                const schedule = [];
+                if (M === 0 || fightsPerEntry <= 0) return schedule;
+
+                if (M === 1) {
+                    const only = entries[0];
+                    for (let k = 0; k < fightsPerEntry; k++) {
+                        schedule.push({
+                            entryA: only,
+                            entryB: only,
+                            swapSides: Boolean(mirrorSides && (k % 2 === 1)),
+                            recordA: true,
+                            recordB: false
+                        });
+                    }
+                    return schedule;
+                }
+
+                if (M === 2) {
+                    const half = Math.floor(fightsPerEntry / 2);
+                    const rem = fightsPerEntry % 2;
+                    for (let h = 0; h < half; h++) {
+                        schedule.push({
+                            entryA: entries[0],
+                            entryB: entries[1],
+                            swapSides: Boolean(mirrorSides && (h % 2 === 1)),
+                            recordA: true,
+                            recordB: true
+                        });
+                        schedule.push({
+                            entryA: entries[1],
+                            entryB: entries[0],
+                            swapSides: Boolean(mirrorSides && (h % 2 === 1)),
+                            recordA: true,
+                            recordB: true
+                        });
+                    }
+                    if (rem > 0) {
+                        schedule.push({
+                            entryA: entries[0],
+                            entryB: entries[1],
+                            swapSides: false,
+                            recordA: true,
+                            recordB: true
+                        });
+                    }
+                    return schedule;
+                }
+
+                const halfRounds = Math.floor(fightsPerEntry / 2);
+                const maxStep = Math.max(1, Math.floor((M - 1) / 2));
+                for (let h = 0; h < halfRounds; h++) {
+                    const step = (h % maxStep) + 1;
+                    const flipRound = Boolean(mirrorSides && (h % 2 === 1));
+                    for (let i = 0; i < M; i++) {
+                        const j = (i + step) % M;
+                        schedule.push({
+                            entryA: entries[i],
+                            entryB: entries[j],
+                            swapSides: flipRound,
+                            recordA: true,
+                            recordB: true
+                        });
+                    }
+                }
+                if (fightsPerEntry % 2 === 1) {
+                    for (let i = 0; i < M; i++) {
+                        const j = (i + 1) % M;
+                        schedule.push({
+                            entryA: entries[i],
+                            entryB: entries[j],
+                            swapSides: Boolean(mirrorSides && (i % 2 === 1)),
+                            recordA: true,
+                            recordB: false
+                        });
+                    }
+                }
+                return schedule;
+            }
+
+            function buildMatchupSchedule(config) {
+                const mode = config.mode || "ROSTER_BENCHMARK";
+                const fightsPerMatchup = Math.max(1, Math.round(Number(config.fightsPerMatchup) || 10));
+                const mirrorSides = config.mirrorSides !== false;
+                const roster = getPersonagensList();
+                const racas = getRacasMap();
+                const classes = getClassesMap();
+
+                if (mode === "RACE_CLASS_MATRIX") {
+                    const raceKeys = Object.keys(racas);
+                    const classKeys = Object.keys(classes);
+                    const entries = [];
+                    for (const rId of raceKeys) {
+                        for (const cId of classKeys) {
+                            entries.push({
+                                key: `${rId}__${cId}`,
+                                personagem: null,
+                                racaId: rId,
+                                classeId: cId,
+                                label: racas[rId] ? racas[rId].tag : rId,
+                                classeLabel: classes[cId] ? classes[cId].nome : cId
+                            });
+                        }
+                    }
+                    return {
+                        entries,
+                        schedule: buildNRegularPairings(entries, fightsPerMatchup, mirrorSides)
+                    };
+                }
+
+                if (mode === "DUEL_1V1") {
+                    const duelA = config.duelA || {};
+                    const duelB = config.duelB || {};
+                    const charA = roster.find((c) => c.id === duelA.charId) || roster[0];
+                    const charB = roster.find((c) => c.id === duelB.charId) || roster[1] || roster[0];
+                    if (!charA || !charB) return { entries: [], schedule: [] };
+
+                    const sameConfig =
+                        charA.id === charB.id &&
+                        (duelA.racaId || charA.racaId) === (duelB.racaId || charB.racaId) &&
+                        (duelA.classeId || charA.classeId) === (duelB.classeId || charB.classeId);
+
+                    const entryA = createEntryFromCharacter(
+                        charA,
+                        duelA.racaId || "",
+                        duelA.classeId || "",
+                        "DUEL_A_",
+                        sameConfig ? " (A)" : ""
+                    );
+                    const entryB = createEntryFromCharacter(
+                        charB,
+                        duelB.racaId || "",
+                        duelB.classeId || "",
+                        "DUEL_B_",
+                        sameConfig ? " (B)" : ""
+                    );
+
+                    const schedule = [];
+                    for (let k = 0; k < fightsPerMatchup; k++) {
+                        schedule.push({
+                            entryA,
+                            entryB,
+                            swapSides: Boolean(mirrorSides && (k % 2 === 1)),
+                            recordA: true,
+                            recordB: true
+                        });
+                    }
+                    return {
+                        entries: [entryA, entryB],
+                        schedule
+                    };
+                }
+
+                // Modo 1: Benchmark Elenco Oficial (86 Lutadores ou subconjunto filtrado)
+                const filterRaca = config.filterRaca || "ALL";
+                const filterClasse = config.filterClasse || "ALL";
+                const filteredChars = roster.filter((c) => {
+                    if (filterRaca !== "ALL" && c.racaId !== filterRaca) return false;
+                    if (filterClasse !== "ALL" && c.classeId !== filterClasse) return false;
+                    return true;
+                });
+
+                const entries = filteredChars.map((c) => createEntryFromCharacter(c));
+                const isFullRoster = entries.length === roster.length && filterRaca === "ALL" && filterClasse === "ALL";
+                if (isFullRoster) {
+                    return {
+                        entries,
+                        schedule: buildNRegularPairings(entries, fightsPerMatchup, mirrorSides)
+                    };
+                }
+
+                const schedule = [];
+                if (entries.length === 0 || roster.length === 0) {
+                    return { entries, schedule };
+                }
+
+                const opponentEntries = roster.map((c) => createEntryFromCharacter(c, "", "", "OPP_"));
+                for (let i = 0; i < entries.length; i++) {
+                    const target = entries[i];
+                    for (let k = 0; k < fightsPerMatchup; k++) {
+                        let oppIdx = (i * 7 + k * 13 + 1) % opponentEntries.length;
+                        if (opponentEntries.length > 1 && opponentEntries[oppIdx].personagem.id === target.personagem.id) {
+                            oppIdx = (oppIdx + 1) % opponentEntries.length;
+                        }
+                        schedule.push({
+                            entryA: target,
+                            entryB: opponentEntries[oppIdx],
+                            swapSides: Boolean(mirrorSides && (k % 2 === 1)),
+                            recordA: true,
+                            recordB: false
+                        });
+                    }
+                }
+                return { entries, schedule };
+            }
+
+            function applyRaceDefaultSkillsIfNeeded(fighter, entry) {
+                if (!fighter || (entry && entry.personagem)) return;
+                const raceId = fighter.raca ? fighter.raca.id : (entry ? entry.racaId : "saiyajin");
+                const skills = DEFAULT_SKILLS_BY_RACE[raceId] || DEFAULT_SKILLS_BY_RACE.saiyajin;
+                const habilidades = DA.HABILIDADES || {};
+                if (skills && habilidades[skills.especialId]) {
+                    fighter.especialId = skills.especialId;
+                    fighter.cooldownIMax = habilidades[skills.especialId].cooldown || fighter.cooldownIMax;
+                }
+                if (skills && habilidades[skills.ultimateId]) {
+                    fighter.ultimateId = skills.ultimateId;
+                }
+            }
+
+            function extractFighterTelemetry(fighter) {
+                const stats = (fighter && fighter.stats) ? fighter.stats : {};
+                const src = stats.danoPorFonte || {};
+                const j = Number(src.j || 0);
+                const k = Number(src.k || 0);
+                const u = Number(src.u || 0);
+                const i = Number(src.i || 0);
+                const queda = Number(src.queda || 0);
+                const bonusTatico = Number(src.bonusTatico || 0);
+                return {
+                    danoTotal: Number(stats.danoTotal || 0),
+                    danoRecebido: Number(stats.danoRecebido || 0),
+                    danoFisico: j + u + queda,
+                    danoEnergia: k + i,
+                    danoBonusTatico: bonusTatico,
+                    usosO: Number(stats.usosO || 0),
+                    parries: Number(stats.parries || 0),
+                    deflects: Number(stats.deflects || 0),
+                    hpRemaining: fighter ? Math.max(0, Number(fighter.hp || 0)) : 0,
+                    hpMax: fighter ? Math.max(1, Number(fighter.hpMax || 1)) : 1
+                };
+            }
+
+            function setupSingleHeadlessMatch(options) {
+                const gs = DA.gameState;
+                if (!gs) throw new Error("DA.gameState indisponível.");
+                if (typeof DA.setMuted === "function") DA.setMuted(true);
+
+                const diff = clampInt(options.aiDificuldade, 1, 3, 2);
+                const timer = Number(options.timer) === 180 ? 180 : 99;
+                const swapSides = Boolean(options.swapSides);
+                const entryA = options.p1 || {};
+                const entryB = options.p2 || {};
+                const metaA = resolveEntryDisplay(entryA);
+                const metaB = resolveEntryDisplay(entryB);
+
+                if (!gs.viewport || !(gs.viewport.width > 0) || !(gs.viewport.height > 0)) {
+                    gs.viewport = { width: 1280, height: 720, dpr: 1 };
+                }
+                if ((!gs.scenery || !Array.isArray(gs.scenery.clouds) || gs.scenery.clouds.length === 0) && typeof DA.generateScenery === "function") {
+                    DA.generateScenery();
+                }
+
+                gs.time = 0;
+                gs.screen = "LUTANDO";
+                gs.selectedMode = "CPU_VS_CPU";
+                gs.gameMode = "CONFRONTO";
+                gs.paused = false;
+                gs.simSpeed = 1;
+                gs.aiDificuldade = diff;
+                gs.matchTimeLimit = timer;
+                gs.arenaId = "tenkaichi";
+                gs.dragonBallMode = false;
+                if (gs.tournament) gs.tournament.active = false;
+                if (gs.team2v2) gs.team2v2.active = false;
+                if (gs.story) {
+                    gs.story.active = false;
+                    gs.story.dialogueActive = false;
+                }
+
+                const cfgA = {
+                    personagem: entryA.personagem || null,
+                    racaId: metaA.racaId,
+                    classeId: metaA.classeId,
+                    aiDificuldade: diff
+                };
+                const cfgB = {
+                    personagem: entryB.personagem || null,
+                    racaId: metaB.racaId,
+                    classeId: metaB.classeId,
+                    aiDificuldade: diff
+                };
+
+                gs.p1Config = swapSides ? cfgB : cfgA;
+                gs.p2Config = swapSides ? cfgA : cfgB;
+
+                DA.resetMatch();
+
+                if (gs.countdown) {
+                    gs.countdown.active = false;
+                    gs.countdown.timer = 0;
+                    gs.countdown.lastBeep = 0;
+                    gs.countdown.goBannerTimer = 0;
+                }
+
+                applyRaceDefaultSkillsIfNeeded(gs.player, swapSides ? entryB : entryA);
+                applyRaceDefaultSkillsIfNeeded(gs.enemy, swapSides ? entryA : entryB);
+
+                if (typeof DA.resetAIRuntime === "function") {
+                    DA.resetAIRuntime();
+                }
+
+                return {
+                    swapSides,
+                    timer,
+                    maxSteps: Math.ceil((timer + 60) * 60 * 2)
+                };
+            }
+
+            function collectSingleHeadlessMatchResult(setupCtx, steps) {
+                const gs = DA.gameState;
+                const fLeft = gs.player;
+                const fRight = gs.enemy;
+
+                let leftRightWinner = "DRAW";
+                if (fLeft && fRight) {
+                    if (fLeft.knockedOut && !fRight.knockedOut) {
+                        leftRightWinner = "RIGHT";
+                    } else if (fRight.knockedOut && !fLeft.knockedOut) {
+                        leftRightWinner = "LEFT";
+                    } else {
+                        const pPct = fLeft.hpMax > 0 ? fLeft.hp / fLeft.hpMax : 0;
+                        const ePct = fRight.hpMax > 0 ? fRight.hp / fRight.hpMax : 0;
+                        if (pPct - ePct > 1e-6) leftRightWinner = "LEFT";
+                        else if (ePct - pPct > 1e-6) leftRightWinner = "RIGHT";
+                    }
+                }
+
+                let winnerSide = "DRAW";
+                if (leftRightWinner === "LEFT") {
+                    winnerSide = setupCtx.swapSides ? "B" : "A";
+                } else if (leftRightWinner === "RIGHT") {
+                    winnerSide = setupCtx.swapSides ? "A" : "B";
+                }
+
+                const fighterA = setupCtx.swapSides ? fRight : fLeft;
+                const fighterB = setupCtx.swapSides ? fLeft : fRight;
+
+                return {
+                    winnerSide,
+                    leftRightWinner,
+                    swapSides: setupCtx.swapSides,
+                    winReason: gs.winReason || (gs.matchOver ? "KO" : "MAX_STEPS"),
+                    duration: Number((gs.matchTimeElapsed || 0).toFixed(4)),
+                    steps,
+                    p1Stats: extractFighterTelemetry(fighterA),
+                    p2Stats: extractFighterTelemetry(fighterB)
+                };
+            }
+
+            function runSingleHeadlessMatch(options = {}) {
+                const ctx = setupSingleHeadlessMatch(options);
+                const gs = DA.gameState;
+                const dt = 1 / 60;
+                let steps = 0;
+                while (!gs.matchOver && steps < ctx.maxSteps) {
+                    DA.stepSimulation(dt);
+                    steps++;
+                }
+                return collectSingleHeadlessMatchResult(ctx, steps);
+            }
+
+            function createAccumulator(entry) {
+                const meta = resolveEntryDisplay(entry);
+                return {
+                    key: entry.key,
+                    label: meta.label,
+                    classeLabel: meta.classeLabel,
+                    racaId: meta.racaId,
+                    classeId: meta.classeId,
+                    fights: 0,
+                    wins: 0,
+                    losses: 0,
+                    draws: 0,
+                    totalDmgDealt: 0,
+                    totalDmgTaken: 0,
+                    totalPhysical: 0,
+                    totalEnergy: 0,
+                    totalBonusTatico: 0,
+                    totalOUses: 0,
+                    totalParries: 0,
+                    totalDeflects: 0,
+                    totalDurationSec: 0
+                };
+            }
+
+            function recordToAccumulator(acc, telemetry, outcome, duration) {
+                acc.fights += 1;
+                if (outcome === "WIN") acc.wins += 1;
+                else if (outcome === "LOSS") acc.losses += 1;
+                else acc.draws += 1;
+
+                acc.totalDmgDealt += telemetry.danoTotal;
+                acc.totalDmgTaken += telemetry.danoRecebido;
+                acc.totalPhysical += telemetry.danoFisico;
+                acc.totalEnergy += telemetry.danoEnergia;
+                acc.totalBonusTatico += telemetry.danoBonusTatico;
+                acc.totalOUses += telemetry.usosO;
+                acc.totalParries += telemetry.parries;
+                acc.totalDeflects += telemetry.deflects;
+                acc.totalDurationSec += duration;
+            }
+
+            function finalizeAccumulators(accMap) {
+                const rows = [];
+                for (const acc of accMap.values()) {
+                    const f = acc.fights;
+                    const typedDmg = acc.totalPhysical + acc.totalEnergy;
+                    rows.push({
+                        key: acc.key,
+                        label: acc.label,
+                        classeLabel: acc.classeLabel,
+                        racaId: acc.racaId,
+                        classeId: acc.classeId,
+                        fights: f,
+                        wins: acc.wins,
+                        losses: acc.losses,
+                        draws: acc.draws,
+                        winRatePct: f > 0 ? (acc.wins / f) * 100 : 0,
+                        dmgDealtPerFight: f > 0 ? acc.totalDmgDealt / f : 0,
+                        dmgTakenPerFight: f > 0 ? acc.totalDmgTaken / f : 0,
+                        physicalPct: typedDmg > 0 ? (acc.totalPhysical / typedDmg) * 100 : 0,
+                        energyPct: typedDmg > 0 ? (acc.totalEnergy / typedDmg) * 100 : 0,
+                        oUsesPerFight: f > 0 ? acc.totalOUses / f : 0,
+                        parriesPerFight: f > 0 ? acc.totalParries / f : 0,
+                        deflectsPerFight: f > 0 ? acc.totalDeflects / f : 0,
+                        avgDurationSec: f > 0 ? acc.totalDurationSec / f : 0,
+                        totalDmgDealt: acc.totalDmgDealt,
+                        totalDmgTaken: acc.totalDmgTaken,
+                        totalPhysical: acc.totalPhysical,
+                        totalEnergy: acc.totalEnergy,
+                        totalBonusTatico: acc.totalBonusTatico
+                    });
+                }
+                return rows;
+            }
+
+            function sortRowsList(rows, key, dir) {
+                const mult = dir === "asc" ? 1 : -1;
+                return rows.slice().sort((a, b) => {
+                    const va = a[key];
+                    const vb = b[key];
+                    if (typeof va === "string" || typeof vb === "string") {
+                        const cmp = String(va || "").localeCompare(String(vb || ""), "pt-BR", { sensitivity: "base" });
+                        if (cmp !== 0) return cmp * mult;
+                    } else {
+                        const na = Number.isFinite(va) ? va : 0;
+                        const nb = Number.isFinite(vb) ? vb : 0;
+                        if (na !== nb) return (na - nb) * mult;
+                    }
+                    return String(a.label).localeCompare(String(b.label), "pt-BR");
+                });
+            }
+
+            function escapeCSVField(value) {
+                const str = value === null || value === undefined ? "" : String(value);
+                if (str.includes(",") || str.includes('"') || str.includes("\n") || str.includes("\r")) {
+                    return `"${str.replace(/"/g, '""')}"`;
+                }
+                return str;
+            }
+
+            function buildExportCSV(rowsOverride = null, metaOverride = null) {
+                const rows = Array.isArray(rowsOverride) ? rowsOverride : state.results;
+                const meta = metaOverride || state.lastRunConfig || {};
+                const headers = [
+                    "Lutador/Raça",
+                    "Classe",
+                    "Lutas",
+                    "Vitórias",
+                    "Derrotas",
+                    "Empates",
+                    "Taxa Vitória %",
+                    "Dano Causado/Luta",
+                    "Dano Sofrido/Luta",
+                    "Físico %",
+                    "Energia %",
+                    "Uso [O]/Luta",
+                    "Parries/Luta",
+                    "Deflects/Luta",
+                    "Duração Média (s)",
+                    "Dano Total",
+                    "Dano Físico Total",
+                    "Dano Energia Total",
+                    "Bônus Tático Total",
+                    "Modo",
+                    "Dificuldade IA",
+                    "Timer (s)",
+                    "Espelhamento",
+                    "Seed PRNG"
+                ];
+
+                const lines = [headers.map(escapeCSVField).join(",")];
+                for (const r of rows) {
+                    const line = [
+                        r.label,
+                        r.classeLabel,
+                        r.fights,
+                        r.wins,
+                        r.losses,
+                        r.draws,
+                        r.winRatePct.toFixed(2),
+                        r.dmgDealtPerFight.toFixed(2),
+                        r.dmgTakenPerFight.toFixed(2),
+                        r.physicalPct.toFixed(2),
+                        r.energyPct.toFixed(2),
+                        r.oUsesPerFight.toFixed(2),
+                        r.parriesPerFight.toFixed(2),
+                        r.deflectsPerFight.toFixed(2),
+                        r.avgDurationSec.toFixed(2),
+                        Math.round(r.totalDmgDealt),
+                        Math.round(r.totalPhysical),
+                        Math.round(r.totalEnergy),
+                        Math.round(r.totalBonusTatico),
+                        meta.mode || "",
+                        meta.aiDificuldade || "",
+                        meta.timer || "",
+                        meta.mirrorSides ? "SIM" : "NAO",
+                        meta.seedText ? meta.seedText : "NATIVA"
+                    ].map(escapeCSVField).join(",");
+                    lines.push(line);
+                }
+                return lines.join("\n");
+            }
+
+            function clampInt(val, min, max, fallback) {
+                const n = Math.round(Number(val));
+                if (!Number.isFinite(n)) return fallback;
+                return Math.max(min, Math.min(max, n));
+            }
+
+            const state = {
+                mode: "ROSTER_BENCHMARK",
+                running: false,
+                stopRequested: false,
+                asyncTimerId: null,
+                sortKey: "winRatePct",
+                sortDir: "desc",
+                results: [],
+                lastRunConfig: null,
+                sideWins: { left: 0, right: 0, draw: 0 }
+            };
+
+            function runBatchSyncForTest(config = {}) {
+                const resolvedConfig = {
+                    mode: config.mode || "DUEL_1V1",
+                    fightsPerMatchup: Number(config.fightsPerMatchup) || 10,
+                    aiDificuldade: clampInt(config.aiDificuldade, 1, 3, 2),
+                    timer: Number(config.timer) === 180 ? 180 : 99,
+                    mirrorSides: config.mirrorSides !== false,
+                    seedText: config.seed !== undefined && config.seed !== null ? String(config.seed).trim() : "",
+                    filterRaca: config.filterRaca || "ALL",
+                    filterClasse: config.filterClasse || "ALL",
+                    duelA: config.duelA || {},
+                    duelB: config.duelB || {}
+                };
+
+                const { entries, schedule } = buildMatchupSchedule(resolvedConfig);
+                if ((!DA.gameState.scenery || !Array.isArray(DA.gameState.scenery.clouds) || DA.gameState.scenery.clouds.length === 0) && typeof DA.generateScenery === "function") {
+                    DA.generateScenery();
+                }
+                const accMap = new Map();
+                for (const ent of entries) {
+                    accMap.set(ent.key, createAccumulator(ent));
+                }
+
+                const matches = [];
+                const sideWins = { left: 0, right: 0, draw: 0 };
+                let seedUsed = null;
+
+                try {
+                    seedUsed = installSeededRandom(resolvedConfig.seedText);
+                    for (let idx = 0; idx < schedule.length; idx++) {
+                        const item = schedule[idx];
+                        const res = runSingleHeadlessMatch({
+                            p1: item.entryA,
+                            p2: item.entryB,
+                            aiDificuldade: resolvedConfig.aiDificuldade,
+                            timer: resolvedConfig.timer,
+                            swapSides: item.swapSides
+                        });
+                        matches.push(res);
+
+                        if (res.leftRightWinner === "LEFT") sideWins.left += 1;
+                        else if (res.leftRightWinner === "RIGHT") sideWins.right += 1;
+                        else sideWins.draw += 1;
+
+                        if (item.recordA && accMap.has(item.entryA.key)) {
+                            const outcomeA = res.winnerSide === "A" ? "WIN" : (res.winnerSide === "B" ? "LOSS" : "DRAW");
+                            recordToAccumulator(accMap.get(item.entryA.key), res.p1Stats, outcomeA, res.duration);
+                        }
+                        if (item.recordB && accMap.has(item.entryB.key)) {
+                            const outcomeB = res.winnerSide === "B" ? "WIN" : (res.winnerSide === "A" ? "LOSS" : "DRAW");
+                            recordToAccumulator(accMap.get(item.entryB.key), res.p2Stats, outcomeB, res.duration);
+                        }
+                    }
+                } finally {
+                    restoreRandom();
+                }
+
+                const rows = sortRowsList(finalizeAccumulators(accMap), state.sortKey, state.sortDir);
+                state.results = rows;
+                state.lastRunConfig = resolvedConfig;
+                state.sideWins = sideWins;
+
+                return {
+                    rows,
+                    matches,
+                    sideWins,
+                    seedUsed,
+                    mirrorSides: resolvedConfig.mirrorSides,
+                    csv: buildExportCSV(rows, resolvedConfig)
+                };
+            }
+
+            // ==========================================
+            // INTERFACE & MOTOR ASSÍNCRONO (DOM GUARDADO)
+            // ==========================================
+            const el = (id) => (typeof document !== "undefined" && document.getElementById) ? document.getElementById(id) : null;
+
+            function readUIConfig() {
+                const fightsEl = el("fightsPerMatchup");
+                const diffEl = el("aiDifficulty");
+                const timerEl = el("matchTimer");
+                const mirrorEl = el("mirrorSides");
+                const seedEl = el("prngSeed");
+                const filterRacaEl = el("filterRaca");
+                const filterClasseEl = el("filterClasse");
+                const duelAEl = el("duelFighterA");
+                const duelRacaAEl = el("duelRacaA");
+                const duelClasseAEl = el("duelClasseA");
+                const duelBEl = el("duelFighterB");
+                const duelRacaBEl = el("duelRacaB");
+                const duelClasseBEl = el("duelClasseB");
+
+                return {
+                    mode: state.mode,
+                    fightsPerMatchup: fightsEl ? Number(fightsEl.value) : 10,
+                    aiDificuldade: diffEl ? clampInt(diffEl.value, 1, 3, 2) : 2,
+                    timer: timerEl && Number(timerEl.value) === 180 ? 180 : 99,
+                    mirrorSides: mirrorEl ? Boolean(mirrorEl.checked) : true,
+                    seedText: seedEl ? String(seedEl.value || "").trim() : "",
+                    filterRaca: filterRacaEl ? filterRacaEl.value : "ALL",
+                    filterClasse: filterClasseEl ? filterClasseEl.value : "ALL",
+                    duelA: {
+                        charId: duelAEl ? duelAEl.value : "",
+                        racaId: duelRacaAEl ? duelRacaAEl.value : "",
+                        classeId: duelClasseAEl ? duelClasseAEl.value : ""
+                    },
+                    duelB: {
+                        charId: duelBEl ? duelBEl.value : "",
+                        racaId: duelRacaBEl ? duelRacaBEl.value : "",
+                        classeId: duelClasseBEl ? duelClasseBEl.value : ""
+                    }
+                };
+            }
+
+            function updateSchedulePreview() {
+                const cfg = readUIConfig();
+                const { entries, schedule } = buildMatchupSchedule(cfg);
+                const countBadge = el("scheduleCountBadge");
+                if (countBadge) countBadge.textContent = `${schedule.length} lutas`;
+
+                const hint = el("rosterFilterHint");
+                if (hint) {
+                    if (entries.length === 0) {
+                        hint.textContent = "Nenhum lutador corresponde ao filtro atual.";
+                    } else {
+                        hint.textContent = `${entries.length} lutador(es) selecionado(s) • ${schedule.length} confrontos agendados.`;
+                    }
+                }
+            }
+
+            function escapeHtml(text) {
+                return String(text || "")
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;");
+            }
+
+            function renderSortIndicators() {
+                if (typeof document === "undefined" || !document.querySelectorAll) return;
+                const headers = document.querySelectorAll("#resultsTable thead th[data-sort]");
+                headers.forEach((th) => {
+                    const key = th.getAttribute("data-sort");
+                    const ind = th.querySelector(".sort-ind");
+                    if (key === state.sortKey) {
+                        th.classList.add("sorted");
+                        if (ind) ind.textContent = state.sortDir === "asc" ? "▲" : "▼";
+                    } else {
+                        th.classList.remove("sorted");
+                        if (ind) ind.textContent = "";
+                    }
+                });
+            }
+
+            function renderResultsTable() {
+                const tbody = el("resultsBody");
+                if (!tbody) return;
+
+                renderSortIndicators();
+                const sorted = sortRowsList(state.results, state.sortKey, state.sortDir);
+                state.results = sorted;
+
+                if (sorted.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="12" class="empty-state">Nenhum dado coletado ainda. Configure um modo e clique em "Iniciar Benchmark".</td></tr>';
+                } else {
+                    tbody.innerHTML = sorted.map((r) => {
+                        const wrClass = r.winRatePct >= 55 ? "wr-high" : (r.winRatePct <= 45 ? "wr-low" : "wr-mid");
+                        return `<tr>
+                            <td>${escapeHtml(r.label)}</td>
+                            <td>${escapeHtml(r.classeLabel)}</td>
+                            <td>${r.fights}</td>
+                            <td>${r.wins}</td>
+                            <td class="${wrClass}">${r.winRatePct.toFixed(1)}%</td>
+                            <td>${r.dmgDealtPerFight.toFixed(1)}</td>
+                            <td>${r.dmgTakenPerFight.toFixed(1)}</td>
+                            <td>${r.physicalPct.toFixed(1)}%</td>
+                            <td>${r.energyPct.toFixed(1)}%</td>
+                            <td>${r.oUsesPerFight.toFixed(2)}</td>
+                            <td>${r.parriesPerFight.toFixed(2)}</td>
+                            <td>${r.avgDurationSec.toFixed(1)}s</td>
+                        </tr>`;
+                    }).join("");
+                }
+
+                const hasData = sorted.length > 0 && sorted.some((r) => r.fights > 0);
+                const exportBtn = el("exportCsvBtn");
+                const copyBtn = el("copyCsvBtn");
+                if (exportBtn) exportBtn.disabled = !hasData;
+                if (copyBtn) copyBtn.disabled = !hasData;
+            }
+
+            function updateProgressUI(completed, total, startMs, seedUsed, sideWins, statusLabel) {
+                const nowMs = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+                const elapsedSec = Math.max(0.001, (nowMs - startMs) / 1000);
+                const fpsMatches = completed / elapsedSec;
+                const pct = total > 0 ? Math.min(100, (completed / total) * 100) : 0;
+
+                const kpiComp = el("kpiCompleted");
+                const kpiSpeed = el("kpiSpeed");
+                const kpiElapsed = el("kpiElapsed");
+                const kpiBalance = el("kpiSideBalance");
+                const kpiSeed = el("kpiSeed");
+                const fill = el("progressFill");
+                const pctEl = el("progressPct");
+                const labelEl = el("progressLabel");
+                const statusEl = el("engineStatusText");
+
+                if (kpiComp) kpiComp.textContent = `${completed} / ${total}`;
+                if (kpiSpeed) kpiSpeed.textContent = `${fpsMatches.toFixed(1)} lutas/s`;
+                if (kpiElapsed) kpiElapsed.textContent = `${elapsedSec.toFixed(1)}s`;
+                if (kpiBalance) {
+                    const totalSide = sideWins.left + sideWins.right;
+                    if (totalSide > 0) {
+                        const p1Pct = ((sideWins.left / totalSide) * 100).toFixed(1);
+                        const p2Pct = ((sideWins.right / totalSide) * 100).toFixed(1);
+                        kpiBalance.textContent = `${p1Pct}% / ${p2Pct}%`;
+                    } else {
+                        kpiBalance.textContent = "0% / 0%";
+                    }
+                }
+                if (kpiSeed) kpiSeed.textContent = seedUsed !== null ? `0x${seedUsed.toString(16).toUpperCase()}` : "Nativa";
+                if (fill) fill.style.width = `${pct.toFixed(1)}%`;
+                if (pctEl) pctEl.textContent = `${pct.toFixed(1)}%`;
+                if (labelEl) labelEl.textContent = statusLabel;
+                if (statusEl) statusEl.textContent = statusLabel;
+            }
+
+            function setRunningButtons(running) {
+                const startBtn = el("startBtn");
+                const stopBtn = el("stopBtn");
+                if (startBtn) startBtn.disabled = running;
+                if (stopBtn) stopBtn.disabled = !running;
+            }
+
+            function stopAsyncBenchmark() {
+                if (!state.running) return;
+                state.stopRequested = true;
+                if (state.asyncTimerId !== null) {
+                    clearTimeout(state.asyncTimerId);
+                    state.asyncTimerId = null;
+                }
+                restoreRandom();
+                state.running = false;
+                setRunningButtons(false);
+                const statusEl = el("engineStatusText");
+                if (statusEl) statusEl.textContent = "Simulação interrompida (PRNG restaurado).";
+                const labelEl = el("progressLabel");
+                if (labelEl) labelEl.textContent = "Interrompido pelo usuário — resultados parciais preservados.";
+                renderResultsTable();
+            }
+
+            function startAsyncBenchmark() {
+                if (state.running) return;
+                const cfg = readUIConfig();
+                const { entries, schedule } = buildMatchupSchedule(cfg);
+                if ((!DA.gameState.scenery || !Array.isArray(DA.gameState.scenery.clouds) || DA.gameState.scenery.clouds.length === 0) && typeof DA.generateScenery === "function") {
+                    DA.generateScenery();
+                }
+                if (schedule.length === 0) {
+                    const statusEl = el("engineStatusText");
+                    if (statusEl) statusEl.textContent = "Nenhum confronto para simular com os filtros atuais.";
+                    return;
+                }
+
+                const accMap = new Map();
+                for (const ent of entries) {
+                    accMap.set(ent.key, createAccumulator(ent));
+                }
+
+                const seedUsed = installSeededRandom(cfg.seedText);
+                const startMs = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+                const sideWins = { left: 0, right: 0, draw: 0 };
+
+                state.running = true;
+                state.stopRequested = false;
+                state.lastRunConfig = cfg;
+                state.sideWins = sideWins;
+                state.results = finalizeAccumulators(accMap);
+                setRunningButtons(true);
+
+                const fallbackBox = el("csvFallbackBox");
+                if (fallbackBox) fallbackBox.classList.remove("visible");
+
+                let matchIdx = 0;
+                let activeCtx = null;
+                let activeSteps = 0;
+
+                updateProgressUI(0, schedule.length, startMs, seedUsed, sideWins, "Iniciando simulação headless...");
+                renderResultsTable();
+
+                function tick() {
+                    state.asyncTimerId = null;
+                    if (state.stopRequested || !state.running) {
+                        restoreRandom();
+                        return;
+                    }
+
+                    const sliceStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+                    const dt = 1 / 60;
+                    const gs = DA.gameState;
+
+                    try {
+                        while (matchIdx < schedule.length) {
+                            const item = schedule[matchIdx];
+                            if (!activeCtx) {
+                                activeCtx = setupSingleHeadlessMatch({
+                                    p1: item.entryA,
+                                    p2: item.entryB,
+                                    aiDificuldade: cfg.aiDificuldade,
+                                    timer: cfg.timer,
+                                    swapSides: item.swapSides
+                                });
+                                activeSteps = 0;
+                            }
+
+                            let chunkSteps = 0;
+                            while (!gs.matchOver && activeSteps < activeCtx.maxSteps && chunkSteps < 600) {
+                                DA.stepSimulation(dt);
+                                activeSteps++;
+                                chunkSteps++;
+                            }
+
+                            if (gs.matchOver || activeSteps >= activeCtx.maxSteps) {
+                                const res = collectSingleHeadlessMatchResult(activeCtx, activeSteps);
+                                if (res.leftRightWinner === "LEFT") sideWins.left += 1;
+                                else if (res.leftRightWinner === "RIGHT") sideWins.right += 1;
+                                else sideWins.draw += 1;
+
+                                if (item.recordA && accMap.has(item.entryA.key)) {
+                                    const outcomeA = res.winnerSide === "A" ? "WIN" : (res.winnerSide === "B" ? "LOSS" : "DRAW");
+                                    recordToAccumulator(accMap.get(item.entryA.key), res.p1Stats, outcomeA, res.duration);
+                                }
+                                if (item.recordB && accMap.has(item.entryB.key)) {
+                                    const outcomeB = res.winnerSide === "B" ? "WIN" : (res.winnerSide === "A" ? "LOSS" : "DRAW");
+                                    recordToAccumulator(accMap.get(item.entryB.key), res.p2Stats, outcomeB, res.duration);
+                                }
+
+                                activeCtx = null;
+                                matchIdx += 1;
+                            }
+
+                            const now = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+                            if ((now - sliceStart) >= 18) {
+                                break;
+                            }
+                        }
+
+                        state.results = finalizeAccumulators(accMap);
+                        renderResultsTable();
+
+                        if (matchIdx >= schedule.length) {
+                            restoreRandom();
+                            state.running = false;
+                            setRunningButtons(false);
+                            updateProgressUI(schedule.length, schedule.length, startMs, seedUsed, sideWins, "Concluído!");
+                            return;
+                        }
+
+                        const curItem = schedule[matchIdx];
+                        const curA = resolveEntryDisplay(curItem.entryA).label;
+                        const curB = resolveEntryDisplay(curItem.entryB).label;
+                        updateProgressUI(
+                            matchIdx,
+                            schedule.length,
+                            startMs,
+                            seedUsed,
+                            sideWins,
+                            `Simulando ${matchIdx + 1}/${schedule.length}: ${curA} vs ${curB}`
+                        );
+                        state.asyncTimerId = setTimeout(tick, 0);
+                    } catch (err) {
+                        restoreRandom();
+                        state.running = false;
+                        setRunningButtons(false);
+                        const statusEl = el("engineStatusText");
+                        if (statusEl) statusEl.textContent = `Erro: ${err && err.message ? err.message : err}`;
+                    }
+                }
+
+                state.asyncTimerId = setTimeout(tick, 0);
+            }
+
+            function copyCSVWithFallback(csvText) {
+                const feedback = el("exportFeedback");
+                const showFeedback = (msg) => {
+                    if (feedback) feedback.textContent = msg;
+                };
+
+                const showManualFallback = () => {
+                    const box = el("csvFallbackBox");
+                    const ta = el("csvFallbackText");
+                    if (box && ta) {
+                        ta.value = csvText;
+                        box.classList.add("visible");
+                        ta.focus();
+                        ta.select();
+                    }
+                    showFeedback("Use Ctrl+C na caixa abaixo.");
+                };
+
+                const execLegacyCopy = () => {
+                    try {
+                        const ta = document.createElement("textarea");
+                        ta.value = csvText;
+                        ta.setAttribute("readonly", "");
+                        ta.style.position = "fixed";
+                        ta.style.left = "-9999px";
+                        document.body.appendChild(ta);
+                        ta.select();
+                        const ok = document.execCommand("copy");
+                        document.body.removeChild(ta);
+                        if (ok) {
+                            showFeedback("CSV copiado para a área de transferência.");
+                            return true;
+                        }
+                    } catch (err) {
+                        // Fallback manual abaixo
+                    }
+                    showManualFallback();
+                    return false;
+                };
+
+                if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                    navigator.clipboard.writeText(csvText).then(
+                        () => showFeedback("CSV copiado para a área de transferência."),
+                        () => execLegacyCopy()
+                    );
+                } else {
+                    execLegacyCopy();
+                }
+            }
+
+            function downloadCSVWithFallback() {
+                const csvText = buildExportCSV();
+                const feedback = el("exportFeedback");
+                try {
+                    const blob = new Blob([csvText], { type: "text/csv;charset=utf-8;" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+                    a.href = url;
+                    a.download = `dragon-arena-v16.0-benchmark-${stamp}.csv`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    if (feedback) feedback.textContent = "Arquivo .csv gerado para download.";
+                } catch (err) {
+                    copyCSVWithFallback(csvText);
+                }
+            }
+
+            function populateSelects() {
+                const racas = getRacasMap();
+                const classes = getClassesMap();
+                const roster = getPersonagensList();
+
+                const filterRacaEl = el("filterRaca");
+                const filterClasseEl = el("filterClasse");
+                const duelRacaAEl = el("duelRacaA");
+                const duelRacaBEl = el("duelRacaB");
+                const duelClasseAEl = el("duelClasseA");
+                const duelClasseBEl = el("duelClasseB");
+                const duelAEl = el("duelFighterA");
+                const duelBEl = el("duelFighterB");
+
+                const raceEntries = Object.keys(racas).map((id) => ({ id, label: racas[id].tag || id }));
+                const classEntries = Object.keys(classes).map((id) => ({ id, label: classes[id].nome || id }));
+
+                if (filterRacaEl) {
+                    filterRacaEl.innerHTML = `<option value="ALL">Todas (${raceEntries.length})</option>` +
+                        raceEntries.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.label)}</option>`).join("");
+                }
+                if (filterClasseEl) {
+                    filterClasseEl.innerHTML = `<option value="ALL">Todas (${classEntries.length})</option>` +
+                        classEntries.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.label)}</option>`).join("");
+                }
+
+                const raceOverrideHtml = `<option value="">Padrão</option>` +
+                    raceEntries.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.label)}</option>`).join("");
+                const classOverrideHtml = `<option value="">Padrão</option>` +
+                    classEntries.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.label)}</option>`).join("");
+
+                if (duelRacaAEl) duelRacaAEl.innerHTML = raceOverrideHtml;
+                if (duelRacaBEl) duelRacaBEl.innerHTML = raceOverrideHtml;
+                if (duelClasseAEl) duelClasseAEl.innerHTML = classOverrideHtml;
+                if (duelClasseBEl) duelClasseBEl.innerHTML = classOverrideHtml;
+
+                const charOptionsHtml = roster.map((ch) => {
+                    const rTag = racas[ch.racaId] ? racas[ch.racaId].tag : ch.racaId;
+                    const cTag = classes[ch.classeId] ? classes[ch.classeId].nome : ch.classeId;
+                    return `<option value="${escapeHtml(ch.id)}">${escapeHtml(ch.nome)} [${escapeHtml(rTag)} • ${escapeHtml(cTag)}]</option>`;
+                }).join("");
+
+                if (duelAEl) {
+                    duelAEl.innerHTML = charOptionsHtml;
+                    const defA = roster.find((c) => c.id === "goku_fim") || roster[0];
+                    if (defA) duelAEl.value = defA.id;
+                }
+                if (duelBEl) {
+                    duelBEl.innerHTML = charOptionsHtml;
+                    const defB = roster.find((c) => c.id === "super_buu") || roster[1] || roster[0];
+                    if (defB) duelBEl.value = defB.id;
+                }
+
+                const versionBadge = el("versionBadge");
+                if (versionBadge && DA.CONFIG && DA.CONFIG.VERSAO) {
+                    versionBadge.textContent = DA.CONFIG.VERSAO;
+                }
+                const summaryBadge = el("rosterSummaryBadge");
+                if (summaryBadge) {
+                    summaryBadge.textContent = `${roster.length} Lutadores • ${raceEntries.length} Raças • ${classEntries.length} Classes`;
+                }
+            }
+
+            function switchModeUI(nextMode) {
+                state.mode = nextMode;
+                if (typeof document !== "undefined" && document.querySelectorAll) {
+                    document.querySelectorAll("#modeCards .mode-btn").forEach((btn) => {
+                        btn.classList.toggle("active", btn.getAttribute("data-mode") === nextMode);
+                    });
+                }
+                const rosterBox = el("rosterFilterBox");
+                const matrixBox = el("matrixInfoBox");
+                const duelBox = el("duelBox");
+                if (rosterBox) rosterBox.classList.toggle("hidden", nextMode !== "ROSTER_BENCHMARK");
+                if (matrixBox) matrixBox.classList.toggle("hidden", nextMode !== "RACE_CLASS_MATRIX");
+                if (duelBox) duelBox.classList.toggle("hidden", nextMode !== "DUEL_1V1");
+                updateSchedulePreview();
+            }
+
+            function bindUIEvents() {
+                if (typeof document === "undefined") return;
+
+                if (document.querySelectorAll) {
+                    document.querySelectorAll("#modeCards .mode-btn").forEach((btn) => {
+                        btn.addEventListener("click", () => {
+                            if (state.running) return;
+                            switchModeUI(btn.getAttribute("data-mode"));
+                        });
+                    });
+
+                    document.querySelectorAll("#resultsTable thead th[data-sort]").forEach((th) => {
+                        th.addEventListener("click", () => {
+                            const key = th.getAttribute("data-sort");
+                            if (!key) return;
+                            if (state.sortKey === key) {
+                                state.sortDir = state.sortDir === "desc" ? "asc" : "desc";
+                            } else {
+                                state.sortKey = key;
+                                state.sortDir = (key === "label" || key === "classeLabel") ? "asc" : "desc";
+                            }
+                            renderResultsTable();
+                        });
+                    });
+                }
+
+                ["filterRaca", "filterClasse", "fightsPerMatchup", "mirrorSides", "duelFighterA", "duelFighterB"].forEach((id) => {
+                    const node = el(id);
+                    if (node) node.addEventListener("change", updateSchedulePreview);
+                });
+
+                const startBtn = el("startBtn");
+                const stopBtn = el("stopBtn");
+                const exportBtn = el("exportCsvBtn");
+                const copyBtn = el("copyCsvBtn");
+                const closeFallbackBtn = el("closeFallbackBtn");
+
+                if (startBtn) startBtn.addEventListener("click", startAsyncBenchmark);
+                if (stopBtn) stopBtn.addEventListener("click", stopAsyncBenchmark);
+                if (exportBtn) exportBtn.addEventListener("click", downloadCSVWithFallback);
+                if (copyBtn) copyBtn.addEventListener("click", () => copyCSVWithFallback(buildExportCSV()));
+                if (closeFallbackBtn) {
+                    closeFallbackBtn.addEventListener("click", () => {
+                        const box = el("csvFallbackBox");
+                        if (box) box.classList.remove("visible");
+                    });
+                }
+            }
+
+            // Exposição para testes automatizados em Node (vm) e inspeção externa
+            window.DA_DEV_LAB = {
+                createMulberry32,
+                hashSeedString,
+                buildMatchupSchedule,
+                runSingleHeadlessMatch,
+                runBatchSyncForTest,
+                buildExportCSV,
+                getResults: () => state.results.slice(),
+                getSortState: () => ({ key: state.sortKey, dir: state.sortDir }),
+                sortResults: (key, dir) => {
+                    if (key) state.sortKey = key;
+                    if (dir === "asc" || dir === "desc") state.sortDir = dir;
+                    renderResultsTable();
+                    return state.results.slice();
+                },
+                getState: () => ({
+                    mode: state.mode,
+                    running: state.running,
+                    sortKey: state.sortKey,
+                    sortDir: state.sortDir,
+                    sideWins: { ...state.sideWins }
+                })
+            };
+
+            if (typeof document !== "undefined" && document.getElementById && el("resultsTable")) {
+                populateSelects();
+                bindUIEvents();
+                switchModeUI("ROSTER_BENCHMARK");
+                renderResultsTable();
+            }
+        })();
+    </script>
+</body>
+</html>
