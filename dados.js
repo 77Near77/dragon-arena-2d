@@ -13975,7 +13975,7 @@
     const CLOUD_CONFIG_STORAGE_KEY = "da_cloud_cfg_v1";
     const baseCloudCfg = (typeof window !== "undefined" && window.DA_CLOUD_CONFIG && typeof window.DA_CLOUD_CONFIG === "object")
         ? window.DA_CLOUD_CONFIG
-        : { url: "", anonKey: "", telemetryEnabled: true };
+        : { url: "https://mdtriwsezbgdibbcxvtv.supabase.co", anonKey: "sb_publishable_PqwHIsOtELTmw5ncltIqlg_QTB6yiua", telemetryEnabled: true };
     const resolvedCloudCfg = {
         url: typeof baseCloudCfg.url === "string" ? baseCloudCfg.url.trim() : "",
         anonKey: typeof baseCloudCfg.anonKey === "string" ? baseCloudCfg.anonKey.trim() : "",

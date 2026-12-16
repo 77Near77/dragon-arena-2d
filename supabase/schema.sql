@@ -98,6 +98,15 @@ with check (
     and length(versao) <= 24
     and modo is not null
     and length(modo) <= 40
+    and lutador_p1 is not null
+    and length(trim(lutador_p1)) > 0
+    and length(lutador_p1) <= 64
+    and lutador_p2 is not null
+    and length(trim(lutador_p2)) > 0
+    and length(lutador_p2) <= 64
+    and vencedor is not null
+    and length(trim(vencedor)) > 0
+    and length(vencedor) <= 24
     and (duracao_s is null or (duracao_s >= 0 and duracao_s <= 86400))
     and (hp_bars is null or (hp_bars >= 1 and hp_bars <= 5))
     and (dano_p1 is null or dano_p1 >= 0)
