@@ -112,6 +112,99 @@
         return fighter.aiState;
     }
 
+    function isAITracerEnabled() {
+        return Boolean(window.DA && window.DA.debugOverlay && window.DA.debugOverlay.aiTracer === true);
+    }
+
+    function resolveAITacticalState(fighter, aiState) {
+        const mood = (fighter && fighter.humorCombate) || "NEUTRO";
+        if (!fighter) return mood;
+        if (fighter === gameState.enemy && (gameState.selectedMode === "TREINO" || gameState.gameMode === "TREINO")) {
+            return "TREINO";
+        }
+        if (fighter.knockedOut || fighter.estado === ESTADOS.KO) return "KO";
+        if (fighter.estado === ESTADOS.HITSTUN) return "HITSTUN";
+        if (fighter.estado === ESTADOS.CAINDO_ARREMESSO) return "CAINDO";
+        if (fighter.estado === ESTADOS.DEFENDENDO) return "DEFENDENDO";
+        if (aiState && aiState.chargingGenki) return "CARREGANDO_ULTIMATE";
+        if (fighter.aiChargingKi) return "CARREGANDO_KI";
+        if ((fighter.taticoParryBuffTimer || 0) > 0 || (aiState && (aiState.taticoCounterWindow || 0) > 0)) {
+            return "CONTRA_ATAQUE (" + mood + ")";
+        }
+        if (fighter.raca && fighter.raca.id === "majin" && mood === "CAOTICO" && aiState) {
+            return "CAOTICO:" + (aiState.chaosPhase || "pressure");
+        }
+        return mood;
+    }
+
+    function recordAIDebug(fighter, target, aiState, state, action, reason, distOverride) {
+        if (!isAITracerEnabled() || !fighter) return;
+        const dbg = fighter.aiDebug || (fighter.aiDebug = {
+            state: "",
+            action: "",
+            reason: "",
+            reactionDelayMs: 0,
+            distance: 0,
+            kiPct: 0,
+            guardPct: 0,
+            recentLog: []
+        });
+        const distVal = distOverride !== undefined
+            ? Math.round(distOverride)
+            : (target ? Math.round(Math.hypot(target.x - fighter.x, (target.y + (target.floatOffsetY || 0)) - (fighter.y + (fighter.floatOffsetY || 0)))) : 0);
+        const kiPct = fighter.kiMax > 0 ? Math.round(clamp((fighter.ki / fighter.kiMax) * 100, 0, 100)) : 0;
+        const guardPct = fighter.defesaMax > 0 ? Math.round(clamp((fighter.defesa / fighter.defesaMax) * 100, 0, 100)) : 0;
+        const reactionDelayMs = aiState ? Math.max(0, Math.round((aiState.decisionTimer || 0) * 1000)) : 0;
+
+        dbg.state = state;
+        dbg.action = action;
+        dbg.reason = reason;
+        dbg.reactionDelayMs = reactionDelayMs;
+        dbg.distance = distVal;
+        dbg.kiPct = kiPct;
+        dbg.guardPct = guardPct;
+
+        const log = dbg.recentLog;
+        const last = log.length > 0 ? log[log.length - 1] : null;
+        if (!last || last.state !== state || last.action !== action || last.reason !== reason) {
+            log.push({
+                time: Number((gameState.time || 0).toFixed(2)),
+                state,
+                action,
+                reason,
+                distance: distVal
+            });
+            if (log.length > 20) {
+                log.shift();
+            }
+        }
+    }
+
+    function refreshAIDebugScalars(fighter, target, aiState, distOverride) {
+        if (!isAITracerEnabled() || !fighter) return;
+        const state = resolveAITacticalState(fighter, aiState);
+        const dbg = fighter.aiDebug;
+        if (!dbg) {
+            const initAction = fighter.aiChargingKi ? "CHARGE_KI" : ((aiState && aiState.moveDir && aiState.moveDir.active) ? "MOVE" : "IDLE");
+            recordAIDebug(fighter, target, aiState, state, initAction, "aguardando próximo ciclo de decisão", distOverride);
+            return;
+        }
+        recordAIDebug(fighter, target, aiState, state, dbg.action, dbg.reason, distOverride);
+    }
+
+    function recordSkillODebug(fighter, target, aiState, dist, reactiveThreat) {
+        if (!isAITracerEnabled()) return;
+        const cfg = typeof DA.getSkillOConfig === "function" ? DA.getSkillOConfig(fighter) : null;
+        const tipo = cfg ? (cfg.tipo || "recurso") : "recurso";
+        const isTransform = tipo === "transformacao" || tipo === "transformacao_ramificada";
+        const action = isTransform ? "TRANSFORM_O" : "SKILL_O";
+        const label = cfg ? (cfg.subtipo || cfg.nome || tipo) : "recurso_O";
+        const reason = reactiveThreat
+            ? ("reação [O] (" + label + ") contra " + reactiveThreat.kind)
+            : (isTransform ? ("transformação [O]: " + label) : ("ativando recurso [O]: " + label));
+        recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), action, reason, dist);
+    }
+
     function resetAIRuntime(fighter = null) {
         const defaultList = typeof DA.getActiveFighters === "function"
             ? DA.getActiveFighters()
@@ -125,6 +218,7 @@
             f.aiGuardDuration = 0;
             f.aiGuardCooldown = 0;
             f.aiDirInput = f.aiState.moveDir;
+            if (f.aiDebug) f.aiDebug = null;
         }
     }
 
@@ -509,6 +603,9 @@
             );
             if (canUseEspCounter && (dist > meleeReach || Math.random() < (diff === 3 ? 0.45 : 0.30))) {
                 DA.startKamehameha(fighter, target);
+                if (isAITracerEnabled()) {
+                    recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), "COUNTER_SPECIAL_I", "contra-ataque Tático [I]: " + espSkill.nome, dist);
+                }
                 return;
             }
             // 2. Pesado U se o oponente estiver perto ou defendendo
@@ -516,15 +613,24 @@
                 (target.estado === ESTADOS.DEFENDENDO || Math.random() < (diff === 3 ? 0.42 : 0.28))) {
                 if (!target.colosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || Math.random() < 0.55) &&
                     tryAIAerialGrab(fighter, target, aiState, diff)) {
+                    if (isAITracerEnabled()) {
+                        recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), "COUNTER_GRAB_U", "contra-ataque Tático: agarrão [U]", dist);
+                    }
                     return;
                 }
                 fighter.heavyChargeRatio = diff === 3 ? 0.45 : 0.30;
                 DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
+                if (isAITracerEnabled()) {
+                    recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), "COUNTER_HEAVY_U", "contra-ataque Tático: pesado [U]", dist);
+                }
                 return;
             }
             // 3. Combo J imediato em alcance corpo a corpo
             if (dist <= meleeReach) {
                 DA.queueMeleeAttack(fighter, target, dirToTarget);
+                if (isAITracerEnabled()) {
+                    recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), "COUNTER_MELEE_J", "contra-ataque Tático: combo [J]", dist);
+                }
                 return;
             }
             // 4. Encurta distância com Dragon Dash se tiver o bônus +25% pós-Parry ativo
@@ -535,6 +641,9 @@
                 aiState.moveDir.y = ny;
                 aiState.moveDir.active = true;
                 aiState.moveTimer = 0.28;
+                if (isAITracerEnabled()) {
+                    recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), "COUNTER_DASH", "Dragon Dash pós-Parry Tático", dist);
+                }
                 return;
             }
         }
@@ -543,6 +652,9 @@
         if (getGuardRatio(fighter) < 0.35 && canAITeleport(fighter) && Math.random() < (diff === 3 ? 0.70 : 0.45)) {
             const perpSign = (fighter.y < CONFIG.ARENA.GROUND_Y * 0.55) ? 1 : -1;
             if (executeAITeleport(fighter, target, { x: -nx * 0.6, y: perpSign * 0.8, active: true }, diff)) {
+                if (isAITracerEnabled()) {
+                    recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), "TELEPORT_EVADE", "guarda < 35%: esquiva por teleporte", dist);
+                }
                 return;
             }
         }
@@ -555,11 +667,17 @@
             if (target && target.colosso && diff >= 2) {
                 DA.queueMeleeAttack(fighter, target, dirToTarget);
             }
+            if (isAITracerEnabled()) {
+                recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), "COUNTER_MELEE_J", "contra-ataque [J] ao soltar guarda", dist);
+            }
             return;
         }
         if (dist <= (isElastic ? CONFIG.ELASTICO_K.alcance : 460) &&
             canAIUseSkillK(fighter, aiState) && Math.random() < 0.48) {
             executeAISkillK(fighter, target, dirToTarget, aiState);
+            if (isAITracerEnabled()) {
+                recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), "COUNTER_SKILL_K", "contra-ataque [K] ao soltar guarda", dist);
+            }
             return;
         }
 
@@ -574,6 +692,9 @@
         aiState.moveDir.y = my / mag;
         aiState.moveDir.active = true;
         aiState.moveTimer = 0.28 + Math.random() * 0.14;
+        if (isAITracerEnabled()) {
+            recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), "REPOSITION", "reposicionamento evasivo pós-guarda", dist);
+        }
     }
 
     // --- INSTINTO DE CONTRA-FEIXE (BEAM CLASH v8.5b / v9.0c) ---
@@ -1846,6 +1967,9 @@
                 if ((isHighValueDeny || angDiff <= 0.48) && Math.random() < beamDenyChance) {
                     fighter.facing = dxDrop >= 0 ? 1 : -1;
                     DA.startKamehameha(fighter, target, false, { x: drop.x, y: drop.y });
+                    if (isAITracerEnabled()) {
+                        recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), "DENY_DROP_I", "negação de drop [I]: " + drop.itemId, distToTarget);
+                    }
                     return true;
                 }
             }
@@ -1863,6 +1987,9 @@
                     if (Math.random() < denyChance) {
                         fighter.facing = dxDrop >= 0 ? 1 : -1;
                         executeAISkillK(fighter, target, dirToDrop, aiState);
+                        if (isAITracerEnabled()) {
+                            recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), "DENY_DROP_K", "negação de drop [K]: " + drop.itemId, distToTarget);
+                        }
                         return true;
                     }
                 }
@@ -1885,6 +2012,9 @@
                 if (distSelfDrop > 205 && kiRatio > 0.24 && Math.random() < (clsId === "duelista" ? 0.65 : 0.45) * diffScale) {
                     fighter.estado = ESTADOS.DASH;
                     aiState.dashTimer = diff === 3 ? 0.34 : 0.24;
+                }
+                if (isAITracerEnabled()) {
+                    recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), fighter.estado === ESTADOS.DASH ? "DASH_TO_DROP" : "COLLECT_DROP", "coletando drop: " + drop.itemId, distToTarget);
                 }
                 return true;
             }
@@ -2048,6 +2178,9 @@
                     if (Math.random() < chanceI) {
                         fighter.facing = dxPred >= 0 ? 1 : -1;
                         DA.startKamehameha(fighter, target, false, { x: predX, y: predY });
+                        if (isAITracerEnabled()) {
+                            recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), "VOLLEY_BALL_I", shouldPurifyGT ? "purificação de esfera GT [I]" : "voleio de esfera [I]", distToTarget);
+                        }
                         return true;
                     }
                 }
@@ -2064,6 +2197,9 @@
                             if (Math.random() < chanceK) {
                                 fighter.facing = dxPred >= 0 ? 1 : -1;
                                 executeAISkillK(fighter, target, dirToPred, aiState);
+                                if (isAITracerEnabled()) {
+                                    recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), "VOLLEY_BALL_K", "voleio de esfera [K]", distToTarget);
+                                }
                                 return true;
                             }
                         }
@@ -2092,6 +2228,9 @@
                         fighter.estado = ESTADOS.DASH;
                         aiState.dashTimer = diff === 3 ? 0.36 : 0.26;
                     }
+                    if (isAITracerEnabled()) {
+                        recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), fighter.estado === ESTADOS.DASH ? "DASH_TO_BALL" : "CHASE_BALL", "interceptando esfera do dragão", distToTarget);
+                    }
                     return true;
                 }
             }
@@ -2119,6 +2258,9 @@
                 aiState.moveDir.y = dirC.y;
                 aiState.moveDir.active = true;
                 DA.queueMeleeAttack(fighter, target, dirC);
+                if (isAITracerEnabled()) {
+                    recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), "BREAK_DB_CONTAINER_J", "quebrando contêiner de esfera [J]", distToTarget);
+                }
                 return true;
             }
 
@@ -2130,6 +2272,9 @@
                 if (fighter.ki >= costK && Math.random() < 0.58 * diffScale) {
                     fighter.facing = dxC >= 0 ? 1 : -1;
                     executeAISkillK(fighter, target, dirC, aiState);
+                    if (isAITracerEnabled()) {
+                        recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), "BREAK_DB_CONTAINER_K", "quebrando contêiner de esfera [K]", distToTarget);
+                    }
                     return true;
                 }
             }
@@ -2144,6 +2289,9 @@
                 if (dC > 220 && kiRatioC > 0.20 && Math.random() < 0.50 * diffScale) {
                     fighter.estado = ESTADOS.DASH;
                     aiState.dashTimer = diff === 3 ? 0.34 : 0.24;
+                }
+                if (isAITracerEnabled()) {
+                    recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), "APPROACH_DB_CONTAINER", "indo ao contêiner de esfera", distToTarget);
                 }
                 return true;
             }
@@ -2219,12 +2367,16 @@
             const baseCharge = isHeavyImpact ? (diff === 3 ? 0.68 : 0.45) : (diff === 3 ? 0.50 : 0.30);
             return clamp(baseCharge, 0.22, 0.78);
         })();
+        const traceClass = isAITracerEnabled()
+            ? (act, rsn) => recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), act, rsn, dist)
+            : null;
 
         // Se está economizando Ki para cura/sobrevivência [O], evita gastar Ki em golpes e carrega Ki em distância segura
         if (isSavingKiForHealO && dist > 195) {
             aiState.moveDir = computeDesiredMovement(fighter, target, 240, 360);
             aiState.moveTimer = 0.22;
             fighter.aiChargingKi = true;
+            if (traceClass) traceClass("CHARGE_KI_FOR_HEAL", "economizando Ki para cura [O]");
             return;
         }
 
@@ -2232,6 +2384,7 @@
         if (canSpendKiOffense && moodMods.dashBonus > 0 && dist > 230 && kiRatio > 0.25 && Math.random() < moodMods.dashBonus * aggroScale) {
             fighter.estado = ESTADOS.DASH;
             aiState.dashTimer = diff === 3 ? 0.36 : 0.26;
+            if (traceClass) traceClass("DASH_AGGRO", "Dragon Dash ofensivo (humor " + moodMods.mood + ")");
             return;
         }
 
@@ -2239,6 +2392,7 @@
         if (canSpendKiOffense && hasExtendedGrab && !targetIsColosso && dist <= grabReach && fighter.cooldownU <= 0 && fighter.ki >= costU &&
             Math.random() < 0.42 * aggroScale * heavyBias &&
             tryAIAerialGrab(fighter, target, aiState, diff)) {
+            if (traceClass) traceClass("GRAB_U", "agarrão estendido [U]");
             return;
         }
 
@@ -2248,10 +2402,12 @@
             if (Math.random() < stealChance) {
                 if (!targetIsColosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || Math.random() < 0.55) &&
                     tryAIAerialGrab(fighter, target, aiState, diff)) {
+                    if (traceClass) traceClass("GRAB_U", "agarrão [U] para derrubar esferas");
                     return;
                 }
                 fighter.heavyChargeRatio = heavyChargeForU;
                 DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
+                if (traceClass) traceClass("HEAVY_U", "golpe pesado [U] para derrubar esferas");
                 return;
             }
         }
@@ -2259,6 +2415,13 @@
         if (canSpendKiOffense && tryAIArchetypeSkillI(fighter, target, dist, diff, aiState, aggroScale, espSkill, ultSkill, costBeam, minGenki, kiRatio)) {
             aiState.moveDir = computeDesiredMovement(fighter, target, 120 * distMinMult, 320 * distMaxMult);
             aiState.moveTimer = 0.24;
+            if (traceClass) {
+                if (fighter.estado === ESTADOS.CARREGANDO_GENKI) {
+                    traceClass("CHARGE_ULTIMATE", "carregando ultimate: " + ultSkill.nome);
+                } else {
+                    traceClass("SPECIAL_I", "especial arquétipo [I]: " + espSkill.nome);
+                }
+            }
             return;
         }
 
@@ -2269,6 +2432,7 @@
             if (dist > 340 && kiRatio > 0.32 && Math.random() < 0.34 * aggroScale * meleeBias) {
                 fighter.estado = ESTADOS.DASH;
                 aiState.dashTimer = diff === 3 ? 0.36 : 0.26;
+                if (traceClass) traceClass("DASH", "aproximação rápida (Duelista)");
                 return;
             }
 
@@ -2276,7 +2440,10 @@
                 const tpDir = dist > 220
                     ? { x: 0, y: 0, active: false }
                     : { x: -dirToTarget.x, y: -0.6, active: true };
-                if (executeAITeleport(fighter, target, tpDir, diff)) return;
+                if (executeAITeleport(fighter, target, tpDir, diff)) {
+                    if (traceClass) traceClass("TELEPORT", "teleporte tático (Duelista)");
+                    return;
+                }
             }
 
             if (dist <= meleeRange && Math.random() < 0.72 * aggroScale * meleeBias) {
@@ -2284,17 +2451,22 @@
                 if ((diff === 3 || targetIsColosso) && Math.random() < (targetIsColosso ? 0.78 : 0.35) * meleeBias) {
                     DA.queueMeleeAttack(fighter, target, dirToTarget);
                 }
+                if (traceClass) traceClass("MELEE_J", "combo corpo a corpo [J] (Duelista)");
                 return;
             }
 
             if (dist > 110 && dist <= kMaxRange && canUseK && fighter.ki >= costK && Math.random() < (isElastic ? 0.36 : 0.45) * aggroScale * kiBias) {
                 executeAISkillK(fighter, target, dirToTarget, aiState);
+                if (traceClass) traceClass("SKILL_K", "pressão com Ki [K] (Duelista)");
                 return;
             }
 
             const allowChargeD = !moodMods.disallowRetreatCharge || (fighter.raca && fighter.raca.id === "androide" && kiRatio < 0.15 && dist > 340);
             if (allowChargeD && kiRatio < 0.22 && dist > 260 && Math.random() < 0.32) {
                 fighter.aiChargingKi = true;
+            }
+            if (traceClass) {
+                traceClass(fighter.aiChargingKi ? "CHARGE_KI" : "REPOSITION", fighter.aiChargingKi ? "recarregando Ki em neutro (Duelista)" : "posicionamento ofensivo (Duelista)");
             }
             return;
         }
@@ -2304,16 +2476,21 @@
             aiState.moveTimer = 0.26;
 
             if (canAITeleport(fighter) && (moodMods.teleportBonus || 0) > 0 && kiRatio > 0.28 && dist < 240 && Math.random() < moodMods.teleportBonus) {
-                if (executeAITeleport(fighter, target, { x: -dirToTarget.x, y: -0.5, active: true }, diff)) return;
+                if (executeAITeleport(fighter, target, { x: -dirToTarget.x, y: -0.5, active: true }, diff)) {
+                    if (traceClass) traceClass("TELEPORT", "teleporte tático (Guerreiro)");
+                    return;
+                }
             }
 
             if (dist <= Math.max(meleeRange + 10, grabReach) && fighter.cooldownU <= 0 && fighter.ki >= costU && Math.random() < 0.32 * aggroScale * heavyBias) {
                 if (!targetIsColosso && dist <= grabReach && tryAIAerialGrab(fighter, target, aiState, diff)) {
+                    if (traceClass) traceClass("GRAB_U", "agarrão [U] (Guerreiro)");
                     return;
                 }
                 if (targetIsColosso || dist > grabReach) {
                     fighter.heavyChargeRatio = heavyChargeForU;
                     DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
+                    if (traceClass) traceClass("HEAVY_U", "golpe pesado [U] (Guerreiro)");
                     return;
                 }
             }
@@ -2323,22 +2500,28 @@
                 if (targetIsColosso && diff >= 2) {
                     DA.queueMeleeAttack(fighter, target, dirToTarget);
                 }
+                if (traceClass) traceClass("MELEE_J", "combo corpo a corpo [J] (Guerreiro)");
                 return;
             }
 
             if (dist > 130 && dist <= kMaxRange && canUseK && fighter.ki >= costK && Math.random() < (isElastic ? 0.34 : 0.42) * aggroScale * kiBias) {
                 executeAISkillK(fighter, target, dirToTarget, aiState);
+                if (traceClass) traceClass("SKILL_K", "ataque de Ki [K] (Guerreiro)");
                 return;
             }
 
             if (espSkill.tipo !== "rajada_rapida" && espSkill.tipo !== "explosao_area" && dist > 220 && fighter.cooldownI <= 0 && fighter.ki >= costBeam && Math.random() < 0.24 * aggroScale * beamBias) {
                 DA.startKamehameha(fighter, target);
+                if (traceClass) traceClass("SPECIAL_I", "especial [I]: " + espSkill.nome);
                 return;
             }
 
             const allowChargeG = !moodMods.disallowRetreatCharge || (fighter.raca && fighter.raca.id === "androide" && kiRatio < 0.15 && dist > 340);
             if (allowChargeG && kiRatio < 0.25 && dist > 240 && Math.random() < 0.35) {
                 fighter.aiChargingKi = true;
+            }
+            if (traceClass) {
+                traceClass(fighter.aiChargingKi ? "CHARGE_KI" : "REPOSITION", fighter.aiChargingKi ? "recarregando Ki em neutro (Guerreiro)" : "posicionamento de combate (Guerreiro)");
             }
             return;
         }
@@ -2353,6 +2536,7 @@
                 // Majin + Mago de Ki: opera na faixa de 240-310 px (dentro dos 320 px do Soco Elástico) com foco em Especial I e autodefesa
                 if (espSkill.tipo !== "rajada_rapida" && espSkill.tipo !== "explosao_area" && dist >= 115 && dist <= 920 && fighter.cooldownI <= 0 && fighter.ki >= costBeam && Math.random() < 0.72 * aggroScale * beamBias) {
                     DA.startKamehameha(fighter, target);
+                    if (traceClass) traceClass("SPECIAL_I", "especial [I]: " + espSkill.nome + " (Mago Elástico)");
                     return;
                 }
 
@@ -2367,37 +2551,46 @@
                     aiState.genkiTargetCharge = diff === 3 ? maxCharge * 0.80 : maxCharge * 0.56;
                     fighter.aiChargingKi = false;
                     DA.spawnBanner(`${ultSkill.nome} DE ${fighter.nome}!`, ultSkill.corAura || fighter.raca.corEnergia);
+                    if (traceClass) traceClass("CHARGE_ULTIMATE", "carregando ultimate: " + ultSkill.nome);
                     return;
                 }
 
                 if (dist <= kMaxRange && dist >= 130 && canUseK && fighter.ki >= costK && Math.random() < 0.68 * aggroScale * kiBias) {
                     executeAISkillK(fighter, target, dirToTarget, aiState);
+                    if (traceClass) traceClass("SKILL_K", "soco elástico [K] (Mago)");
                     return;
                 }
 
                 if (dist <= Math.max(spinRange, grabReach) && fighter.cooldownU <= 0 && fighter.ki >= costU && Math.random() < 0.44 * aggroScale * heavyBias) {
                     if (!targetIsColosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || Math.random() < 0.55) &&
                         tryAIAerialGrab(fighter, target, aiState, diff)) {
+                        if (traceClass) traceClass("GRAB_U", "autodefesa agarrão [U] (Mago Elástico)");
                         return;
                     }
                     fighter.heavyChargeRatio = heavyChargeForU;
                     DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
+                    if (traceClass) traceClass("HEAVY_U", "autodefesa pesado [U] (Mago Elástico)");
                     return;
                 }
 
                 if (dist <= meleeRange && Math.random() < 0.58 * aggroScale * meleeBias) {
                     DA.queueMeleeAttack(fighter, target, dirToTarget);
+                    if (traceClass) traceClass("MELEE_J", "combo curto [J] (Mago Elástico)");
                     return;
                 }
 
                 if (dist < 140 && canAITeleport(fighter) && Math.random() < 0.36 * aggroScale) {
                     executeAITeleport(fighter, target, { x: -dirToTarget.x, y: -0.4, active: true }, diff);
+                    if (traceClass) traceClass("TELEPORT", "recuo por teleporte (Mago Elástico)");
                     return;
                 }
 
                 const allowChargeEM = !moodMods.disallowRetreatCharge;
                 if (allowChargeEM && kiRatio < 0.42 && dist > 270 && Math.random() < 0.42) {
                     fighter.aiChargingKi = true;
+                }
+                if (traceClass) {
+                    traceClass(fighter.aiChargingKi ? "CHARGE_KI" : "REPOSITION", fighter.aiChargingKi ? "recarregando Ki (Mago Elástico)" : "mantendo faixa 240-310px (Mago Elástico)");
                 }
                 return;
             }
@@ -2413,42 +2606,54 @@
                 aiState.genkiTargetCharge = diff === 3 ? maxCharge * 0.85 : maxCharge * 0.58;
                 fighter.aiChargingKi = false;
                 DA.spawnBanner(`${ultSkill.nome} DE ${fighter.nome}!`, ultSkill.corAura || fighter.raca.corEnergia);
+                if (traceClass) traceClass("CHARGE_ULTIMATE", "carregando ultimate: " + ultSkill.nome);
                 return;
             }
 
             if (canSpendKiOffense && espSkill.tipo !== "rajada_rapida" && espSkill.tipo !== "explosao_area" && dist >= 165 && dist <= 920 && fighter.cooldownI <= 0 && fighter.ki >= costBeam && Math.random() < 0.42 * aggroScale * beamBias) {
                 DA.startKamehameha(fighter, target);
+                if (traceClass) traceClass("SPECIAL_I", "especial [I]: " + espSkill.nome);
                 return;
             }
 
             if (dist <= kMaxRange && canUseK && fighter.ki >= costK && Math.random() < 0.56 * aggroScale * kiBias) {
                 executeAISkillK(fighter, target, dirToTarget, aiState);
+                if (traceClass) traceClass("SKILL_K", "rajada de Ki [K] (Mago)");
                 return;
             }
 
             if (dist < 150 && canSpendKiOffense && canAITeleport(fighter) && Math.random() < 0.36 * aggroScale) {
-                if (executeAITeleport(fighter, target, { x: -dirToTarget.x, y: -0.4, active: true }, diff)) return;
+                if (executeAITeleport(fighter, target, { x: -dirToTarget.x, y: -0.4, active: true }, diff)) {
+                    if (traceClass) traceClass("TELEPORT", "recuo por teleporte (Mago encurralado)");
+                    return;
+                }
             }
 
             // Autodefesa do Mago de Ki quando encurralado a curta distância
             if (canSpendKiOffense && dist <= Math.max(spinRange, grabReach) && fighter.cooldownU <= 0 && fighter.ki >= costU && Math.random() < 0.32 * aggroScale * heavyBias) {
                 if (!targetIsColosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || Math.random() < 0.50) &&
                     tryAIAerialGrab(fighter, target, aiState, diff)) {
+                    if (traceClass) traceClass("GRAB_U", "autodefesa agarrão [U] (Mago)");
                     return;
                 }
                 fighter.heavyChargeRatio = heavyChargeForU;
                 DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
+                if (traceClass) traceClass("HEAVY_U", "autodefesa pesado [U] (Mago)");
                 return;
             }
 
             if (dist <= meleeRange && Math.random() < 0.50 * aggroScale * meleeBias) {
                 DA.queueMeleeAttack(fighter, target, dirToTarget);
+                if (traceClass) traceClass("MELEE_J", "ataque corpo a corpo [J] (Mago)");
                 return;
             }
 
             const allowChargeM = !moodMods.disallowRetreatCharge || (fighter.raca && fighter.raca.id === "androide" && kiRatio < 0.15 && dist > 340);
             if (allowChargeM && (fighter.ki < costBeam || kiRatio < 0.38) && dist > 260 && Math.random() < 0.48) {
                 fighter.aiChargingKi = true;
+            }
+            if (traceClass) {
+                traceClass(fighter.aiChargingKi ? "CHARGE_KI" : "REPOSITION", fighter.aiChargingKi ? "recarregando Ki à distância (Mago)" : "mantendo distância de zoneamento (Mago)");
             }
             return;
         }
@@ -2461,6 +2666,7 @@
             if (canSpendKiOffense && dist > 250 && kiRatio > 0.26 && Math.random() < 0.36 * aggroScale * meleeBias) {
                 fighter.estado = ESTADOS.DASH;
                 aiState.dashTimer = diff === 3 ? 0.36 : 0.26;
+                if (traceClass) traceClass("DASH", "avanço Dragon Dash (Juggernaut)");
                 return;
             }
 
@@ -2473,6 +2679,7 @@
             if (juggTargetAttacking && dist <= 210 && canAIGuard(fighter) && Math.random() < (diff === 3 ? 0.28 : 0.16) * guardBias) {
                 const tryParryJ = fighter.parryCooldown <= 0 && Math.random() < (diff === 3 ? 0.45 : 0.20);
                 startAIGuard(fighter, target, tryParryJ);
+                if (traceClass) traceClass(tryParryJ ? "PARRY" : "GUARD", "guarda sob pressão (Juggernaut)");
                 return;
             }
 
@@ -2480,10 +2687,12 @@
             if (canSpendKiOffense && dist <= Math.max(spinRange + 35, grabReach) && fighter.cooldownU <= 0 && fighter.ki >= costU && Math.random() < 0.62 * aggroScale * heavyBias) {
                 if (!targetIsColosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || Math.random() < 0.48) &&
                     tryAIAerialGrab(fighter, target, aiState, diff)) {
+                    if (traceClass) traceClass("GRAB_U", "agarrão [U] (Juggernaut)");
                     return;
                 }
                 fighter.heavyChargeRatio = heavyChargeForU;
                 DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
+                if (traceClass) traceClass("HEAVY_U", "golpe pesado com Super Armor [U]");
                 return;
             }
 
@@ -2492,22 +2701,28 @@
                 if ((diff === 3 || targetIsColosso) && Math.random() < (targetIsColosso ? 0.80 : 0.45) * meleeBias) {
                     DA.queueMeleeAttack(fighter, target, dirToTarget);
                 }
+                if (traceClass) traceClass("MELEE_J", "combo brutal [J] (Juggernaut)");
                 return;
             }
 
             if (dist <= Math.min(520, kMaxRange) && canUseK && fighter.ki >= costK && Math.random() < (isElastic ? 0.30 : 0.32) * aggroScale * kiBias) {
                 executeAISkillK(fighter, target, dirToTarget, aiState);
+                if (traceClass) traceClass("SKILL_K", "disparo de Ki [K] (Juggernaut)");
                 return;
             }
 
             if (canSpendKiOffense && espSkill.tipo !== "rajada_rapida" && espSkill.tipo !== "explosao_area" && dist > 200 && dist <= 780 && fighter.cooldownI <= 0 && fighter.ki >= costBeam && Math.random() < 0.26 * aggroScale * beamBias) {
                 DA.startKamehameha(fighter, target);
+                if (traceClass) traceClass("SPECIAL_I", "especial [I]: " + espSkill.nome);
                 return;
             }
 
             const allowChargeJ = !moodMods.disallowRetreatCharge || (fighter.raca && fighter.raca.id === "androide" && kiRatio < 0.15 && dist > 340);
             if (allowChargeJ && ((isSavingKiForHealO && dist > 240) || (kiRatio < 0.22 && dist > 290)) && Math.random() < (isSavingKiForHealO ? 0.55 : 0.26)) {
                 fighter.aiChargingKi = true;
+            }
+            if (traceClass) {
+                traceClass(fighter.aiChargingKi ? "CHARGE_KI" : "REPOSITION", fighter.aiChargingKi ? "recarregando Ki (Juggernaut)" : "pressionando espaço (Juggernaut)");
             }
             return;
         }
@@ -2525,6 +2740,7 @@
             );
             if (canEspCounter && (dist > meleeRange + 20 || Math.random() < (diff === 3 ? 0.44 : 0.30))) {
                 DA.startKamehameha(fighter, target);
+                if (traceClass) traceClass("SPECIAL_I", "contra-ataque +25% [I]: " + espSkill.nome);
                 return;
             }
 
@@ -2533,16 +2749,19 @@
                 (target.estado === ESTADOS.DEFENDENDO || Math.random() < 0.42 * aggroScale * heavyBias)) {
                 if (!targetIsColosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || hasExtendedGrab || Math.random() < 0.55) &&
                     tryAIAerialGrab(fighter, target, aiState, diff)) {
+                    if (traceClass) traceClass("GRAB_U", "contra-ataque agarrão [U] (Tático)");
                     return;
                 }
                 fighter.heavyChargeRatio = heavyChargeForU;
                 DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
+                if (traceClass) traceClass("HEAVY_U", "contra-ataque pesado [U] (Tático)");
                 return;
             }
 
             // Prioridade 3: Combo J imediato
             if (dist <= meleeRange + 15) {
                 DA.queueMeleeAttack(fighter, target, dirToTarget);
+                if (traceClass) traceClass("MELEE_J", "contra-ataque [J] (Tático)");
                 return;
             }
 
@@ -2550,6 +2769,7 @@
             if (canSpendKiOffense && (fighter.taticoParryBuffTimer || 0) > 0 && dist > meleeRange + 20 && dist <= 460 && kiRatio > 0.20 && Math.random() < (diff === 3 ? 0.58 : 0.38)) {
                 fighter.estado = ESTADOS.DASH;
                 aiState.dashTimer = diff === 3 ? 0.28 : 0.22;
+                if (traceClass) traceClass("DASH", "Dragon Dash de contra-ataque (Tático)");
                 return;
             }
         }
@@ -2558,7 +2778,10 @@
         aiState.moveTimer = 0.25;
 
         if (canSpendKiOffense && canAITeleport(fighter) && (moodMods.teleportBonus || 0) > 0 && kiRatio > 0.25 && dist < 240 && Math.random() < moodMods.teleportBonus) {
-            if (executeAITeleport(fighter, target, { x: -dirToTarget.x, y: -0.5, active: true }, diff)) return;
+            if (executeAITeleport(fighter, target, { x: -dirToTarget.x, y: -0.5, active: true }, diff)) {
+                if (traceClass) traceClass("TELEPORT", "teleporte tático");
+                return;
+            }
         }
 
         // Defesa pontual somente sob pressão real do oponente (evita tempo excessivo parado defendendo)
@@ -2571,6 +2794,7 @@
             (targetPressuring ? Math.random() < (diff === 3 ? 0.38 : 0.24) * guardBias : Math.random() < (diff === 3 ? 0.08 : 0.05) * guardBias)) {
             const tryParry = fighter.parryCooldown <= 0 && Math.random() < ((diff === 3 ? 0.62 : 0.32) * guardBias + (moodMods.parryBonus || 0));
             startAIGuard(fighter, target, tryParry);
+            if (traceClass) traceClass(tryParry ? "PARRY" : "GUARD", "guarda/parry tático");
             return;
         }
 
@@ -2578,10 +2802,12 @@
             (target.estado === ESTADOS.DEFENDENDO || Math.random() < 0.30 * aggroScale * heavyBias)) {
             if (!targetIsColosso && dist <= grabReach && (target.estado === ESTADOS.DEFENDENDO || hasExtendedGrab || Math.random() < 0.6) &&
                 tryAIAerialGrab(fighter, target, aiState, diff)) {
+                if (traceClass) traceClass("GRAB_U", "agarrão [U] (Tático)");
                 return;
             }
             fighter.heavyChargeRatio = heavyChargeForU;
             DA.releaseHeavySpinAttack(fighter, target, dirToTarget, false);
+            if (traceClass) traceClass("HEAVY_U", "pesado [U] (Tático)");
             return;
         }
 
@@ -2590,22 +2816,28 @@
             if (targetIsColosso && diff >= 2) {
                 DA.queueMeleeAttack(fighter, target, dirToTarget);
             }
+            if (traceClass) traceClass("MELEE_J", "combo corpo a corpo [J] (Tático)");
             return;
         }
 
         if (dist <= Math.min(480, kMaxRange) && canUseK && fighter.ki >= costK && Math.random() < (isElastic ? 0.38 : 0.48) * aggroScale * kiBias) {
             executeAISkillK(fighter, target, dirToTarget, aiState);
+            if (traceClass) traceClass("SKILL_K", "disparo de Ki [K] (Tático)");
             return;
         }
 
         if (canSpendKiOffense && espSkill.tipo !== "rajada_rapida" && espSkill.tipo !== "explosao_area" && dist >= 210 && fighter.cooldownI <= 0 && fighter.ki >= costBeam && Math.random() < 0.25 * aggroScale * beamBias) {
             DA.startKamehameha(fighter, target);
+            if (traceClass) traceClass("SPECIAL_I", "especial [I]: " + espSkill.nome);
             return;
         }
 
         const allowChargeT = !moodMods.disallowRetreatCharge || (fighter.raca && fighter.raca.id === "androide" && kiRatio < 0.15 && dist > 340);
         if (allowChargeT && ((isSavingKiForHealO && dist > 230) || (kiRatio < 0.28 && dist > 260)) && Math.random() < (isSavingKiForHealO ? 0.55 : 0.30)) {
             fighter.aiChargingKi = true;
+        }
+        if (traceClass) {
+            traceClass(fighter.aiChargingKi ? "CHARGE_KI" : "REPOSITION", fighter.aiChargingKi ? "recarregando Ki (Tático)" : "controle de média distância (Tático)");
         }
     }
 
@@ -2697,7 +2929,12 @@
         const diff = storyProfile.diff;
         aiState.storyAggroMult = storyProfile.aggroMult;
         const target = selectAITarget(fighter, aiState, diff, dt) || targetArg || (typeof DA.getOpponent === "function" ? DA.getOpponent(fighter) : null);
-        if (!target) return;
+        if (!target) {
+            if (isAITracerEnabled()) {
+                recordAIDebug(fighter, null, aiState, resolveAITacticalState(fighter, aiState), "WAIT_TARGET", "aguardando alvo válido", 0);
+            }
+            return;
+        }
 
         // Atraso de reação humanizado antes de acionar agarrão [U] quando o alvo entra no alcance
         const grabReachNow = typeof DA.getGrabReach === "function"
@@ -2764,6 +3001,11 @@
             aiState.moveDir.x = 0;
             aiState.moveDir.y = 0;
             aiState.moveDir.active = false;
+            if (isAITracerEnabled()) {
+                const act = fighter.knockedOut ? "KO" : (gameState.matchOver ? "MATCH_OVER" : "TARGET_KO");
+                const rsn = fighter.knockedOut ? "lutador nocauteado" : (gameState.matchOver ? "luta encerrada" : "oponente nocauteado");
+                recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), act, rsn, rawDistToTarget);
+            }
             return;
         }
 
@@ -2776,6 +3018,7 @@
             fighter.aiChargingKi = false;
             fighter.aiGuardDuration = 0;
             aiState.chargingGenki = false;
+            let recovered = false;
             if (!isTrainingDummy &&
                 fighter.canAirRecover &&
                 !aiState.airRecoveryRolled &&
@@ -2784,7 +3027,11 @@
                 const chance = AIR_RECOVERY_CHANCE[diff] !== undefined ? AIR_RECOVERY_CHANCE[diff] : 0.55;
                 if (Math.random() < chance && typeof DA.attemptAirRecovery === "function") {
                     DA.attemptAirRecovery(fighter);
+                    recovered = fighter.estado !== ESTADOS.CAINDO_ARREMESSO;
                 }
+            }
+            if (isAITracerEnabled()) {
+                recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), recovered ? "AIR_RECOVERY" : "FALLING", recovered ? "recuperação aérea executada" : "em queda de arremesso", rawDistToTarget);
             }
             return;
         }
@@ -2793,6 +3040,7 @@
             fighter.aiChargingKi = false;
             fighter.aiGuardDuration = 0;
             aiState.chargingGenki = false;
+            let brokeCombo = false;
             const minCbHits = CONFIG.comboBreakerMinHits !== undefined ? CONFIG.comboBreakerMinHits : 2;
             if (!isTrainingDummy &&
                 !aiState.comboBreakerRolled &&
@@ -2804,7 +3052,11 @@
                 const cbChance = diff === 1 ? 0 : (diff === 2 ? ((fighter.ki || 0) >= 42 ? 0.25 : 0) : ((fighter.ki || 0) >= 36 ? 0.45 : 0));
                 if (cbChance > 0 && Math.random() < cbChance) {
                     DA.attemptComboBreaker(fighter, target);
+                    brokeCombo = fighter.estado !== ESTADOS.HITSTUN;
                 }
+            }
+            if (isAITracerEnabled()) {
+                recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), brokeCombo ? "COMBO_BREAKER" : "HITSTUN", brokeCombo ? "quebra de combo executada" : "sofrendo hitstun", rawDistToTarget);
             }
             return;
         }
@@ -2823,6 +3075,9 @@
             fighter.aiChargingKi = false;
             fighter.aiGuardDuration = 0;
             aiState.chargingGenki = false;
+            if (isAITracerEnabled()) {
+                recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), "ACTION_LOCKED", fighter.fusionSequenceLock ? "sequência de fusão" : ("executando " + fighter.estado), rawDistToTarget);
+            }
             return;
         }
 
@@ -2836,8 +3091,12 @@
             if (target.x > fighter.x + 6) fighter.facing = 1;
             else if (target.x < fighter.x - 6) fighter.facing = -1;
 
-            if (fighter.aiGenkiTimer <= 0) {
+            const launched = fighter.aiGenkiTimer <= 0;
+            if (launched) {
                 DA.launchGenkiDama(fighter, target, null);
+            }
+            if (isAITracerEnabled()) {
+                recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), launched ? "LAUNCH_ULTIMATE" : "CHARGE_ULTIMATE", "ultimate de teste [Y]: " + ult.nome, rawDistToTarget);
             }
             return;
         }
@@ -2852,6 +3111,9 @@
             fighter.estado = (gameState.enemyDummyDefend && !fighter.defesaExausta) ? ESTADOS.DEFENDENDO : ESTADOS.LIVRE;
             if (target.x > fighter.x + 6) fighter.facing = 1;
             else if (target.x < fighter.x - 6) fighter.facing = -1;
+            if (isAITracerEnabled()) {
+                recordAIDebug(fighter, target, aiState, "TREINO", fighter.estado === ESTADOS.DEFENDENDO ? "DUMMY_DEFEND" : "DUMMY_IDLE", "boneco de treino", rawDistToTarget);
+            }
             return;
         }
 
@@ -2885,12 +3147,18 @@
                     aiState.genkiChargeElapsed = 0;
                     DA.launchGenkiDama(fighter, target, null);
                 }
+                if (isAITracerEnabled()) {
+                    recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), shouldDetonate ? "LAUNCH_ULTIMATE" : "CHARGE_ULTIMATE", (shouldDetonate ? "lançando ultimate: " : "carregando ultimate: ") + ult.nome, rawDistToTarget);
+                }
                 return;
             }
         }
 
         // 1. Instinto de Contra-Feixe (prioridade sobre defender ou teleportar)
         if (tryAICounterBeam(fighter, target, diff, aiState)) {
+            if (isAITracerEnabled()) {
+                recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), "COUNTER_BEAM", "contra-feixe em reação ao oponente", rawDistToTarget);
+            }
             return;
         }
 
@@ -2925,6 +3193,8 @@
 
             if (taticoTriggeredCounter || fighter.defesaExausta || fighter.aiGuardDuration <= 0 || getGuardRatio(fighter) < 0.35) {
                 releaseAIGuardAndAct(fighter, target, diff, aiState, taticoTriggeredCounter);
+            } else if (isAITracerEnabled()) {
+                recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), (fighter.parryTimer || 0) > 0 ? "PARRY_WINDOW" : "GUARD_HOLD", "mantendo guarda defensiva", rawDistToTarget);
             }
             return;
         }
@@ -2959,7 +3229,10 @@
             if (readyToHealNow) {
                 fighter.aiChargingKi = false;
                 if (fighter.estado === ESTADOS.CARREGANDO_KI) fighter.estado = ESTADOS.LIVRE;
-                if (tryAISkillO(fighter, target, diff, null, distNow)) return;
+                if (tryAISkillO(fighter, target, diff, null, distNow)) {
+                    recordSkillODebug(fighter, target, aiState, distNow, null);
+                    return;
+                }
             } else if (fighter.ki >= fighter.kiMax || distNow < 190) {
                 fighter.aiChargingKi = false;
                 if (fighter.estado === ESTADOS.CARREGANDO_KI) fighter.estado = ESTADOS.LIVRE;
@@ -2975,17 +3248,33 @@
                 if ((aiState.reactiveOCooldown || 0) <= 0 && cfgO && (cfgO.subtipo === "barreira_energia" || cfgO.subtipo === "barreira_celestial" || cfgO.subtipo === "ocarina_barreira" || cfgO.subtipo === "autorreparo_gete" || cfgO.subtipo === "teleporte_blocos" || cfgO.subtipo === "kai_kai" || cfgO.subtipo === "corpo_imortal" || cfgO.subtipo === "retrocesso_temporal" || cfgO.subtipo === "cura_majin" || cfgO.subtipo === "cura_divina")) {
                     aiState.reactiveOCooldown = diff === 3 ? 0.18 : 0.30;
                     if (tryAISkillO(fighter, target, diff, threat, distNow)) {
+                        recordSkillODebug(fighter, target, aiState, distNow, threat);
                         return;
                     }
                 }
                 const savingHealKi = getAISurvivalOKiGoal(fighter, diff, distNow) > 0;
-                if ((!savingHealKi || threat.kind === "genki") && tryAITeleportEvade(fighter, target, threat, diff)) return;
-                if (tryAIParryOrDefend(fighter, target, threat, diff)) return;
+                if ((!savingHealKi || threat.kind === "genki") && tryAITeleportEvade(fighter, target, threat, diff)) {
+                    if (isAITracerEnabled()) {
+                        recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), "TELEPORT_EVADE", "esquiva por teleporte (" + threat.kind + ")", distNow);
+                    }
+                    return;
+                }
+                if (tryAIParryOrDefend(fighter, target, threat, diff)) {
+                    if (isAITracerEnabled()) {
+                        recordAIDebug(fighter, target, aiState, resolveAITacticalState(fighter, aiState), (fighter.parryTimer || 0) > 0 ? "PARRY" : "GUARD", "defesa reativa (" + threat.kind + ")", distNow);
+                    }
+                    return;
+                }
             }
         }
 
         aiState.decisionTimer -= dt;
-        if (aiState.decisionTimer > 0) return;
+        if (aiState.decisionTimer > 0) {
+            if (isAITracerEnabled()) {
+                refreshAIDebugScalars(fighter, target, aiState, rawDistToTarget);
+            }
+            return;
+        }
 
         aiState.decisionTimer = (DECISION_INTERVAL[diff] || 0.22) * storyProfile.decisionIntervalMult;
 
@@ -3006,7 +3295,12 @@
                 const activeHpPct = fighter.hpMax > 0 ? (fighter.hp / fighter.hpMax) : 1;
                 const partnerHpPct = partner.hpMax > 0 ? (partner.hp / partner.hpMax) : 0;
                 if (tagCd <= 0 && activeHpPct < 0.32 && partnerHpPct > 0.50 && typeof DA.attemptTagSwitch === "function") {
-                    if (DA.attemptTagSwitch(teamNum)) return;
+                    if (DA.attemptTagSwitch(teamNum)) {
+                        if (isAITracerEnabled()) {
+                            recordAIDebug(fighter, effectiveTarget, aiState, resolveAITacticalState(fighter, aiState), "TAG_SWITCH", "troca tática 2v2 (HP baixo)", dist);
+                        }
+                        return;
+                    }
                 }
                 if (assistCd <= 0 && !t2.activeAssist && fighter.ki >= 40 && dist > 260 && typeof DA.triggerPartnerAssist === "function") {
                     const assistChance = diff === 3 ? 0.42 : (diff === 2 ? 0.25 : 0.12);
@@ -3017,7 +3311,12 @@
             }
         }
 
-        if (DA.isActionLocked && DA.isActionLocked(fighter)) return;
+        if (DA.isActionLocked && DA.isActionLocked(fighter)) {
+            if (isAITracerEnabled()) {
+                recordAIDebug(fighter, effectiveTarget, aiState, resolveAITacticalState(fighter, aiState), "ACTION_LOCKED", "executando " + fighter.estado, dist);
+            }
+            return;
+        }
         if (fighter.estado === ESTADOS.ATACANDO_J) {
             if (target.colosso && diff >= 2 && fighter.comboPasso >= 1 && fighter.comboPasso < 4 && fighter.jBufferTimer <= 0) {
                 const maxReach = 175 + (fighter.colosso ? 45 : 0);
@@ -3032,6 +3331,9 @@
                             fighter.comboPasso = 0;
                             fighter.comboWindowTimer = 0;
                             DA.startKamehameha(fighter, effectiveTarget, true);
+                            if (isAITracerEnabled()) {
+                                recordAIDebug(fighter, effectiveTarget, aiState, resolveAITacticalState(fighter, aiState), "CANCEL_SPECIAL_I", "cancelamento de combo [J->I] em Colosso", dist);
+                            }
                             return;
                         }
                         if (fighter.cooldownU <= 0 && fighter.ki >= costU && Math.random() < 0.50) {
@@ -3044,6 +3346,9 @@
                                 y: ((effectiveTarget.y + effectiveTarget.floatOffsetY) - (fighter.y + fighter.floatOffsetY)) / (dist || 1),
                                 active: true
                             }, true);
+                            if (isAITracerEnabled()) {
+                                recordAIDebug(fighter, effectiveTarget, aiState, resolveAITacticalState(fighter, aiState), "CANCEL_HEAVY_U", "cancelamento de combo [J->U] em Colosso", dist);
+                            }
                             return;
                         }
                     }
@@ -3054,9 +3359,17 @@
                     });
                 }
             }
+            if (isAITracerEnabled()) {
+                recordAIDebug(fighter, effectiveTarget, aiState, resolveAITacticalState(fighter, aiState), "MELEE_COMBO_J", "executando combo [J]", dist);
+            }
             return;
         }
-        if (fighter.estado === ESTADOS.ATACANDO_U_CARGA) return;
+        if (fighter.estado === ESTADOS.ATACANDO_U_CARGA) {
+            if (isAITracerEnabled()) {
+                recordAIDebug(fighter, effectiveTarget, aiState, resolveAITacticalState(fighter, aiState), "CHARGE_HEAVY_U", "carregando golpe pesado [U]", dist);
+            }
+            return;
+        }
 
         if ((aiState.fusionDecisionCooldown || 0) <= 0 &&
             typeof DA.getAvailableFusions === "function" &&
@@ -3074,6 +3387,9 @@
                         const chosen = availFusions[Math.floor(Math.random() * availFusions.length)];
                         if (chosen && chosen.method && DA.startTeamFusion(fighter, chosen.method)) {
                             fighter.aiChargingKi = false;
+                            if (isAITracerEnabled()) {
+                                recordAIDebug(fighter, effectiveTarget, aiState, resolveAITacticalState(fighter, aiState), "FUSION", "fusão de equipe: " + chosen.method, dist);
+                            }
                             return;
                         }
                     }
@@ -3081,9 +3397,15 @@
             }
         }
 
-        if (tryAISkillO(fighter, effectiveTarget, diff, null, dist)) return;
+        if (tryAISkillO(fighter, effectiveTarget, diff, null, dist)) {
+            recordSkillODebug(fighter, effectiveTarget, aiState, dist, null);
+            return;
+        }
 
         if (fighter.aiChargingKi && getAISurvivalOKiGoal(fighter, diff, dist) > 0 && dist > 195) {
+            if (isAITracerEnabled()) {
+                recordAIDebug(fighter, effectiveTarget, aiState, resolveAITacticalState(fighter, aiState), "CHARGE_KI_FOR_HEAL", "carregando Ki para cura [O]", dist);
+            }
             return;
         }
         fighter.aiChargingKi = false;
@@ -3092,6 +3414,9 @@
         if ((aiState.comboBreathTimer || 0) > 0) {
             aiState.moveDir = computeDesiredMovement(fighter, effectiveTarget, 140, 260);
             aiState.moveTimer = 0.20;
+            if (isAITracerEnabled()) {
+                recordAIDebug(fighter, effectiveTarget, aiState, resolveAITacticalState(fighter, aiState), "COMBO_BREATH", "respiro tático pós-combo", dist);
+            }
             return;
         }
         decideByClass(fighter, effectiveTarget, dist, diff, aiState);

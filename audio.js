@@ -3,12 +3,20 @@
 
     const DA = (window.DA = window.DA || {});
 
+    const STORAGE_AUDIO_V1_KEY = "da_audio_v1";
     const STORAGE_VOL_KEY = "da_audio_volume";
     const STORAGE_MUTE_KEY = "da_audio_muted";
     const STORAGE_CUSTOM_AUDIO_KEY = "da_custom_audio_map";
-    const DEFAULT_VOLUME = 0.45;
+    const DEFAULT_BGM_VOLUME = 0.45;
+    const DEFAULT_VOICE_VOLUME = 0.85;
+    const DEFAULT_SFX_VOLUME = 0.80;
+    const DEFAULT_VOLUME = DEFAULT_SFX_VOLUME;
     const DEFAULT_COOLDOWN_MS = 45;
     const MAX_CUSTOM_POOL_SIZE = 6;
+    const BGM_CROSSFADE_SEC = 0.60;
+    const BGM_DUCK_FACTOR = 0.65;
+    const ANNOUNCER_GLOBAL_COOLDOWN_MS = 320;
+    const ANNOUNCER_KEY_COOLDOWN_MS = 750;
 
     const COOLDOWN_MS_BY_TYPE = {
         vanish: 55,
@@ -90,15 +98,38 @@
     let masterGainNode = null;
     let noiseBuffer = null;
 
-    let masterVolume = DEFAULT_VOLUME;
+    let bgmVolume = DEFAULT_BGM_VOLUME;
+    let voiceVolume = DEFAULT_VOICE_VOLUME;
+    let sfxVolume = DEFAULT_SFX_VOLUME;
+    let masterVolume = DEFAULT_SFX_VOLUME;
+    let narratorEnabled = true;
+    let bgmProceduralFallback = false;
     let muted = false;
     let initialized = false;
     let unlockListenersBound = false;
+    let userGestureUnlocked = false;
 
     const lastPlayedAt = Object.create(null);
     const customAudioRegistry = Object.create(null);
     const customAudioCache = Object.create(null);
     const managedObjectUrls = new Set();
+    const failedAudioUrls = new Set();
+
+    // Motor BGM & Ducking (v16.4)
+    let currentBgmKey = null;
+    let pendingBgmTrackKey = null;
+    let activeBgmDeck = null; // { key, src, el, targetVol, fadeTimer }
+    let bgmFadeOutTimers = [];
+    let bgmProceduralNodes = null; // { oscA, oscB, filter, gain, pulseTimer }
+    let bgmDuckFactor = 1.0;
+    let bgmStatusInfo = { state: "idle", trackKey: null, src: null };
+
+    // Motor de Vozes: Locutor & Narrador (v16.4)
+    let activeVoiceEl = null;
+    let activeVoiceKind = null; // "announcer" | "narrator"
+    let activeVoiceKey = null;
+    let lastAnnouncerGlobalAt = 0;
+    const lastAnnouncerByKey = Object.create(null);
 
     // Loops contínuos (Ki Charge & Beam Clash)
     let kiLoopNodes = null;
@@ -112,16 +143,34 @@
 
     function loadSettings() {
         try {
-            const rawVol = window.localStorage.getItem(STORAGE_VOL_KEY);
-            if (rawVol !== null) {
-                const parsed = Number(rawVol);
-                if (Number.isFinite(parsed)) {
-                    masterVolume = clampNum(parsed, 0, 1);
+            let loadedV1 = false;
+            const rawV1 = window.localStorage.getItem(STORAGE_AUDIO_V1_KEY);
+            if (rawV1) {
+                const parsed = JSON.parse(rawV1);
+                if (parsed && typeof parsed === "object") {
+                    if (typeof parsed.muted === "boolean") muted = parsed.muted;
+                    if (Number.isFinite(Number(parsed.bgmVol))) bgmVolume = clampNum(Number(parsed.bgmVol), 0, 1);
+                    if (Number.isFinite(Number(parsed.voiceVol))) voiceVolume = clampNum(Number(parsed.voiceVol), 0, 1);
+                    if (Number.isFinite(Number(parsed.sfxVol))) sfxVolume = clampNum(Number(parsed.sfxVol), 0, 1);
+                    if (typeof parsed.narratorEnabled === "boolean") narratorEnabled = parsed.narratorEnabled;
+                    if (typeof parsed.bgmProceduralFallback === "boolean") bgmProceduralFallback = parsed.bgmProceduralFallback;
+                    masterVolume = sfxVolume;
+                    loadedV1 = true;
                 }
             }
-            const rawMute = window.localStorage.getItem(STORAGE_MUTE_KEY);
-            if (rawMute !== null) {
-                muted = rawMute === "true" || rawMute === "1";
+            if (!loadedV1) {
+                const rawVol = window.localStorage.getItem(STORAGE_VOL_KEY);
+                if (rawVol !== null) {
+                    const parsed = Number(rawVol);
+                    if (Number.isFinite(parsed)) {
+                        sfxVolume = clampNum(parsed, 0, 1);
+                        masterVolume = sfxVolume;
+                    }
+                }
+                const rawMute = window.localStorage.getItem(STORAGE_MUTE_KEY);
+                if (rawMute !== null) {
+                    muted = rawMute === "true" || rawMute === "1";
+                }
             }
             const rawCustom = window.localStorage.getItem(STORAGE_CUSTOM_AUDIO_KEY);
             if (rawCustom) {
@@ -142,7 +191,16 @@
 
     function saveSettings() {
         try {
-            window.localStorage.setItem(STORAGE_VOL_KEY, String(masterVolume));
+            const payload = {
+                muted: Boolean(muted),
+                bgmVol: clampNum(bgmVolume, 0, 1),
+                voiceVol: clampNum(voiceVolume, 0, 1),
+                sfxVol: clampNum(sfxVolume, 0, 1),
+                narratorEnabled: Boolean(narratorEnabled),
+                bgmProceduralFallback: Boolean(bgmProceduralFallback)
+            };
+            window.localStorage.setItem(STORAGE_AUDIO_V1_KEY, JSON.stringify(payload));
+            window.localStorage.setItem(STORAGE_VOL_KEY, String(sfxVolume));
             window.localStorage.setItem(STORAGE_MUTE_KEY, muted ? "true" : "false");
         } catch (err) {
             // Ignora erro de persistência
@@ -165,9 +223,10 @@
     }
 
     function applyMasterGain() {
+        masterVolume = sfxVolume;
         syncCustomAudioVolumes();
         if (!audioCtx || !masterGainNode) return;
-        const target = muted ? 0 : masterVolume;
+        const target = muted ? 0 : sfxVolume;
         try {
             const now = audioCtx.currentTime;
             masterGainNode.gain.cancelScheduledValues(now);
@@ -178,6 +237,50 @@
             } catch (innerErr) {
                 // Ignora erro de gain em AudioContext fechado/mockado
             }
+        }
+    }
+
+    function getEffectiveBgmVolume() {
+        if (muted) return 0;
+        return clampNum(bgmVolume * bgmDuckFactor, 0, 1);
+    }
+
+    function applyBgmGain() {
+        const target = getEffectiveBgmVolume();
+        if (activeBgmDeck && activeBgmDeck.el) {
+            try {
+                activeBgmDeck.targetVol = target;
+                if (!activeBgmDeck.fadeTimer) {
+                    activeBgmDeck.el.volume = target;
+                }
+                activeBgmDeck.el.muted = muted;
+            } catch (err) {
+                // Ignora propriedade bloqueada
+            }
+        }
+        if (bgmProceduralNodes && bgmProceduralNodes.gain && audioCtx) {
+            const procTarget = muted ? 0 : clampNum(bgmVolume * bgmDuckFactor * 0.11, 0, 0.25);
+            try {
+                const now = audioCtx.currentTime;
+                bgmProceduralNodes.gain.gain.cancelScheduledValues(now);
+                bgmProceduralNodes.gain.gain.setTargetAtTime(procTarget, now, 0.06);
+            } catch (err) {
+                try {
+                    bgmProceduralNodes.gain.gain.value = procTarget;
+                } catch (innerErr) {
+                    // Ignora erro de gain
+                }
+            }
+        }
+    }
+
+    function applyVoiceGain() {
+        if (!activeVoiceEl) return;
+        try {
+            activeVoiceEl.volume = muted ? 0 : clampNum(voiceVolume, 0, 1);
+            activeVoiceEl.muted = muted;
+        } catch (err) {
+            // Ignora propriedade bloqueada
         }
     }
 
@@ -245,9 +348,9 @@
     }
 
     function handleUserUnlock() {
+        userGestureUnlocked = true;
         const ctx = ensureAudioGraph();
-        if (!ctx) return;
-        if (ctx.state === "suspended") {
+        if (ctx && ctx.state === "suspended") {
             try {
                 const res = ctx.resume();
                 if (res && typeof res.catch === "function") {
@@ -257,11 +360,18 @@
                 // Silencia bloqueio antes de gesto válido
             }
         }
-        if (ctx.state === "running" && unlockListenersBound) {
+        if (pendingBgmTrackKey) {
+            const pendingKey = pendingBgmTrackKey;
+            pendingBgmTrackKey = null;
+            playBgm(pendingKey);
+        }
+        if ((!ctx || ctx.state === "running") && unlockListenersBound) {
             try {
                 if (typeof window.removeEventListener === "function") {
                     window.removeEventListener("keydown", handleUserUnlock, true);
                     window.removeEventListener("pointerdown", handleUserUnlock, true);
+                    window.removeEventListener("click", handleUserUnlock, true);
+                    window.removeEventListener("touchstart", handleUserUnlock, true);
                 }
             } catch (err) {
                 // Ignora erro de remoção em ambiente sem DOM completo
@@ -277,6 +387,8 @@
             if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
                 window.addEventListener("keydown", handleUserUnlock, { passive: true, capture: true });
                 window.addEventListener("pointerdown", handleUserUnlock, { passive: true, capture: true });
+                window.addEventListener("click", handleUserUnlock, { passive: true, capture: true });
+                window.addEventListener("touchstart", handleUserUnlock, { passive: true, capture: true });
             }
         } catch (err) {
             // Ignora erro de registro em ambiente sem DOM completo
@@ -291,19 +403,109 @@
         bindUnlockListeners();
     }
 
-    function setMasterVolume(vol) {
+    function setSfxVolume(vol) {
         if (!initialized) initAudio();
         const num = Number(vol);
-        if (!Number.isFinite(num)) return masterVolume;
-        masterVolume = clampNum(num, 0, 1);
+        if (!Number.isFinite(num)) return sfxVolume;
+        sfxVolume = clampNum(num, 0, 1);
+        masterVolume = sfxVolume;
         applyMasterGain();
         saveSettings();
-        return masterVolume;
+        return sfxVolume;
+    }
+
+    function getSfxVolume() {
+        if (!initialized) initAudio();
+        return sfxVolume;
+    }
+
+    function setBgmVolume(vol) {
+        if (!initialized) initAudio();
+        const num = Number(vol);
+        if (!Number.isFinite(num)) return bgmVolume;
+        bgmVolume = clampNum(num, 0, 1);
+        applyBgmGain();
+        saveSettings();
+        return bgmVolume;
+    }
+
+    function getBgmVolume() {
+        if (!initialized) initAudio();
+        return bgmVolume;
+    }
+
+    function setVoiceVolume(vol) {
+        if (!initialized) initAudio();
+        const num = Number(vol);
+        if (!Number.isFinite(num)) return voiceVolume;
+        voiceVolume = clampNum(num, 0, 1);
+        applyVoiceGain();
+        saveSettings();
+        return voiceVolume;
+    }
+
+    function getVoiceVolume() {
+        if (!initialized) initAudio();
+        return voiceVolume;
+    }
+
+    function setNarratorEnabled(enabled) {
+        if (!initialized) initAudio();
+        narratorEnabled = Boolean(enabled);
+        if (!narratorEnabled) {
+            stopNarration();
+        }
+        saveSettings();
+        return narratorEnabled;
+    }
+
+    function isNarratorEnabled() {
+        if (!initialized) initAudio();
+        return narratorEnabled;
+    }
+
+    function setBgmProceduralFallback(enabled) {
+        if (!initialized) initAudio();
+        bgmProceduralFallback = Boolean(enabled);
+        saveSettings();
+        if (!bgmProceduralFallback) {
+            stopProceduralBgm();
+            if (bgmStatusInfo.state === "procedural") {
+                bgmStatusInfo = { state: "silent", trackKey: currentBgmKey, src: bgmStatusInfo.src };
+            }
+        } else if (currentBgmKey && (!activeBgmDeck || !activeBgmDeck.el)) {
+            startProceduralBgm(currentBgmKey);
+        }
+        return bgmProceduralFallback;
+    }
+
+    function isBgmProceduralFallbackEnabled() {
+        if (!initialized) initAudio();
+        return bgmProceduralFallback;
+    }
+
+    function getAudioSettings() {
+        if (!initialized) initAudio();
+        return {
+            muted,
+            bgmVol: bgmVolume,
+            voiceVol: voiceVolume,
+            sfxVol: sfxVolume,
+            narratorEnabled,
+            bgmProceduralFallback
+        };
+    }
+
+    function getBgmStatus() {
+        return { ...bgmStatusInfo, ducking: bgmDuckFactor < 1 };
+    }
+
+    function setMasterVolume(vol) {
+        return setSfxVolume(vol);
     }
 
     function getMasterVolume() {
-        if (!initialized) initAudio();
-        return masterVolume;
+        return getSfxVolume();
     }
 
     function toggleMute() {
@@ -311,6 +513,8 @@
             if (!initialized) initAudio();
             muted = !muted;
             applyMasterGain();
+            applyBgmGain();
+            applyVoiceGain();
             saveSettings();
         } catch (err) {
             muted = !muted;
@@ -323,6 +527,8 @@
             if (!initialized) initAudio();
             muted = Boolean(nextMuted);
             applyMasterGain();
+            applyBgmGain();
+            applyVoiceGain();
             saveSettings();
         } catch (err) {
             muted = Boolean(nextMuted);
@@ -1724,12 +1930,606 @@
         }
     }
 
+    // ==========================================
+    // MOTOR BGM COM CROSSFADE & FALLBACK AMBIENTE (v16.4)
+    // ==========================================
+    function getNowMs() {
+        const perf = (typeof window !== "undefined" && window.performance)
+            ? window.performance
+            : (typeof performance !== "undefined" ? performance : null);
+        return (perf && typeof perf.now === "function") ? perf.now() : Date.now();
+    }
+
+    function resolveBgmSrc(trackKey) {
+        const key = String(trackKey || "menu").trim() || "menu";
+        const ext = (typeof window !== "undefined" && window.DA_CUSTOM_AUDIO && typeof window.DA_CUSTOM_AUDIO === "object")
+            ? window.DA_CUSTOM_AUDIO
+            : null;
+        const catalog = (DA.BGM_TRACKS && typeof DA.BGM_TRACKS === "object")
+            ? DA.BGM_TRACKS
+            : null;
+
+        const customCandidates = [
+            customAudioRegistry[`bgm_${key}`],
+            customAudioRegistry[`bgm.${key}`],
+            ext ? ext[`bgm_${key}`] : null,
+            ext ? ext[`bgm.${key}`] : null,
+            (ext && typeof ext.bgm === "object" && ext.bgm) ? ext.bgm[key] : null,
+            ext && catalog && (key in catalog) ? ext[key] : null
+        ];
+        for (const src of customCandidates) {
+            if (typeof src === "string" && src.trim()) {
+                return src.trim();
+            }
+        }
+        if (catalog && typeof catalog[key] === "string" && catalog[key].trim()) {
+            return catalog[key].trim();
+        }
+        if (catalog && typeof catalog._fallback === "string" && catalog._fallback.trim()) {
+            return catalog._fallback.trim();
+        }
+        return "assets/audio/bgm/arena_vale.mp3";
+    }
+
+    function clearDeckFadeTimer(deck) {
+        if (deck && deck.fadeTimer) {
+            try {
+                clearInterval(deck.fadeTimer);
+            } catch (err) {
+                // Ignora erro de timer
+            }
+            deck.fadeTimer = null;
+        }
+    }
+
+    function stopAndDisposeAudioElement(el) {
+        if (!el) return;
+        try {
+            el.pause();
+        } catch (err) {
+            // Ignora
+        }
+        try {
+            el.currentTime = 0;
+        } catch (err) {
+            // Ignora
+        }
+        try {
+            el.removeAttribute("src");
+            if (typeof el.load === "function") el.load();
+        } catch (err) {
+            // Ignora
+        }
+    }
+
+    function fadeOutBgmDeck(deck, fadeSec = BGM_CROSSFADE_SEC) {
+        if (!deck || !deck.el) return;
+        clearDeckFadeTimer(deck);
+        const el = deck.el;
+        let startVol = 0;
+        try {
+            startVol = Number.isFinite(el.volume) ? el.volume : 0;
+        } catch (err) {
+            startVol = 0;
+        }
+        if (fadeSec <= 0.02 || startVol <= 0.002) {
+            stopAndDisposeAudioElement(el);
+            return;
+        }
+        const steps = Math.max(4, Math.round((fadeSec * 1000) / 30));
+        let step = 0;
+        const timer = setInterval(() => {
+            step += 1;
+            const ratio = Math.max(0, 1 - step / steps);
+            try {
+                el.volume = clampNum(startVol * ratio, 0, 1);
+            } catch (err) {
+                // Ignora
+            }
+            if (step >= steps) {
+                clearInterval(timer);
+                bgmFadeOutTimers = bgmFadeOutTimers.filter((t) => t !== timer);
+                stopAndDisposeAudioElement(el);
+            }
+        }, 30);
+        bgmFadeOutTimers.push(timer);
+    }
+
+    function fadeInBgmDeck(deck, fadeSec = BGM_CROSSFADE_SEC) {
+        if (!deck || !deck.el) return;
+        clearDeckFadeTimer(deck);
+        const el = deck.el;
+        if (fadeSec <= 0.02) {
+            try {
+                el.volume = getEffectiveBgmVolume();
+                el.muted = muted;
+            } catch (err) {
+                // Ignora
+            }
+            return;
+        }
+        const steps = Math.max(4, Math.round((fadeSec * 1000) / 30));
+        let step = 0;
+        deck.fadeTimer = setInterval(() => {
+            if (activeBgmDeck !== deck) {
+                clearDeckFadeTimer(deck);
+                return;
+            }
+            step += 1;
+            const ratio = clampNum(step / steps, 0, 1);
+            try {
+                el.volume = clampNum(getEffectiveBgmVolume() * ratio, 0, 1);
+                el.muted = muted;
+            } catch (err) {
+                // Ignora
+            }
+            if (step >= steps) {
+                clearDeckFadeTimer(deck);
+            }
+        }, 30);
+    }
+
+    function getAmbientChordForTrack(trackKey) {
+        const key = String(trackKey || "menu");
+        if (key === "menu") return [130.81, 196.00]; // C3 + G3 (atmosférico heroico)
+        if (key === "namek" || key === "namekusei" || key === "namek_chamas" || key === "namekusei_chamas") {
+            return [146.83, 220.00]; // D3 + A3
+        }
+        if (key === "planeta_supremo" || key === "sala_tempo") {
+            return [164.81, 246.94]; // E3 + B3
+        }
+        if (key === "torneio_poder" || key === "jogos_cell") {
+            return [110.00, 164.81]; // A2 + E3
+        }
+        return [123.47, 185.00]; // B2 + F#3
+    }
+
+    function stopProceduralBgm() {
+        if (!bgmProceduralNodes) return;
+        const nodes = bgmProceduralNodes;
+        bgmProceduralNodes = null;
+        if (nodes.pulseTimer) {
+            try {
+                clearInterval(nodes.pulseTimer);
+            } catch (err) {
+                // Ignora
+            }
+        }
+        try {
+            if (audioCtx && nodes.gain) {
+                const now = audioCtx.currentTime;
+                nodes.gain.gain.cancelScheduledValues(now);
+                nodes.gain.gain.setTargetAtTime(0.0001, now, 0.08);
+            }
+        } catch (err) {
+            // Ignora
+        }
+        setTimeout(() => {
+            try { nodes.oscA.stop(); } catch (err) {}
+            try { nodes.oscB.stop(); } catch (err) {}
+            try { nodes.oscA.disconnect(); } catch (err) {}
+            try { nodes.oscB.disconnect(); } catch (err) {}
+            try { nodes.filter.disconnect(); } catch (err) {}
+            try { nodes.gain.disconnect(); } catch (err) {}
+        }, 220);
+    }
+
+    function startProceduralBgm(trackKey) {
+        stopProceduralBgm();
+        const ctx = ensureAudioGraph();
+        if (!ctx || ctx.state !== "running") return false;
+        try {
+            const [f1, f2] = getAmbientChordForTrack(trackKey);
+            const oscA = ctx.createOscillator();
+            const oscB = ctx.createOscillator();
+            const filter = ctx.createBiquadFilter();
+            const gain = ctx.createGain();
+
+            oscA.type = "triangle";
+            oscA.frequency.value = f1;
+            oscB.type = "sine";
+            oscB.frequency.value = f2;
+
+            filter.type = "lowpass";
+            filter.frequency.value = 340;
+            filter.Q.value = 0.8;
+
+            const targetGain = muted ? 0 : clampNum(bgmVolume * bgmDuckFactor * 0.11, 0, 0.25);
+            const now = ctx.currentTime;
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(Math.max(0.0001, targetGain), now + 0.55);
+
+            oscA.connect(filter);
+            oscB.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+
+            oscA.start(now);
+            oscB.start(now);
+
+            let phase = 0;
+            const pulseTimer = setInterval(() => {
+                if (!bgmProceduralNodes || !audioCtx || audioCtx.state !== "running") return;
+                phase = (phase + 1) % 4;
+                const modFreq = 320 + (phase === 2 ? 120 : phase * 30);
+                try {
+                    filter.frequency.setTargetAtTime(modFreq, audioCtx.currentTime, 0.35);
+                } catch (err) {
+                    // Ignora
+                }
+            }, 1400);
+
+            bgmProceduralNodes = { oscA, oscB, filter, gain, pulseTimer };
+            bgmStatusInfo = { state: "procedural", trackKey: trackKey || "menu", src: null };
+            return true;
+        } catch (err) {
+            return false;
+        }
+    }
+
+    function playBgm(trackKey = "menu", opts = {}) {
+        try {
+            if (!initialized) initAudio();
+            const safeOpts = (opts && typeof opts === "object") ? opts : {};
+            const key = String(trackKey || "menu").trim() || "menu";
+            const src = resolveBgmSrc(key);
+
+            if (!safeOpts.forcePreview && currentBgmKey === key && activeBgmDeck && activeBgmDeck.el) {
+                applyBgmGain();
+                return true;
+            }
+
+            currentBgmKey = key;
+            stopProceduralBgm();
+
+            if (activeBgmDeck) {
+                fadeOutBgmDeck(activeBgmDeck, BGM_CROSSFADE_SEC);
+                activeBgmDeck = null;
+            }
+
+            const canUseHtmlAudio = (typeof window !== "undefined") && (typeof window.Audio === "function");
+            if (!canUseHtmlAudio || failedAudioUrls.has(src)) {
+                bgmStatusInfo = {
+                    state: bgmProceduralFallback ? "procedural" : "silent",
+                    trackKey: key,
+                    src
+                };
+                if (bgmProceduralFallback || safeOpts.forcePreview) {
+                    startProceduralBgm(key);
+                }
+                return false;
+            }
+
+            const el = new window.Audio();
+            el.loop = true;
+            el.preload = "auto";
+            el.volume = 0;
+            el.muted = muted;
+
+            const deck = {
+                key,
+                src,
+                el,
+                targetVol: getEffectiveBgmVolume(),
+                fadeTimer: null
+            };
+            activeBgmDeck = deck;
+
+            const handleBgmError = () => {
+                failedAudioUrls.add(src);
+                if (activeBgmDeck === deck) {
+                    clearDeckFadeTimer(deck);
+                    activeBgmDeck = null;
+                }
+                stopAndDisposeAudioElement(el);
+                if (currentBgmKey === key) {
+                    bgmStatusInfo = {
+                        state: bgmProceduralFallback ? "procedural" : "silent",
+                        trackKey: key,
+                        src
+                    };
+                    if (bgmProceduralFallback || safeOpts.forcePreview) {
+                        startProceduralBgm(key);
+                    }
+                }
+            };
+
+            el.addEventListener("error", handleBgmError, { once: true });
+            el.src = src;
+
+            const playRes = el.play();
+            if (playRes && typeof playRes.then === "function") {
+                playRes
+                    .then(() => {
+                        if (activeBgmDeck !== deck) {
+                            stopAndDisposeAudioElement(el);
+                            return;
+                        }
+                        el.removeEventListener("error", handleBgmError);
+                        bgmStatusInfo = { state: "ready", trackKey: key, src };
+                        fadeInBgmDeck(deck, BGM_CROSSFADE_SEC);
+                    })
+                    .catch((err) => {
+                        el.removeEventListener("error", handleBgmError);
+                        const errName = err && err.name ? String(err.name) : "";
+                        if (errName === "NotAllowedError" && !userGestureUnlocked) {
+                            if (activeBgmDeck === deck) {
+                                clearDeckFadeTimer(deck);
+                                activeBgmDeck = null;
+                            }
+                            stopAndDisposeAudioElement(el);
+                            pendingBgmTrackKey = key;
+                            bgmStatusInfo = { state: "pending_unlock", trackKey: key, src };
+                            return;
+                        }
+                        handleBgmError();
+                    });
+            } else {
+                el.removeEventListener("error", handleBgmError);
+                bgmStatusInfo = { state: "ready", trackKey: key, src };
+                fadeInBgmDeck(deck, BGM_CROSSFADE_SEC);
+            }
+            return true;
+        } catch (err) {
+            return false;
+        }
+    }
+
+    function stopBgm(fadeSec = 0.45) {
+        currentBgmKey = null;
+        pendingBgmTrackKey = null;
+        stopProceduralBgm();
+        if (activeBgmDeck) {
+            fadeOutBgmDeck(activeBgmDeck, fadeSec);
+            activeBgmDeck = null;
+        }
+        bgmStatusInfo = { state: "idle", trackKey: null, src: null };
+        return true;
+    }
+
+    // ==========================================
+    // MOTOR DE VOZES: LOCUTOR & NARRADOR DE SAGAS (v16.4)
+    // ==========================================
+    function setBgmDucking(active) {
+        bgmDuckFactor = active ? BGM_DUCK_FACTOR : 1.0;
+        applyBgmGain();
+    }
+
+    function isSimSpeedAccelerated() {
+        try {
+            const gs = DA.gameState;
+            return Boolean(gs && Number(gs.simSpeed || 1) > 1);
+        } catch (err) {
+            return false;
+        }
+    }
+
+    function getActiveVoiceLanguage() {
+        try {
+            if (typeof DA.getLanguage === "function") {
+                return DA.getLanguage() === "en" ? "en" : "pt-BR";
+            }
+        } catch (err) {
+            // Fallback seguro
+        }
+        return "pt-BR";
+    }
+
+    function pickLocalizedVoiceEntry(entry, lang) {
+        if (!entry) return null;
+        if (typeof entry === "string" && entry.trim()) return entry.trim();
+        if (typeof entry === "object") {
+            const candidate = entry[lang] || entry["pt-BR"] || entry["en"];
+            if (typeof candidate === "string" && candidate.trim()) {
+                return candidate.trim();
+            }
+        }
+        return null;
+    }
+
+    function resolveVoiceSrc(kind, key) {
+        const lang = getActiveVoiceLanguage();
+        const ext = (typeof window !== "undefined" && window.DA_CUSTOM_VOICE && typeof window.DA_CUSTOM_VOICE === "object")
+            ? window.DA_CUSTOM_VOICE
+            : null;
+        if (ext) {
+            const customCandidates = [
+                ext[`${kind}.${key}`],
+                ext[`${kind}_${key}`],
+                (ext[kind] && typeof ext[kind] === "object") ? ext[kind][key] : null,
+                ext[key]
+            ];
+            for (const c of customCandidates) {
+                const resolved = pickLocalizedVoiceEntry(c, lang);
+                if (resolved) return resolved;
+            }
+        }
+
+        const catalog = (DA.VOICE_CLIPS && typeof DA.VOICE_CLIPS === "object")
+            ? DA.VOICE_CLIPS[kind]
+            : null;
+        if (catalog && catalog[key]) {
+            const resolved = pickLocalizedVoiceEntry(catalog[key], lang);
+            if (resolved) return resolved;
+        }
+
+        return `assets/audio/voice/${kind}/${lang}/${key}.mp3`;
+    }
+
+    function stopVoice(kindFilter = null) {
+        if (kindFilter && activeVoiceKind !== kindFilter) return false;
+        const el = activeVoiceEl;
+        activeVoiceEl = null;
+        activeVoiceKind = null;
+        activeVoiceKey = null;
+        if (el) {
+            stopAndDisposeAudioElement(el);
+        }
+        setBgmDucking(false);
+        return true;
+    }
+
+    function stopNarration() {
+        return stopVoice("narrator");
+    }
+
+    function playVoicePreviewFallbackChime() {
+        const ctx = ensureAudioGraph();
+        if (!ctx || ctx.state !== "running" || muted || voiceVolume <= 0.0001) return false;
+        try {
+            const now = ctx.currentTime;
+            const g = ctx.createGain();
+            const o1 = ctx.createOscillator();
+            const o2 = ctx.createOscillator();
+            o1.type = "triangle";
+            o1.frequency.setValueAtTime(523.25, now);
+            o2.type = "triangle";
+            o2.frequency.setValueAtTime(659.25, now + 0.09);
+            const peak = clampNum(voiceVolume * 0.14, 0.01, 0.22);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(peak, now + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+            o1.connect(g);
+            o2.connect(g);
+            g.connect(ctx.destination);
+            o1.start(now);
+            o1.stop(now + 0.12);
+            o2.start(now + 0.09);
+            o2.stop(now + 0.30);
+            return true;
+        } catch (err) {
+            return false;
+        }
+    }
+
+    function playVoiceClip(kind, key, opts = {}) {
+        try {
+            if (!key) return false;
+            if (!initialized) initAudio();
+            const safeOpts = (opts && typeof opts === "object") ? opts : {};
+            if (muted || voiceVolume <= 0.0001) return false;
+            if (!safeOpts.forcePreview && isSimSpeedAccelerated()) return false;
+
+            const src = resolveVoiceSrc(kind, key);
+            const canUseHtmlAudio = (typeof window !== "undefined") && (typeof window.Audio === "function");
+            if (!canUseHtmlAudio || failedAudioUrls.has(src)) {
+                if (safeOpts.forcePreview) {
+                    playVoicePreviewFallbackChime();
+                }
+                return false;
+            }
+
+            // Cancela voz anterior (ou narração anterior) antes de iniciar nova fala
+            stopVoice();
+
+            const el = new window.Audio();
+            el.preload = "auto";
+            el.volume = clampNum(voiceVolume, 0, 1);
+            el.muted = muted;
+            activeVoiceEl = el;
+            activeVoiceKind = kind;
+            activeVoiceKey = key;
+
+            const cleanup = (markFailed = false) => {
+                if (markFailed) failedAudioUrls.add(src);
+                if (activeVoiceEl === el) {
+                    activeVoiceEl = null;
+                    activeVoiceKind = null;
+                    activeVoiceKey = null;
+                    setBgmDucking(false);
+                }
+                stopAndDisposeAudioElement(el);
+                if (markFailed && safeOpts.forcePreview) {
+                    playVoicePreviewFallbackChime();
+                }
+            };
+
+            el.addEventListener("ended", () => cleanup(false), { once: true });
+            el.addEventListener("error", () => cleanup(true), { once: true });
+            el.src = src;
+
+            setBgmDucking(true);
+            const playRes = el.play();
+            if (playRes && typeof playRes.then === "function") {
+                playRes.catch((err) => {
+                    const errName = err && err.name ? String(err.name) : "";
+                    cleanup(errName !== "NotAllowedError");
+                });
+            }
+            return true;
+        } catch (err) {
+            setBgmDucking(false);
+            return false;
+        }
+    }
+
+    function playAnnouncer(clipKey, opts = {}) {
+        try {
+            if (!clipKey) return false;
+            if (!initialized) initAudio();
+            const safeOpts = (opts && typeof opts === "object") ? opts : {};
+            if (muted || voiceVolume <= 0.0001) return false;
+            if (!safeOpts.forcePreview && isSimSpeedAccelerated()) return false;
+
+            const nowMs = getNowMs();
+            const key = String(clipKey).trim();
+            if (!safeOpts.forcePreview) {
+                const prevKeyAt = lastAnnouncerByKey[key] || 0;
+                if (nowMs - prevKeyAt < ANNOUNCER_KEY_COOLDOWN_MS) return false;
+                const bypassGlobal = key === "ko" || key === "victory";
+                if (!bypassGlobal && (nowMs - lastAnnouncerGlobalAt < ANNOUNCER_GLOBAL_COOLDOWN_MS)) {
+                    return false;
+                }
+                lastAnnouncerByKey[key] = nowMs;
+                lastAnnouncerGlobalAt = nowMs;
+            }
+
+            return playVoiceClip("announcer", key, safeOpts);
+        } catch (err) {
+            return false;
+        }
+    }
+
+    function playSagaNarration(sagaId, opts = {}) {
+        try {
+            if (!sagaId) return false;
+            if (!initialized) initAudio();
+            const safeOpts = (opts && typeof opts === "object") ? opts : {};
+            if (!safeOpts.forcePreview && !narratorEnabled) return false;
+            if (muted || voiceVolume <= 0.0001) return false;
+            if (!safeOpts.forcePreview && isSimSpeedAccelerated()) return false;
+
+            stopNarration();
+            return playVoiceClip("narrator", String(sagaId).trim(), safeOpts);
+        } catch (err) {
+            return false;
+        }
+    }
+
     initAudio();
 
     Object.assign(DA, {
         initAudio,
         playSfx,
         updateAudioLoops,
+        playBgm,
+        stopBgm,
+        playAnnouncer,
+        playSagaNarration,
+        stopNarration,
+        stopVoice,
+        setBgmVolume,
+        getBgmVolume,
+        setVoiceVolume,
+        getVoiceVolume,
+        setSfxVolume,
+        getSfxVolume,
+        setNarratorEnabled,
+        isNarratorEnabled,
+        setBgmProceduralFallback,
+        isBgmProceduralFallbackEnabled,
+        getAudioSettings,
+        getBgmStatus,
         setMasterVolume,
         getMasterVolume,
         toggleMute,

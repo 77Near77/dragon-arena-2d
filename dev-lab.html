@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dragon Arena v16.0 — Dev Balance Lab</title>
+    <title>Dragon Arena v16.5 — Dev Balance Lab &amp; Visual QA Inspector</title>
     <style>
         :root {
             --bg-root: #070b12;
@@ -587,23 +587,237 @@
         .hidden {
             display: none !important;
         }
+
+        .qa-audit-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 780px) {
+            .qa-audit-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        .qa-card {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 10px;
+        }
+
+        .qa-card.ok {
+            border-color: rgba(34, 197, 94, 0.45);
+        }
+
+        .qa-card.fail {
+            border-color: rgba(239, 68, 68, 0.55);
+            background: rgba(127, 29, 29, 0.18);
+        }
+
+        .qa-card-title {
+            font-size: 10px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .qa-card-val {
+            font-size: 13px;
+            font-weight: 700;
+            font-family: var(--mono);
+            margin-top: 2px;
+        }
+
+        .qa-error-list {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 12px;
+            max-height: 180px;
+            overflow-y: auto;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: #fca5a5;
+        }
+
+        /* ==========================================
+           INSPETOR VISUAL, FRAME STEPPER & RAIO-X IA
+           ========================================== */
+        .inspector-canvas-wrap {
+            width: 100%;
+            background: #04070d;
+            border: 1px solid var(--border-bright);
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 16 / 9;
+            display: block;
+            background: #04070d;
+        }
+
+        .inspector-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .inspector-btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .inspector-counters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .tele-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        @media (max-width: 900px) {
+            .tele-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .tele-card {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px 12px;
+        }
+
+        .tele-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid rgba(35, 49, 77, 0.7);
+        }
+
+        .tele-fighter-name {
+            font-weight: 700;
+            font-size: 12.5px;
+            color: #f8fafc;
+        }
+
+        .tele-state-pill {
+            font-family: var(--mono);
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 4px;
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            color: var(--accent);
+        }
+
+        .tele-kv-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 5px 10px;
+            font-family: var(--mono);
+            font-size: 11.5px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .tele-kv {
+            display: flex;
+            justify-content: space-between;
+            gap: 6px;
+            color: var(--text-muted);
+        }
+
+        .tele-kv strong {
+            color: #f1f5f9;
+            font-weight: 600;
+        }
+
+        .ai-xray-card {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px 12px;
+        }
+
+        .ai-reason-box {
+            margin-top: 8px;
+            padding: 6px 8px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: #cbd5e1;
+            word-break: break-word;
+        }
+
+        .ai-log-list {
+            margin-top: 8px;
+            background: #060a12;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 6px 8px;
+            max-height: 190px;
+            overflow-y: auto;
+            font-family: var(--mono);
+            font-size: 10.5px;
+            line-height: 1.45;
+            color: #94a3b8;
+        }
+
+        .ai-log-entry {
+            padding: 2px 0;
+            border-bottom: 1px dashed rgba(35, 49, 77, 0.5);
+        }
+
+        .ai-log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .ai-log-time {
+            color: var(--accent);
+        }
+
+        .ai-log-action {
+            color: #fde047;
+            font-weight: 600;
+        }
     </style>
 </head>
 <body>
-    <!-- Canvas oculto obrigatório para inicialização de dados.js -->
-    <canvas id="gameCanvas" width="1280" height="720" style="display:none"></canvas>
-
     <header>
         <div class="brand">
             <span class="brand-title">Dragon Arena // Dev Balance Lab</span>
-            <span class="badge" id="versionBadge">v16.0</span>
+            <span class="badge" id="versionBadge">v16.5</span>
             <span class="badge green">HEADLESS 60Hz</span>
             <span class="badge amber" id="muteBadge">ÁUDIO MUTADO</span>
         </div>
         <div class="header-meta">
             <span id="rosterSummaryBadge">86 Lutadores • 13 Raças • 5 Classes</span>
             <span>|</span>
-            <span>Execução local file:// (sem render.js)</span>
+            <span>Execução local file:// (Headless + Inspetor Visual)</span>
         </div>
     </header>
 
@@ -628,6 +842,10 @@
                     <button type="button" class="mode-btn" data-mode="DUEL_1V1">
                         <span>3. Duelo 1v1 em Lote</span>
                         <span class="mode-tag">1v1</span>
+                    </button>
+                    <button type="button" class="mode-btn" data-mode="VISUAL_INSPECTOR">
+                        <span>4. 🔬 Inspetor Visual, Frame Stepper &amp; Raio-X da IA</span>
+                        <span class="mode-tag">LIVE QA</span>
                     </button>
                 </div>
             </div>
@@ -705,6 +923,63 @@
                 </div>
             </div>
 
+            <!-- Subpainel Modo 4: Controles do Inspetor Visual -->
+            <div class="sub-box hidden" id="inspectorConfigBox">
+                <div class="sub-box-title">🔬 Configuração da Luta de Inspeção</div>
+                <div class="duel-fighter-block">
+                    <div class="duel-fighter-head">P1 (ESQUERDA • IA)</div>
+                    <div class="control-group" style="margin-bottom:6px;">
+                        <select id="inspP1Fighter"></select>
+                    </div>
+                    <div class="grid-2">
+                        <div>
+                            <label class="field-label" for="inspP1Diff">Dificuldade IA P1</label>
+                            <select id="inspP1Diff">
+                                <option value="1">1 — Fácil</option>
+                                <option value="2" selected>2 — Médio</option>
+                                <option value="3">3 — Difícil</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="field-label" for="inspP1Class">Override Classe</label>
+                            <select id="inspP1Class">
+                                <option value="">Padrão</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="duel-fighter-block">
+                    <div class="duel-fighter-head">P2 (DIREITA • IA)</div>
+                    <div class="control-group" style="margin-bottom:6px;">
+                        <select id="inspP2Fighter"></select>
+                    </div>
+                    <div class="grid-2">
+                        <div>
+                            <label class="field-label" for="inspP2Diff">Dificuldade IA P2</label>
+                            <select id="inspP2Diff">
+                                <option value="1">1 — Fácil</option>
+                                <option value="2" selected>2 — Médio</option>
+                                <option value="3">3 — Difícil</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="field-label" for="inspP2Class">Override Classe</label>
+                            <select id="inspP2Class">
+                                <option value="">Padrão</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="control-group" style="margin-top:8px;">
+                    <label class="field-label" for="inspArenaScene">Arena / Cena Histórica</label>
+                    <select id="inspArenaScene"></select>
+                </div>
+                <div class="btn-row" style="margin-top:10px;">
+                    <button type="button" class="btn primary" id="inspStartBtn">▶ Iniciar Luta de Inspeção</button>
+                </div>
+            </div>
+
+            <div id="batchControlsGroup">
             <div class="grid-2 control-group">
                 <div>
                     <label class="field-label" for="fightsPerMatchup">Lutas / Confronto</label>
@@ -725,6 +1000,63 @@
                 </div>
             </div>
 
+            <!-- Subpainel Modo 4: Controles do Inspetor Visual -->
+            <div class="sub-box hidden" id="inspectorConfigBox">
+                <div class="sub-box-title">🔬 Configuração da Luta de Inspeção</div>
+                <div class="duel-fighter-block">
+                    <div class="duel-fighter-head">P1 (ESQUERDA • IA)</div>
+                    <div class="control-group" style="margin-bottom:6px;">
+                        <select id="inspP1Fighter"></select>
+                    </div>
+                    <div class="grid-2">
+                        <div>
+                            <label class="field-label" for="inspP1Diff">Dificuldade IA P1</label>
+                            <select id="inspP1Diff">
+                                <option value="1">1 — Fácil</option>
+                                <option value="2" selected>2 — Médio</option>
+                                <option value="3">3 — Difícil</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="field-label" for="inspP1Class">Override Classe</label>
+                            <select id="inspP1Class">
+                                <option value="">Padrão</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="duel-fighter-block">
+                    <div class="duel-fighter-head">P2 (DIREITA • IA)</div>
+                    <div class="control-group" style="margin-bottom:6px;">
+                        <select id="inspP2Fighter"></select>
+                    </div>
+                    <div class="grid-2">
+                        <div>
+                            <label class="field-label" for="inspP2Diff">Dificuldade IA P2</label>
+                            <select id="inspP2Diff">
+                                <option value="1">1 — Fácil</option>
+                                <option value="2" selected>2 — Médio</option>
+                                <option value="3">3 — Difícil</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="field-label" for="inspP2Class">Override Classe</label>
+                            <select id="inspP2Class">
+                                <option value="">Padrão</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="control-group" style="margin-top:8px;">
+                    <label class="field-label" for="inspArenaScene">Arena / Cena Histórica</label>
+                    <select id="inspArenaScene"></select>
+                </div>
+                <div class="btn-row" style="margin-top:10px;">
+                    <button type="button" class="btn primary" id="inspStartBtn">▶ Iniciar Luta de Inspeção</button>
+                </div>
+            </div>
+
+            <div id="batchControlsGroup">
             <div class="grid-2 control-group">
                 <div>
                     <label class="field-label" for="matchTimer">Timer da Luta</label>
@@ -753,10 +1085,149 @@
                 <button type="button" class="btn primary" id="startBtn">▶ Iniciar Benchmark</button>
                 <button type="button" class="btn danger" id="stopBtn" disabled>■ Parar</button>
             </div>
+            </div>
+            <div class="btn-row" style="margin-top:8px;">
+                <button type="button" class="btn secondary" id="runQaAuditBtn" style="width:100%;border-color:rgba(56,189,248,0.45);color:#7dd3fc;">🛡️ Auditor QA (Elenco, História &amp; Idiomas)</button>
+            </div>
         </section>
 
         <section class="main-col" aria-label="Telemetria e Resultados">
-            <div class="panel">
+            <div class="panel hidden" id="qaAuditPanel" style="margin-bottom:14px;">
+                <div class="panel-title">
+                    <span>🛡️ Relatório Auditor QA (Elenco, História &amp; Traduções)</span>
+                    <span class="status-msg" id="qaAuditBadge">Não executado</span>
+                </div>
+                <div id="qaAuditGrid" class="qa-audit-grid"></div>
+                <div id="qaAuditDetails" class="qa-error-list hidden"></div>
+            </div>
+            <div class="panel hidden" id="visualInspectorSection" aria-label="Inspetor Visual, Frame Stepper e Raio-X da IA">
+                <div class="panel-title">
+                    <span>🔬 Inspetor Visual, Frame Stepper &amp; Raio-X da IA</span>
+                    <span class="badge" id="inspStateBadge">AGUARDANDO</span>
+                </div>
+
+                <!-- Canvas ao vivo obrigatório no DOM antes de dados.js -->
+                <div class="inspector-canvas-wrap">
+                    <canvas id="gameCanvas" width="1280" height="720"></canvas>
+                </div>
+
+                <!-- Tool 2: Inspetor Visual de Colisões & Quadro a Quadro -->
+                <div class="sub-box">
+                    <div class="sub-box-title">Tool 2 — Inspetor Visual de Colisões &amp; Quadro a Quadro (Hitbox Viewer + Frame Stepper)</div>
+                    <div class="inspector-toolbar">
+                        <label class="checkbox-row" for="inspToggleHitboxes" style="flex: 1 1 280px;">
+                            <input type="checkbox" id="inspToggleHitboxes">
+                            <span class="checkbox-text">
+                                <strong>Exibir Hitboxes / Hurtboxes / Grabbox</strong>
+                                <span>Alterna window.DA.debugOverlay.hitboxes ao vivo (redesenha imediatamente se pausado).</span>
+                            </span>
+                        </label>
+                        <div class="inspector-btn-group">
+                            <button type="button" class="btn secondary" id="inspPauseBtn">⏸️ Pausar</button>
+                            <button type="button" class="btn secondary" id="inspResumeBtn">▶️ Continuar</button>
+                            <button type="button" class="btn primary" id="inspStepBtn" style="flex: 0 0 auto;">⏭️ Avançar +1 Frame (16,6ms)</button>
+                        </div>
+                    </div>
+
+                    <div class="inspector-counters">
+                        <div class="kpi-card">
+                            <div class="kpi-label">simFrame</div>
+                            <div class="kpi-value accent" id="inspFrameCounter">0</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Tempo da Luta</div>
+                            <div class="kpi-value" id="inspMatchTime">0.00s</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Estado Execução</div>
+                            <div class="kpi-value" id="inspPauseStatus">PRONTO</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Cena / Arena</div>
+                            <div class="kpi-value" id="inspActiveSceneLabel" style="font-size:12.5px;">tenkaichi</div>
+                        </div>
+                    </div>
+
+                    <div class="tele-grid">
+                        <div class="tele-card" id="inspTeleP1">
+                            <div class="tele-card-head">
+                                <span class="tele-fighter-name" id="inspP1Name">P1 — Aguardando</span>
+                                <span class="tele-state-pill" id="inspP1Estado">LIVRE</span>
+                            </div>
+                            <div class="tele-kv-grid">
+                                <div class="tele-kv"><span>Pos (x, y)</span><strong id="inspP1Pos">0, 0</strong></div>
+                                <div class="tele-kv"><span>Vel (vx, vy)</span><strong id="inspP1Vel">0, 0</strong></div>
+                                <div class="tele-kv"><span>HP</span><strong id="inspP1Hp">0 / 0</strong></div>
+                                <div class="tele-kv"><span>Ki</span><strong id="inspP1Ki">0 / 0</strong></div>
+                                <div class="tele-kv"><span>Guard</span><strong id="inspP1Guard">0 / 0</strong></div>
+                                <div class="tele-kv"><span>Forma</span><strong id="inspP1Form">BASE</strong></div>
+                            </div>
+                        </div>
+                        <div class="tele-card" id="inspTeleP2">
+                            <div class="tele-card-head">
+                                <span class="tele-fighter-name" id="inspP2Name">P2 — Aguardando</span>
+                                <span class="tele-state-pill" id="inspP2Estado">LIVRE</span>
+                            </div>
+                            <div class="tele-kv-grid">
+                                <div class="tele-kv"><span>Pos (x, y)</span><strong id="inspP2Pos">0, 0</strong></div>
+                                <div class="tele-kv"><span>Vel (vx, vy)</span><strong id="inspP2Vel">0, 0</strong></div>
+                                <div class="tele-kv"><span>HP</span><strong id="inspP2Hp">0 / 0</strong></div>
+                                <div class="tele-kv"><span>Ki</span><strong id="inspP2Ki">0 / 0</strong></div>
+                                <div class="tele-kv"><span>Guard</span><strong id="inspP2Guard">0 / 0</strong></div>
+                                <div class="tele-kv"><span>Forma</span><strong id="inspP2Form">BASE</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tool 3: Raio-X do Cérebro da IA -->
+                <div class="sub-box" style="margin-bottom:0;">
+                    <div class="sub-box-title">Tool 3 — Raio-X do Cérebro da IA (AI Decision &amp; State Tracer)</div>
+                    <div class="inspector-toolbar">
+                        <label class="checkbox-row" for="inspToggleAiTracer" style="width:100%;">
+                            <input type="checkbox" id="inspToggleAiTracer">
+                            <span class="checkbox-text">
+                                <strong>Ativar Raio-X da IA</strong>
+                                <span>Alterna window.DA.debugOverlay.aiTracer e registra decisões, estado mental, delay de reação e últimas 20 decisões.</span>
+                            </span>
+                        </label>
+                    </div>
+                    <div class="tele-grid" id="inspAiGrid">
+                        <div class="ai-xray-card" id="inspAiCardP1">
+                            <div class="tele-card-head">
+                                <span class="tele-fighter-name" id="inspAiP1Title">IA P1 — Inativo</span>
+                                <span class="tele-state-pill" id="inspAiP1State">OFF</span>
+                            </div>
+                            <div class="tele-kv-grid">
+                                <div class="tele-kv"><span>reactionDelayMs</span><strong id="inspAiP1Delay">0 ms</strong></div>
+                                <div class="tele-kv"><span>distance</span><strong id="inspAiP1Dist">0 px</strong></div>
+                                <div class="tele-kv"><span>Ki %</span><strong id="inspAiP1KiPct">0%</strong></div>
+                                <div class="tele-kv"><span>Guard %</span><strong id="inspAiP1GuardPct">0%</strong></div>
+                                <div class="tele-kv" style="grid-column: span 2;"><span>action</span><strong id="inspAiP1Action">-</strong></div>
+                            </div>
+                            <div class="ai-reason-box"><strong>reason:</strong> <span id="inspAiP1Reason">Ative o Raio-X da IA para inspecionar decisões.</span></div>
+                            <div class="ai-log-list" id="inspAiP1Log"><div class="ai-log-entry">Sem registros ainda.</div></div>
+                        </div>
+                        <div class="ai-xray-card" id="inspAiCardP2">
+                            <div class="tele-card-head">
+                                <span class="tele-fighter-name" id="inspAiP2Title">IA P2 — Inativo</span>
+                                <span class="tele-state-pill" id="inspAiP2State">OFF</span>
+                            </div>
+                            <div class="tele-kv-grid">
+                                <div class="tele-kv"><span>reactionDelayMs</span><strong id="inspAiP2Delay">0 ms</strong></div>
+                                <div class="tele-kv"><span>distance</span><strong id="inspAiP2Dist">0 px</strong></div>
+                                <div class="tele-kv"><span>Ki %</span><strong id="inspAiP2KiPct">0%</strong></div>
+                                <div class="tele-kv"><span>Guard %</span><strong id="inspAiP2GuardPct">0%</strong></div>
+                                <div class="tele-kv" style="grid-column: span 2;"><span>action</span><strong id="inspAiP2Action">-</strong></div>
+                            </div>
+                            <div class="ai-reason-box"><strong>reason:</strong> <span id="inspAiP2Reason">Ative o Raio-X da IA para inspecionar decisões.</span></div>
+                            <div class="ai-log-list" id="inspAiP2Log"><div class="ai-log-entry">Sem registros ainda.</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel" id="batchProgressPanel">
                 <div class="panel-title">
                     <span>Progresso do Motor Headless</span>
                     <span class="status-msg" id="engineStatusText">Pronto para simular</span>
@@ -796,7 +1267,7 @@
                 </div>
             </div>
 
-            <div class="panel">
+            <div class="panel" id="batchResultsPanel">
                 <div class="table-toolbar">
                     <div>
                         <span class="panel-title" style="margin:0; padding:0; border:none;">Tabela de Telemetria Agregada</span>
@@ -850,6 +1321,7 @@
     <script>
         window.DA_HEADLESS_LAB = true;
         window.DA = window.DA || {};
+        window.DA.debugOverlay = window.DA.debugOverlay || { hitboxes: false, aiTracer: false };
         window.render = window.render || function () {};
         window.resizeCanvas = window.resizeCanvas || function () {};
         window.updateCamera = window.updateCamera || function () {};
@@ -858,9 +1330,39 @@
         window.DA.updateCamera = window.DA.updateCamera || window.updateCamera;
     </script>
 
-    <!-- Scripts clássicos em ordem obrigatória (sem render.js, sem módulos ES) -->
+    <!-- Scripts clássicos em ordem obrigatória (sem módulos ES) -->
     <script src="dados.js"></script>
     <script src="audio.js"></script>
+    <script src="render.js"></script>
+    <script>
+        (function () {
+            const DA = (window.DA = window.DA || {});
+            DA.debugOverlay = DA.debugOverlay || { hitboxes: false, aiTracer: false };
+            const origResize = DA.resizeCanvas;
+            DA.resizeCanvas = function resizeLabCanvas() {
+                const c = (typeof document !== "undefined" && document.getElementById) ? document.getElementById("gameCanvas") : null;
+                const gs = DA.gameState;
+                if (!c || !gs) {
+                    if (typeof origResize === "function") origResize();
+                    return;
+                }
+                const dpr = Math.min((typeof window !== "undefined" && window.devicePixelRatio) || 1, 2);
+                const vw = 1280;
+                const vh = 720;
+                gs.viewport = gs.viewport || { width: vw, height: vh, dpr: dpr };
+                gs.viewport.width = vw;
+                gs.viewport.height = vh;
+                gs.viewport.dpr = dpr;
+                c.width = Math.floor(vw * dpr);
+                c.height = Math.floor(vh * dpr);
+                const ctx = c.getContext ? c.getContext("2d") : null;
+                if (ctx && typeof ctx.setTransform === "function") {
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                }
+            };
+            window.resizeCanvas = DA.resizeCanvas;
+        })();
+    </script>
     <script src="efeitos.js"></script>
     <script src="fisica.js"></script>
     <script src="ia.js"></script>
@@ -1525,6 +2027,15 @@
                 sideWins: { left: 0, right: 0, draw: 0 }
             };
 
+            const inspectorState = {
+                active: false,
+                rafId: null,
+                lastTs: 0,
+                activeArenaLabel: "tenkaichi",
+                lastLogSigP1: "",
+                lastLogSigP2: ""
+            };
+
             function runBatchSyncForTest(config = {}) {
                 const resolvedConfig = {
                     mode: config.mode || "DUEL_1V1",
@@ -2030,6 +2541,42 @@
                     if (defB) duelBEl.value = defB.id;
                 }
 
+                const inspP1El = el("inspP1Fighter");
+                const inspP2El = el("inspP2Fighter");
+                const inspP1ClassEl = el("inspP1Class");
+                const inspP2ClassEl = el("inspP2Class");
+                const inspArenaEl = el("inspArenaScene");
+
+                if (inspP1El) {
+                    inspP1El.innerHTML = charOptionsHtml;
+                    const defA = roster.find((c) => c.id === "goku_fim") || roster[0];
+                    if (defA) inspP1El.value = defA.id;
+                }
+                if (inspP2El) {
+                    inspP2El.innerHTML = charOptionsHtml;
+                    const defB = roster.find((c) => c.id === "vegeta_fim") || roster.find((c) => c.id === "super_buu") || roster[1] || roster[0];
+                    if (defB) inspP2El.value = defB.id;
+                }
+                if (inspP1ClassEl) inspP1ClassEl.innerHTML = classOverrideHtml;
+                if (inspP2ClassEl) inspP2ClassEl.innerHTML = classOverrideHtml;
+
+                if (inspArenaEl) {
+                    const arenas = DA.ARENAS || {};
+                    const scenes = DA.STORY_SCENES || {};
+                    const arenaOpts = Object.keys(arenas).map((k) => {
+                        const a = arenas[k];
+                        return `<option value="arena:${escapeHtml(k)}">${escapeHtml((a && a.nome) || k)}</option>`;
+                    }).join("");
+                    const sceneOpts = Object.keys(scenes).map((k) => {
+                        const s = scenes[k];
+                        const label = (s && (s.nomePt || s.nomeEn)) || k;
+                        return `<option value="scene:${escapeHtml(k)}">${escapeHtml(label)}</option>`;
+                    }).join("");
+                    inspArenaEl.innerHTML =
+                        `<optgroup label="Arenas Padrão (ARENAS)">${arenaOpts}</optgroup>` +
+                        (sceneOpts ? `<optgroup label="Cenas Históricas (STORY_SCENES)">${sceneOpts}</optgroup>` : "");
+                }
+
                 const versionBadge = el("versionBadge");
                 if (versionBadge && DA.CONFIG && DA.CONFIG.VERSAO) {
                     versionBadge.textContent = DA.CONFIG.VERSAO;
@@ -2040,6 +2587,349 @@
                 }
             }
 
+            // ==========================================
+            // INSPETOR VISUAL, FRAME STEPPER & RAIO-X IA
+            // ==========================================
+            function ensureDebugOverlayObj() {
+                DA.debugOverlay = DA.debugOverlay || { hitboxes: false, aiTracer: false };
+                return DA.debugOverlay;
+            }
+
+            function syncDebugOverlayFromUI() {
+                const ov = ensureDebugOverlayObj();
+                const hbChk = el("inspToggleHitboxes");
+                const aiChk = el("inspToggleAiTracer");
+                ov.hitboxes = hbChk ? Boolean(hbChk.checked) : Boolean(ov.hitboxes);
+                ov.aiTracer = aiChk ? Boolean(aiChk.checked) : Boolean(ov.aiTracer);
+                return ov;
+            }
+
+            function resolveInspectorArenaChoice(rawVal) {
+                const arenas = DA.ARENAS || {};
+                const scenes = DA.STORY_SCENES || {};
+                const val = String(rawVal || "arena:tenkaichi");
+                if (val.startsWith("scene:")) {
+                    const sceneId = val.slice(6);
+                    const sc = scenes[sceneId] || null;
+                    const fallbackArena = (sc && sc.trackBgm && arenas[sc.trackBgm]) ? sc.trackBgm : "tenkaichi";
+                    return {
+                        arenaId: fallbackArena,
+                        storySceneId: sceneId,
+                        label: (sc && (sc.nomePt || sc.nomeEn)) || sceneId
+                    };
+                }
+                const arenaId = val.startsWith("arena:") ? val.slice(6) : val;
+                const ar = arenas[arenaId] || null;
+                return {
+                    arenaId: arenas[arenaId] ? arenaId : "tenkaichi",
+                    storySceneId: null,
+                    label: (ar && ar.nome) || arenaId
+                };
+            }
+
+            function stopInspectorLoop() {
+                if (inspectorState.rafId !== null && typeof cancelAnimationFrame === "function") {
+                    cancelAnimationFrame(inspectorState.rafId);
+                }
+                inspectorState.rafId = null;
+                inspectorState.lastTs = 0;
+            }
+
+            function inspectorLoopTick(ts) {
+                if (state.mode !== "VISUAL_INSPECTOR" || !inspectorState.active) {
+                    inspectorState.rafId = null;
+                    return;
+                }
+                const gs = DA.gameState;
+                if (!gs || gs.paused || gs.screen !== "LUTANDO") {
+                    inspectorState.rafId = null;
+                    return;
+                }
+                if (!inspectorState.lastTs) inspectorState.lastTs = ts;
+                const rawDt = Math.max(0.001, (ts - inspectorState.lastTs) / 1000);
+                inspectorState.lastTs = ts;
+                const stepDt = Math.min(rawDt, 0.033);
+
+                if (typeof DA.stepSimulation === "function") {
+                    DA.stepSimulation(stepDt);
+                }
+                if (typeof DA.render === "function") {
+                    DA.render();
+                }
+                updateInspectorPanels();
+
+                if (typeof requestAnimationFrame === "function") {
+                    inspectorState.rafId = requestAnimationFrame(inspectorLoopTick);
+                }
+            }
+
+            function startInspectorLoop() {
+                stopInspectorLoop();
+                if (typeof requestAnimationFrame !== "function") return;
+                const gs = DA.gameState;
+                if (state.mode === "VISUAL_INSPECTOR" && inspectorState.active && gs && !gs.paused) {
+                    inspectorState.rafId = requestAnimationFrame(inspectorLoopTick);
+                }
+            }
+
+            function startInspectionMatch(options = {}) {
+                if (state.running) return;
+                const gs = DA.gameState;
+                if (!gs) return;
+
+                stopInspectorLoop();
+                if (typeof DA.setMuted === "function") DA.setMuted(true);
+                syncDebugOverlayFromUI();
+
+                const roster = getPersonagensList();
+                const p1Id = el("inspP1Fighter") ? el("inspP1Fighter").value : "";
+                const p2Id = el("inspP2Fighter") ? el("inspP2Fighter").value : "";
+                const p1Diff = clampInt(el("inspP1Diff") ? el("inspP1Diff").value : 2, 1, 3, 2);
+                const p2Diff = clampInt(el("inspP2Diff") ? el("inspP2Diff").value : 2, 1, 3, 2);
+                const p1Class = el("inspP1Class") ? el("inspP1Class").value : "";
+                const p2Class = el("inspP2Class") ? el("inspP2Class").value : "";
+                const arenaChoice = resolveInspectorArenaChoice(el("inspArenaScene") ? el("inspArenaScene").value : "arena:tenkaichi");
+
+                const charP1 = roster.find((c) => c.id === p1Id) || roster[0] || null;
+                const charP2 = roster.find((c) => c.id === p2Id) || roster[1] || roster[0] || null;
+
+                if (typeof DA.resizeCanvas === "function") {
+                    DA.resizeCanvas();
+                }
+                if ((!gs.scenery || !Array.isArray(gs.scenery.clouds) || gs.scenery.clouds.length === 0) && typeof DA.generateScenery === "function") {
+                    DA.generateScenery();
+                }
+
+                gs.time = 0;
+                gs.screen = "LUTANDO";
+                gs.selectedMode = "CPU_VS_CPU";
+                gs.gameMode = "CONFRONTO";
+                gs.simSpeed = 1;
+                gs.aiDificuldade = p2Diff;
+                gs.matchTimeLimit = 99;
+                gs.arenaId = arenaChoice.arenaId;
+                gs.dragonBallMode = false;
+                if (gs.tournament) gs.tournament.active = false;
+                if (gs.team2v2) gs.team2v2.active = false;
+                if (gs.story) {
+                    gs.story.active = false;
+                    gs.story.dialogueActive = false;
+                }
+
+                gs.p1Config = {
+                    personagem: charP1,
+                    racaId: charP1 ? charP1.racaId : "saiyajin",
+                    classeId: p1Class || (charP1 ? charP1.classeId : "guerreiro"),
+                    aiDificuldade: p1Diff
+                };
+                gs.p2Config = {
+                    personagem: charP2,
+                    racaId: charP2 ? charP2.racaId : "majin",
+                    classeId: p2Class || (charP2 ? charP2.classeId : "guerreiro"),
+                    aiDificuldade: p2Diff
+                };
+
+                if (typeof DA.resetMatch === "function") {
+                    DA.resetMatch();
+                }
+                gs.storySceneId = arenaChoice.storySceneId;
+
+                if (gs.countdown) {
+                    gs.countdown.active = false;
+                    gs.countdown.timer = 0;
+                    gs.countdown.lastBeep = 0;
+                    gs.countdown.goBannerTimer = 0;
+                }
+                if (typeof DA.resetAIRuntime === "function") {
+                    DA.resetAIRuntime();
+                }
+
+                gs.paused = Boolean(options.startPaused);
+                inspectorState.active = true;
+                inspectorState.activeArenaLabel = arenaChoice.label;
+                inspectorState.lastLogSigP1 = "";
+                inspectorState.lastLogSigP2 = "";
+
+                if (typeof DA.render === "function") {
+                    DA.render();
+                }
+                updateInspectorPanels();
+                if (!gs.paused) {
+                    startInspectorLoop();
+                }
+            }
+
+            function ensureInspectionMatchReady(startPaused) {
+                const gs = DA.gameState;
+                if (!inspectorState.active || !gs || gs.screen !== "LUTANDO" || !gs.player || !gs.enemy) {
+                    startInspectionMatch({ startPaused: Boolean(startPaused) });
+                }
+            }
+
+            function pauseInspection() {
+                if (DA.gameState) DA.gameState.paused = true;
+                stopInspectorLoop();
+                updateInspectorPanels();
+            }
+
+            function resumeInspection() {
+                ensureInspectionMatchReady(false);
+                if (DA.gameState) DA.gameState.paused = false;
+                startInspectorLoop();
+                updateInspectorPanels();
+            }
+
+            function stepInspectorFrame() {
+                ensureInspectionMatchReady(true);
+                if (DA.gameState) DA.gameState.paused = true;
+                stopInspectorLoop();
+                if (typeof DA.stepDebugFrame === "function") {
+                    DA.stepDebugFrame(1 / 60);
+                } else {
+                    if (typeof DA.stepSimulation === "function") DA.stepSimulation(1 / 60);
+                    if (typeof DA.render === "function") DA.render();
+                }
+                updateInspectorPanels();
+            }
+
+            function updateFighterTelemetryDOM(prefix, fighter, fallbackLabel) {
+                const nameEl = el(`${prefix}Name`);
+                const estadoEl = el(`${prefix}Estado`);
+                const posEl = el(`${prefix}Pos`);
+                const velEl = el(`${prefix}Vel`);
+                const hpEl = el(`${prefix}Hp`);
+                const kiEl = el(`${prefix}Ki`);
+                const guardEl = el(`${prefix}Guard`);
+                const formEl = el(`${prefix}Form`);
+
+                if (!fighter) {
+                    if (nameEl) nameEl.textContent = `${fallbackLabel} — Aguardando`;
+                    if (estadoEl) estadoEl.textContent = "-";
+                    if (posEl) posEl.textContent = "0, 0";
+                    if (velEl) velEl.textContent = "0, 0";
+                    if (hpEl) hpEl.textContent = "0 / 0";
+                    if (kiEl) kiEl.textContent = "0 / 0";
+                    if (guardEl) guardEl.textContent = "0 / 0";
+                    if (formEl) formEl.textContent = "BASE";
+                    return;
+                }
+
+                if (nameEl) nameEl.textContent = `${fallbackLabel}: ${fighter.nome || "Lutador"}`;
+                if (estadoEl) estadoEl.textContent = String(fighter.estado || "LIVRE");
+                if (posEl) posEl.textContent = `${Math.round(fighter.x || 0)}, ${Math.round(fighter.y || 0)}`;
+                if (velEl) velEl.textContent = `${Math.round(fighter.vx || 0)}, ${Math.round(fighter.vy || 0)}`;
+                if (hpEl) hpEl.textContent = `${Math.max(0, Math.round(fighter.hp || 0))} / ${Math.round(fighter.hpMax || 0)}`;
+                if (kiEl) kiEl.textContent = `${Math.max(0, Math.round(fighter.ki || 0))} / ${Math.round(fighter.kiMax || 0)}`;
+                if (guardEl) guardEl.textContent = `${Math.max(0, Math.round(fighter.defesa || 0))} / ${Math.round(fighter.defesaMax || 0)}`;
+                if (formEl) formEl.textContent = String(fighter.formaNome || "BASE");
+            }
+
+            function updateAiXrayCardDOM(slotKey, fighter, labelPrefix, tracerOn) {
+                const titleEl = el(`inspAi${slotKey}Title`);
+                const stateEl = el(`inspAi${slotKey}State`);
+                const delayEl = el(`inspAi${slotKey}Delay`);
+                const distEl = el(`inspAi${slotKey}Dist`);
+                const kiPctEl = el(`inspAi${slotKey}KiPct`);
+                const guardPctEl = el(`inspAi${slotKey}GuardPct`);
+                const actionEl = el(`inspAi${slotKey}Action`);
+                const reasonEl = el(`inspAi${slotKey}Reason`);
+                const logEl = el(`inspAi${slotKey}Log`);
+
+                const sigKey = slotKey === "P1" ? "lastLogSigP1" : "lastLogSigP2";
+
+                if (!tracerOn || !fighter) {
+                    if (titleEl) titleEl.textContent = fighter ? `${labelPrefix}: ${fighter.nome}` : `${labelPrefix} — Inativo`;
+                    if (stateEl) stateEl.textContent = tracerOn ? "AGUARDANDO" : "OFF";
+                    if (delayEl) delayEl.textContent = "0 ms";
+                    if (distEl) distEl.textContent = "0 px";
+                    if (kiPctEl) kiPctEl.textContent = "0%";
+                    if (guardPctEl) guardPctEl.textContent = "0%";
+                    if (actionEl) actionEl.textContent = "-";
+                    if (reasonEl) reasonEl.textContent = tracerOn ? "Sem dados de IA neste frame ainda." : "Ative o Raio-X da IA para inspecionar decisões.";
+                    if (logEl && inspectorState[sigKey] !== "OFF") {
+                        inspectorState[sigKey] = "OFF";
+                        logEl.innerHTML = '<div class="ai-log-entry">Sem registros ainda.</div>';
+                    }
+                    return;
+                }
+
+                const dbg = fighter.aiDebug;
+                const kiPctFallback = fighter.kiMax > 0 ? Math.round((fighter.ki / fighter.kiMax) * 100) : 0;
+                const guardPctFallback = fighter.defesaMax > 0 ? Math.round((fighter.defesa / fighter.defesaMax) * 100) : 0;
+
+                if (!dbg) {
+                    if (titleEl) titleEl.textContent = `${labelPrefix}: ${fighter.nome}`;
+                    if (stateEl) stateEl.textContent = "PENDENTE";
+                    if (delayEl) delayEl.textContent = "0 ms";
+                    if (distEl) distEl.textContent = "0 px";
+                    if (kiPctEl) kiPctEl.textContent = `${kiPctFallback}%`;
+                    if (guardPctEl) guardPctEl.textContent = `${guardPctFallback}%`;
+                    if (actionEl) actionEl.textContent = "-";
+                    if (reasonEl) reasonEl.textContent = "Avance 1 frame ou inicie a luta para capturar aiDebug.";
+                    return;
+                }
+
+                if (titleEl) titleEl.textContent = `${labelPrefix}: ${fighter.nome}`;
+                if (stateEl) stateEl.textContent = String(dbg.state || "IDLE");
+                if (delayEl) delayEl.textContent = `${Math.round(Number(dbg.reactionDelayMs || 0))} ms`;
+                if (distEl) distEl.textContent = `${Math.round(Number(dbg.distance || 0))} px`;
+                if (kiPctEl) kiPctEl.textContent = `${Math.round(Number(dbg.kiPct !== undefined ? dbg.kiPct : kiPctFallback))}%`;
+                if (guardPctEl) guardPctEl.textContent = `${Math.round(Number(dbg.guardPct !== undefined ? dbg.guardPct : guardPctFallback))}%`;
+                if (actionEl) actionEl.textContent = String(dbg.action || "-");
+                if (reasonEl) reasonEl.textContent = String(dbg.reason || "-");
+
+                const logs = Array.isArray(dbg.recentLog) ? dbg.recentLog : [];
+                const lastItem = logs.length > 0 ? logs[logs.length - 1] : null;
+                const sig = `${logs.length}:${lastItem ? `${lastItem.time}|${lastItem.state}|${lastItem.action}|${lastItem.reason}` : ""}`;
+                if (logEl && inspectorState[sigKey] !== sig) {
+                    inspectorState[sigKey] = sig;
+                    if (logs.length === 0) {
+                        logEl.innerHTML = '<div class="ai-log-entry">Aguardando primeira decisão...</div>';
+                    } else {
+                        logEl.innerHTML = logs.slice(-20).reverse().map((entry) => {
+                            const tStr = Number.isFinite(Number(entry.time)) ? Number(entry.time).toFixed(2) : "0.00";
+                            const distStr = Number.isFinite(Number(entry.distance)) ? `${Math.round(Number(entry.distance))}px` : "-";
+                            return `<div class="ai-log-entry"><span class="ai-log-time">[${tStr}s]</span> <strong>${escapeHtml(entry.state || "")}</strong> → <span class="ai-log-action">${escapeHtml(entry.action || "")}</span> • ${escapeHtml(entry.reason || "")} <span>(${distStr})</span></div>`;
+                        }).join("");
+                    }
+                }
+            }
+
+            function updateInspectorPanels() {
+                if (typeof document === "undefined") return;
+                const gs = DA.gameState || {};
+                const frameEl = el("inspFrameCounter");
+                const timeEl = el("inspMatchTime");
+                const pauseEl = el("inspPauseStatus");
+                const sceneEl = el("inspActiveSceneLabel");
+                const badgeEl = el("inspStateBadge");
+
+                if (frameEl) frameEl.textContent = String(gs.simFrame || 0);
+                if (timeEl) timeEl.textContent = `${Number(gs.matchTimeElapsed || 0).toFixed(2)}s`;
+
+                let statusTxt = "PRONTO";
+                if (!inspectorState.active) statusTxt = "AGUARDANDO";
+                else if (gs.matchOver) statusTxt = `FIM (${gs.winReason || "KO"})`;
+                else if (gs.paused) statusTxt = "PAUSADO";
+                else statusTxt = "RODANDO 60Hz";
+
+                if (pauseEl) pauseEl.textContent = statusTxt;
+                if (badgeEl) {
+                    badgeEl.textContent = statusTxt;
+                    badgeEl.className = `badge ${gs.paused ? "amber" : (inspectorState.active ? "green" : "")}`;
+                }
+                if (sceneEl) {
+                    sceneEl.textContent = gs.storySceneId ? `Cena: ${gs.storySceneId}` : (gs.arenaId || inspectorState.activeArenaLabel || "tenkaichi");
+                }
+
+                updateFighterTelemetryDOM("inspP1", gs.player || null, "P1");
+                updateFighterTelemetryDOM("inspP2", gs.enemy || null, "P2");
+
+                const tracerOn = Boolean(DA.debugOverlay && DA.debugOverlay.aiTracer);
+                updateAiXrayCardDOM("P1", gs.player || null, "IA P1", tracerOn);
+                updateAiXrayCardDOM("P2", gs.enemy || null, "IA P2", tracerOn);
+            }
+
             function switchModeUI(nextMode) {
                 state.mode = nextMode;
                 if (typeof document !== "undefined" && document.querySelectorAll) {
@@ -2047,12 +2937,42 @@
                         btn.classList.toggle("active", btn.getAttribute("data-mode") === nextMode);
                     });
                 }
+                const isInspector = nextMode === "VISUAL_INSPECTOR";
                 const rosterBox = el("rosterFilterBox");
                 const matrixBox = el("matrixInfoBox");
                 const duelBox = el("duelBox");
+                const inspBox = el("inspectorConfigBox");
+                const batchGroup = el("batchControlsGroup");
+                const batchProgress = el("batchProgressPanel");
+                const batchResults = el("batchResultsPanel");
+                const inspSection = el("visualInspectorSection");
+
                 if (rosterBox) rosterBox.classList.toggle("hidden", nextMode !== "ROSTER_BENCHMARK");
                 if (matrixBox) matrixBox.classList.toggle("hidden", nextMode !== "RACE_CLASS_MATRIX");
                 if (duelBox) duelBox.classList.toggle("hidden", nextMode !== "DUEL_1V1");
+                if (inspBox) inspBox.classList.toggle("hidden", !isInspector);
+                if (batchGroup) batchGroup.classList.toggle("hidden", isInspector);
+                if (batchProgress) batchProgress.classList.toggle("hidden", isInspector);
+                if (batchResults) batchResults.classList.toggle("hidden", isInspector);
+                if (inspSection) inspSection.classList.toggle("hidden", !isInspector);
+
+                if (isInspector) {
+                    syncDebugOverlayFromUI();
+                    if (!inspectorState.active) {
+                        startInspectionMatch({ startPaused: true });
+                    } else {
+                        if (typeof DA.render === "function") DA.render();
+                        updateInspectorPanels();
+                        if (DA.gameState && !DA.gameState.paused) startInspectorLoop();
+                    }
+                } else {
+                    stopInspectorLoop();
+                    if (DA.gameState) DA.gameState.paused = true;
+                    const ov = ensureDebugOverlayObj();
+                    ov.hitboxes = false;
+                    ov.aiTracer = false;
+                }
+
                 updateSchedulePreview();
             }
 
@@ -2092,6 +3012,7 @@
                 const exportBtn = el("exportCsvBtn");
                 const copyBtn = el("copyCsvBtn");
                 const closeFallbackBtn = el("closeFallbackBtn");
+                const runQaAuditBtn = el("runQaAuditBtn");
 
                 if (startBtn) startBtn.addEventListener("click", startAsyncBenchmark);
                 if (stopBtn) stopBtn.addEventListener("click", stopAsyncBenchmark);
@@ -2103,6 +3024,182 @@
                         if (box) box.classList.remove("visible");
                     });
                 }
+                if (runQaAuditBtn) {
+                    runQaAuditBtn.addEventListener("click", () => {
+                        const report = runQaIntegrityAudit();
+                        renderQaAuditReport(report);
+                    });
+                }
+
+                const inspStartBtn = el("inspStartBtn");
+                const inspPauseBtn = el("inspPauseBtn");
+                const inspResumeBtn = el("inspResumeBtn");
+                const inspStepBtn = el("inspStepBtn");
+                const inspHitboxChk = el("inspToggleHitboxes");
+                const inspAiChk = el("inspToggleAiTracer");
+
+                if (inspStartBtn) inspStartBtn.addEventListener("click", () => startInspectionMatch({ startPaused: false }));
+                if (inspPauseBtn) inspPauseBtn.addEventListener("click", pauseInspection);
+                if (inspResumeBtn) inspResumeBtn.addEventListener("click", resumeInspection);
+                if (inspStepBtn) inspStepBtn.addEventListener("click", stepInspectorFrame);
+                if (inspHitboxChk) {
+                    inspHitboxChk.addEventListener("change", () => {
+                        const ov = ensureDebugOverlayObj();
+                        ov.hitboxes = Boolean(inspHitboxChk.checked);
+                        if ((!DA.gameState || DA.gameState.paused || !inspectorState.active) && typeof DA.render === "function") {
+                            DA.render();
+                        }
+                    });
+                }
+                if (inspAiChk) {
+                    inspAiChk.addEventListener("change", () => {
+                        const ov = ensureDebugOverlayObj();
+                        ov.aiTracer = Boolean(inspAiChk.checked);
+                        updateInspectorPanels();
+                    });
+                }
+            }
+
+            function runQaIntegrityAudit() {
+                const roster = Array.isArray(DA.PERSONAGENS) ? DA.PERSONAGENS : [];
+                const habs = DA.HABILIDADES || {};
+                const racas = DA.RACAS || {};
+                const classes = DA.CLASSES || {};
+                const arenas = DA.ARENAS || {};
+                const sagas = Array.isArray(DA.STORY_SAGAS) ? DA.STORY_SAGAS : [];
+                const idiomas = DA.IDIOMAS || {};
+                const errors = [];
+
+                // 1. Personagens (Canônicos + E Se...?)
+                const seenIds = new Set();
+                let invalidSkills = 0;
+                let invalidRacesClasses = 0;
+                for (const ch of roster) {
+                    if (!ch || !ch.id) {
+                        errors.push("[PERSONAGENS] Entrada sem id.");
+                        continue;
+                    }
+                    if (seenIds.has(ch.id)) {
+                        errors.push(`[PERSONAGENS] ID duplicado: ${ch.id}`);
+                    }
+                    seenIds.add(ch.id);
+                    if (!racas[ch.racaId]) {
+                        invalidRacesClasses++;
+                        errors.push(`[RAÇA] ${ch.id}: racaId inválido "${ch.racaId}"`);
+                    }
+                    if (!classes[ch.classeId]) {
+                        invalidRacesClasses++;
+                        errors.push(`[CLASSE] ${ch.id}: classeId inválido "${ch.classeId}"`);
+                    }
+                    if (!habs[ch.especialId]) {
+                        invalidSkills++;
+                        errors.push(`[HABILIDADE I] ${ch.id}: especialId ausente "${ch.especialId}"`);
+                    }
+                    if (!habs[ch.ultimateId]) {
+                        invalidSkills++;
+                        errors.push(`[HABILIDADE SUPREMA] ${ch.id}: ultimateId ausente "${ch.ultimateId}"`);
+                    }
+                }
+
+                // 2. Modo História (STORY_SAGAS)
+                let storyEpisodesCount = 0;
+                let storyInvalidRefs = 0;
+                for (const sg of sagas) {
+                    const eps = Array.isArray(sg.episodios) ? sg.episodios : [];
+                    for (const ep of eps) {
+                        storyEpisodesCount++;
+                        const idsToCheck = [ep.p1Id, ep.p2Id];
+                        if (ep.allyId) idsToCheck.push(ep.allyId);
+                        if (ep.enemyAllyId) idsToCheck.push(ep.enemyAllyId);
+                        for (const cid of idsToCheck) {
+                            if (!seenIds.has(cid)) {
+                                storyInvalidRefs++;
+                                errors.push(`[HISTÓRIA] ${sg.id}/${ep.id}: lutador inexistente "${cid}"`);
+                            }
+                        }
+                        if (ep.arenaId && !arenas[ep.arenaId]) {
+                            storyInvalidRefs++;
+                            errors.push(`[HISTÓRIA] ${sg.id}/${ep.id}: arena inexistente "${ep.arenaId}"`);
+                        }
+                    }
+                }
+
+                // 3. Paridade de Idiomas (pt-BR vs en)
+                const ptMap = idiomas["pt-BR"] || {};
+                const enMap = idiomas["en"] || {};
+                const ptKeys = Object.keys(ptMap);
+                const enKeys = Object.keys(enMap);
+                let i18nMismatches = 0;
+                for (const k of ptKeys) {
+                    if (!Object.prototype.hasOwnProperty.call(enMap, k)) {
+                        i18nMismatches++;
+                        errors.push(`[IDIOMAS] Chave presente em pt-BR e ausente em en: "${k}"`);
+                    } else if (!String(ptMap[k] || "").trim() || !String(enMap[k] || "").trim()) {
+                        i18nMismatches++;
+                        errors.push(`[IDIOMAS] Chave vazia: "${k}"`);
+                    }
+                }
+                for (const k of enKeys) {
+                    if (!Object.prototype.hasOwnProperty.call(ptMap, k)) {
+                        i18nMismatches++;
+                        errors.push(`[IDIOMAS] Chave presente em en e ausente em pt-BR: "${k}"`);
+                    }
+                }
+
+                return {
+                    passed: errors.length === 0,
+                    rosterCount: roster.length,
+                    whatIfCount: roster.filter((p) => p && p.whatIf).length,
+                    invalidSkills,
+                    invalidRacesClasses,
+                    storySagasCount: sagas.length,
+                    storyEpisodesCount,
+                    storyInvalidRefs,
+                    ptKeysCount: ptKeys.length,
+                    enKeysCount: enKeys.length,
+                    i18nMismatches,
+                    errors
+                };
+            }
+
+            function renderQaAuditReport(report) {
+                const panel = el("qaAuditPanel");
+                const badge = el("qaAuditBadge");
+                const grid = el("qaAuditGrid");
+                const details = el("qaAuditDetails");
+                if (!panel || !grid) return;
+                panel.classList.remove("hidden");
+                if (badge) {
+                    badge.textContent = report.passed ? "✅ 100% ÍNTEGRO (0 erros)" : `❌ ${report.errors.length} erro(s)`;
+                    badge.style.color = report.passed ? "var(--green)" : "var(--red)";
+                }
+                grid.innerHTML = `
+                    <div class="qa-card ${report.invalidSkills === 0 ? "ok" : "fail"}">
+                        <div class="qa-card-title">Habilidades (I / Sup.)</div>
+                        <div class="qa-card-val">${report.invalidSkills === 0 ? "✅ OK" : `❌ ${report.invalidSkills}`} (${report.rosterCount} chars)</div>
+                    </div>
+                    <div class="qa-card ${report.invalidRacesClasses === 0 ? "ok" : "fail"}">
+                        <div class="qa-card-title">Raças &amp; Classes</div>
+                        <div class="qa-card-val">${report.invalidRacesClasses === 0 ? "✅ OK" : `❌ ${report.invalidRacesClasses}`} (+${report.whatIfCount} E Se)</div>
+                    </div>
+                    <div class="qa-card ${report.storyInvalidRefs === 0 ? "ok" : "fail"}">
+                        <div class="qa-card-title">Modo História</div>
+                        <div class="qa-card-val">${report.storyInvalidRefs === 0 ? "✅ OK" : `❌ ${report.storyInvalidRefs}`} (${report.storySagasCount} abas / ${report.storyEpisodesCount} eps)</div>
+                    </div>
+                    <div class="qa-card ${report.i18nMismatches === 0 ? "ok" : "fail"}">
+                        <div class="qa-card-title">Paridade Idiomas</div>
+                        <div class="qa-card-val">${report.i18nMismatches === 0 ? "✅ OK" : `❌ ${report.i18nMismatches}`} (${report.ptKeysCount} chaves)</div>
+                    </div>
+                `;
+                if (details) {
+                    if (report.errors.length > 0) {
+                        details.classList.remove("hidden");
+                        details.innerHTML = report.errors.map((e) => `<div>• ${escapeHtml(e)}</div>`).join("");
+                    } else {
+                        details.classList.add("hidden");
+                        details.innerHTML = "";
+                    }
+                }
             }
 
             // Exposição para testes automatizados em Node (vm) e inspeção externa
@@ -2113,6 +3210,12 @@
                 runSingleHeadlessMatch,
                 runBatchSyncForTest,
                 buildExportCSV,
+                runQaIntegrityAudit,
+                startInspectionMatch,
+                pauseInspection,
+                resumeInspection,
+                stepInspectorFrame,
+                updateInspectorPanels,
                 getResults: () => state.results.slice(),
                 getSortState: () => ({ key: state.sortKey, dir: state.sortDir }),
                 sortResults: (key, dir) => {

@@ -14,6 +14,104 @@
     // ==========================================
     // EFEITOS VISUAIS, PARTÍCULAS E CÂMERA (v9.0e)
     // ==========================================
+    const VFX_POOL_CAPS = {
+        particles: 260,
+        speedLines: 84,
+        shockwaves: 28,
+        dustParticles: 80,
+        afterimages: 28
+    };
+
+    const PRISM_PALETTE = ["#f43f5e", "#f59e0b", "#fde047", "#4ade80", "#38bdf8", "#a855f7", "#ec4899"];
+    const PRISM_PALETTE_WHITE = ["#f43f5e", "#f59e0b", "#fde047", "#4ade80", "#38bdf8", "#a855f7", "#ec4899", "#ffffff"];
+    const JANEMBA_COLORS = ["#e879f9", "#f43f5e", "#38bdf8", "#fde047", "#a855f7"];
+    const HAKAI_COLORS = ["#581c87", "#7e22ce", "#a855f7", "#d946ef", "#3b0764"];
+    const TSUFURUJIN_DRAIN_COLORS = ["#dc2626", "#7f1d1d", "#18181b", "#f87171"];
+    const HEAVY_U_PALETTE_MAP = {
+        meteor_dive: ["#fde047", "#f97316"],
+        mystic_palm: ["#4ade80", "#bbf7d0"],
+        majin_ball: ["#f472b6", "#ec4899"],
+        imperial_pierce: ["#c084fc", "#f8fafc"],
+        kinetic_bash: ["#22d3ee", "#34d399"],
+        dragon_palm: ["#fde047", "#38bdf8"],
+        abyssal_slash: ["#9333ea", "#be123c"],
+        telekinetic_hold: ["#fde047", "#fef08a"],
+        hakai_rush: ["#581c87", "#d946ef"],
+        staff_pulse: ["#e2e8f0", "#7dd3fc"],
+        vengeful_charge: ["#dc2626", "#f87171"],
+        elite_squad: ["#a855f7", "#38bdf8", "#ef4444", "#f97316", "#84cc16"],
+        dark_dragon: ["#0f172a", "#9333ea"],
+        power_pole: ["#ef4444", "#fde047"],
+        colossus_slam: ["#f59e0b", "#ef4444"],
+        janemba_cubes: ["#e879f9", "#38bdf8"],
+        brutal_ram: ["#22c55e", "#a855f7"]
+    };
+
+    function pushCapped(arr, item, cap) {
+        if (!Array.isArray(arr)) return;
+        if (arr.length >= cap) {
+            arr.shift();
+        }
+        arr.push(item);
+    }
+
+    function trimPool(arr, cap) {
+        if (Array.isArray(arr) && arr.length > cap) {
+            arr.splice(0, arr.length - cap);
+        }
+    }
+
+    /** Spawn crisp short radial anime speed lines outward from an impact origin. */
+    function spawnImpactSpeedLines(x, y, color, lineCount, speedBase, lengthBase, lifeBase) {
+        if (!Array.isArray(gameState.speedLines)) {
+            gameState.speedLines = [];
+        }
+        const accentColor = color || "rgba(253, 224, 71, 0.92)";
+        const count = Math.max(1, Math.round(lineCount));
+        const sector = (Math.PI * 2) / count;
+        for (let i = 0; i < count; i++) {
+            const ang = i * sector + (Math.random() - 0.5) * sector * 0.65;
+            const offset = 10 + Math.random() * 14;
+            const spd = speedBase * (0.82 + Math.random() * 0.46);
+            const len = lengthBase * (0.78 + Math.random() * 0.50);
+            const life = lifeBase * (0.84 + Math.random() * 0.32);
+            pushCapped(gameState.speedLines, {
+                x: x + Math.cos(ang) * offset,
+                y: y + Math.sin(ang) * offset,
+                angle: ang + Math.PI,
+                length: len,
+                speed: spd,
+                color: (i % 2 === 0) ? "rgba(255, 255, 255, 0.94)" : accentColor,
+                life,
+                maxLife: life
+            }, VFX_POOL_CAPS.speedLines);
+        }
+    }
+
+    /** Spawn rising Ki embers/glints around a combat impact point. */
+    function spawnRisingKiParticles(x, y, color, count, spreadRadius = 34, speedScale = 1.0) {
+        if (!Array.isArray(gameState.particles)) {
+            gameState.particles = [];
+        }
+        const kiColor = color || "#fde047";
+        const total = Math.max(1, Math.round(count));
+        for (let i = 0; i < total; i++) {
+            const isCrystal = i % 3 === 0;
+            const life = 0.28 + Math.random() * 0.24;
+            pushCapped(gameState.particles, {
+                shape: isCrystal ? "crystal" : undefined,
+                x: x + (Math.random() - 0.5) * spreadRadius * 2,
+                y: y + (Math.random() - 0.35) * spreadRadius * 1.1,
+                vx: (Math.random() - 0.5) * 56 * speedScale,
+                vy: -(95 + Math.random() * 135) * speedScale,
+                size: isCrystal ? (2.2 + Math.random() * 2.2) : (2.0 + Math.random() * 2.8),
+                life,
+                maxLife: life,
+                color: (i % 4 === 0) ? "#ffffff" : kiColor
+            }, VFX_POOL_CAPS.particles);
+        }
+    }
+
     function resolveUltimateSkill(fighter) {
         if (typeof DA.getUltimateSkill === "function") {
             return DA.getUltimateSkill(fighter);
@@ -130,7 +228,39 @@
         updateScreenShake(dt);
     }
 
+    // v16.2a: crateras temporárias no solo (~4.5s, fade-out suave, rachaduras + poeira)
+    function spawnGroundCrater(x, y, radius) {
+        if (!Array.isArray(gameState.groundCraters)) gameState.groundCraters = [];
+        const gy = (typeof y === "number" && y > 0) ? Math.max(y, CONFIG.ARENA.GROUND_Y) : CONFIG.ARENA.GROUND_Y;
+        const r = clamp(Number(radius) || 60, 30, 240);
+        const cracks = [];
+        for (let i = 0; i < 9; i++) {
+            const ang = (i / 9) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+            const rr = r * (0.9 + Math.random() * 0.7);
+            cracks.push({ dx: Math.cos(ang) * rr, dy: Math.sin(ang) * rr * 0.27 });
+        }
+        const dust = [];
+        for (let i = 0; i < 7; i++) {
+            dust.push({
+                ox: (Math.random() - 0.5) * r * 1.4,
+                vx: (Math.random() - 0.5) * 26,
+                rise: 14 + Math.random() * 22,
+                size: 7 + Math.random() * 9
+            });
+        }
+        const life = 4.5;
+        gameState.groundCraters.push({
+            x: clamp(x, 60, CONFIG.ARENA.WIDTH - 60),
+            y: gy,
+            radius: r,
+            cracks, dust,
+            life, maxLife: life
+        });
+        if (gameState.groundCraters.length > 14) gameState.groundCraters.shift();
+    }
+
     function spawnCrater(x, scale = 1.0, duration = 8.0) {
+        spawnGroundCrater(x, CONFIG.ARENA.GROUND_Y, 58 * scale);
         const cracks = [];
         for (let i = 0; i < 8; i++) {
             const ang = (i / 8) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
@@ -175,7 +305,10 @@
     }
 
     function spawnAfterimage(fighter, life = 0.26, tint = null) {
-        gameState.afterimages.push({
+        if (!Array.isArray(gameState.afterimages)) {
+            gameState.afterimages = [];
+        }
+        pushCapped(gameState.afterimages, {
             x: fighter.x,
             y: fighter.y + fighter.floatOffsetY,
             facing: fighter.facing,
@@ -196,7 +329,7 @@
             formaNome: fighter.formaNome || "BASE",
             tint: tint || fighter.raca.corAura,
             life, maxLife: life
-        });
+        }, VFX_POOL_CAPS.afterimages);
     }
 
     function spawnImpactDebris(x, y, count = 8, speedScale = 1.0, rockColor = null) {
@@ -231,10 +364,50 @@
     }
 
     function spawnShockwave(x, y, startR, maxR, color, duration = 0.22) {
-        gameState.shockwaves.push({
-            x, y, startR, radius: startR, maxR, color,
-            life: duration, maxLife: duration
-        });
+        if (!Array.isArray(gameState.shockwaves)) {
+            gameState.shockwaves = [];
+        }
+        const waveColor = color || "#ffffff";
+        const safeStartR = Number(startR) || 0;
+        const safeMaxR = Number(maxR) || safeStartR + 40;
+        const safeDuration = Math.max(0.05, Number(duration) || 0.22);
+
+        pushCapped(gameState.shockwaves, {
+            x, y, startR: safeStartR, radius: safeStartR, maxR: safeMaxR, color: waveColor,
+            life: safeDuration, maxLife: safeDuration
+        }, VFX_POOL_CAPS.shockwaves);
+
+        const isHeavyWave = safeMaxR >= 105 || (safeMaxR >= 85 && safeDuration >= 0.28);
+        const isUltimateWave = safeMaxR >= 165 || safeDuration >= 0.36;
+        const isWhiteFlash = waveColor === "#ffffff" || waveColor === "#fff";
+
+        if (isHeavyWave && !isWhiteFlash) {
+            if (safeStartR >= 14 && gameState.shockwaves.length < VFX_POOL_CAPS.shockwaves - 2) {
+                const innerDur = safeDuration * 0.65;
+                pushCapped(gameState.shockwaves, {
+                    x, y,
+                    startR: safeStartR * 0.55,
+                    radius: safeStartR * 0.55,
+                    maxR: safeMaxR * 0.66,
+                    color: "#ffffff",
+                    life: innerDur,
+                    maxLife: innerDur
+                }, VFX_POOL_CAPS.shockwaves);
+            }
+            spawnImpactSpeedLines(
+                x, y, waveColor,
+                isUltimateWave ? 8 : 5,
+                isUltimateWave ? 460 : 340,
+                isUltimateWave ? 30 : 20,
+                isUltimateWave ? 0.16 : 0.12
+            );
+            spawnRisingKiParticles(
+                x, y, waveColor,
+                isUltimateWave ? 6 : 3,
+                clamp(safeMaxR * 0.28, 22, 64),
+                isUltimateWave ? 1.2 : 1.0
+            );
+        }
     }
 
     function spawnSlashArc(fighter, stepData) {
@@ -258,34 +431,67 @@
     }
 
     function spawnTeleportLines(x1, y1, x2, y2) {
+        if (!Array.isArray(gameState.speedLines)) {
+            gameState.speedLines = [];
+        }
         const angle = Math.atan2(y2 - y1, x2 - x1);
         const dist = Math.hypot(x2 - x1, y2 - y1);
         for (let i = 0; i < 8; i++) {
             const t = i / 8;
             const perp = (Math.random() - 0.5) * 44;
-            gameState.speedLines.push({
+            pushCapped(gameState.speedLines, {
                 x: lerp(x1, x2, t) - Math.sin(angle) * perp,
                 y: lerp(y1, y2, t) + Math.cos(angle) * perp,
                 angle, length: clamp(dist * 0.28, 35, 95),
                 speed: 220,
                 color: "rgba(186, 230, 253, 0.92)",
                 life: 0.22, maxLife: 0.22
-            });
+            }, VFX_POOL_CAPS.speedLines);
         }
     }
 
     function spawnImpactSparks(x, y, color, count = 16) {
-        for (let i = 0; i < count; i++) {
+        if (!Array.isArray(gameState.particles)) {
+            gameState.particles = [];
+        }
+        const total = Math.max(0, Math.round(count));
+        const sparkColor = color || "#fde047";
+        const isHeavy = total >= 22;
+        const isUltimate = total >= 32;
+
+        for (let i = 0; i < total; i++) {
             const ang = Math.random() * Math.PI * 2;
-            const spd = 150 + Math.random() * 380;
-            gameState.particles.push({
+            const spd = (isUltimate ? 190 : 150) + Math.random() * (isUltimate ? 440 : 380);
+            const isCrystal = isHeavy && i % 5 === 0;
+            pushCapped(gameState.particles, {
+                shape: isCrystal ? "crystal" : undefined,
                 x, y,
                 vx: Math.cos(ang) * spd,
                 vy: Math.sin(ang) * spd,
-                size: 2.2 + Math.random() * 4,
+                size: isCrystal ? (2.6 + Math.random() * 2.6) : (2.2 + Math.random() * 4),
                 life: 0.22 + Math.random() * 0.24, maxLife: 0.46,
-                color
-            });
+                color: (isHeavy && i % 6 === 0) ? "#ffffff" : sparkColor
+            }, VFX_POOL_CAPS.particles);
+        }
+
+        if (total >= 10) {
+            const risingCount = isUltimate ? 9 : (isHeavy ? 6 : 2);
+            spawnRisingKiParticles(
+                x, y, sparkColor,
+                risingCount,
+                isUltimate ? 48 : (isHeavy ? 34 : 20),
+                isUltimate ? 1.25 : (isHeavy ? 1.05 : 0.85)
+            );
+        }
+
+        if (isHeavy) {
+            spawnImpactSpeedLines(
+                x, y, sparkColor,
+                isUltimate ? 12 : 7,
+                isUltimate ? 440 : 330,
+                isUltimate ? 28 : 20,
+                isUltimate ? 0.15 : 0.12
+            );
         }
     }
 
@@ -395,13 +601,12 @@
     }
 
     function spawnPrismaticParticles(x, y, count = 20) {
-        const palette = ["#f43f5e", "#f59e0b", "#fde047", "#4ade80", "#38bdf8", "#a855f7", "#ec4899", "#ffffff"];
         const total = Math.max(1, Math.round(count));
         for (let i = 0; i < total; i++) {
             const ang = Math.random() * Math.PI * 2;
             const spd = 85 + Math.random() * 290;
             const isCrystal = i % 2 === 0;
-            gameState.particles.push({
+            pushCapped(gameState.particles, {
                 shape: isCrystal ? "crystal" : undefined,
                 x: x + (Math.random() - 0.5) * 32,
                 y: y + (Math.random() - 0.5) * 32,
@@ -410,8 +615,8 @@
                 size: isCrystal ? (2.6 + Math.random() * 3.4) : (2.2 + Math.random() * 3.2),
                 life: 0.28 + Math.random() * 0.28,
                 maxLife: 0.56,
-                color: palette[i % palette.length]
-            });
+                color: PRISM_PALETTE_WHITE[i % PRISM_PALETTE_WHITE.length]
+            }, VFX_POOL_CAPS.particles);
         }
     }
 
@@ -469,12 +674,11 @@
     }
 
     function spawnJanembaCubes(x, y, count = 22) {
-        const colors = ["#e879f9", "#f43f5e", "#38bdf8", "#fde047", "#a855f7"];
         for (let i = 0; i < count; i++) {
             const ang = Math.random() * Math.PI * 2;
             const spd = 90 + Math.random() * 310;
             const sz = 6 + Math.random() * 9;
-            gameState.particles.push({
+            pushCapped(gameState.particles, {
                 shape: "cube",
                 x: x + (Math.random() - 0.5) * 34,
                 y: y + (Math.random() - 0.5) * 52,
@@ -485,18 +689,17 @@
                 vrot: (Math.random() - 0.5) * 14,
                 life: 0.28 + Math.random() * 0.24,
                 maxLife: 0.52,
-                color: colors[i % colors.length]
-            });
+                color: JANEMBA_COLORS[i % JANEMBA_COLORS.length]
+            }, VFX_POOL_CAPS.particles);
         }
     }
 
     function spawnHakaiParticles(x, y, count = 20) {
-        const colors = ["#581c87", "#7e22ce", "#a855f7", "#d946ef", "#3b0764"];
         for (let i = 0; i < count; i++) {
             const ang = Math.random() * Math.PI * 2;
             const spd = 70 + Math.random() * 240;
             const isCube = i % 3 !== 0;
-            gameState.particles.push({
+            pushCapped(gameState.particles, {
                 shape: isCube ? "cube" : undefined,
                 x: x + (Math.random() - 0.5) * 42,
                 y: y + (Math.random() - 0.5) * 56,
@@ -507,8 +710,8 @@
                 vrot: (Math.random() - 0.5) * 12,
                 life: 0.28 + Math.random() * 0.26,
                 maxLife: 0.54,
-                color: colors[i % colors.length]
-            });
+                color: HAKAI_COLORS[i % HAKAI_COLORS.length]
+            }, VFX_POOL_CAPS.particles);
         }
     }
 
@@ -572,14 +775,13 @@
         const nx = dx / dist;
         const ny = dy / dist;
         const travelSpeed = clamp(dist * 2.8, 220, 680);
-        const palette = ["#dc2626", "#7f1d1d", "#18181b", "#f87171"];
 
         for (let i = 0; i < count; i++) {
             const spread = (Math.random() - 0.5) * 34;
             const perpX = -ny * spread;
             const perpY = nx * spread;
             const life = clamp(dist / travelSpeed, 0.22, 0.45);
-            gameState.particles.push({
+            pushCapped(gameState.particles, {
                 x: fromX + (Math.random() - 0.5) * 28,
                 y: fromY + (Math.random() - 0.5) * 34,
                 vx: nx * travelSpeed + perpX * 1.4,
@@ -587,8 +789,8 @@
                 size: 2.6 + Math.random() * 3.2,
                 life,
                 maxLife: life,
-                color: palette[i % palette.length]
-            });
+                color: TSUFURUJIN_DRAIN_COLORS[i % TSUFURUJIN_DRAIN_COLORS.length]
+            }, VFX_POOL_CAPS.particles);
         }
     }
 
@@ -755,26 +957,7 @@
             } else if (f.estado === ESTADOS.ATACANDO_U_CARGA || f.estado === ESTADOS.ATACANDO_U_GIRO || f.estado === ESTADOS.AGARRANDO) {
                 const cfgU = typeof DA.getPesadoUConfig === "function" ? DA.getPesadoUConfig(f) : null;
                 const vType = (cfgU && cfgU.visualType) || f.activeHeavyUVisual || f.grabVisualType || "meteor_dive";
-                const paletteMap = {
-                    meteor_dive: ["#fde047", "#f97316"],
-                    mystic_palm: ["#4ade80", "#bbf7d0"],
-                    majin_ball: ["#f472b6", "#ec4899"],
-                    imperial_pierce: ["#c084fc", "#f8fafc"],
-                    kinetic_bash: ["#22d3ee", "#34d399"],
-                    dragon_palm: ["#fde047", "#38bdf8"],
-                    abyssal_slash: ["#9333ea", "#be123c"],
-                    telekinetic_hold: ["#fde047", "#fef08a"],
-                    hakai_rush: ["#581c87", "#d946ef"],
-                    staff_pulse: ["#e2e8f0", "#7dd3fc"],
-                    vengeful_charge: ["#dc2626", "#f87171"],
-                    elite_squad: ["#a855f7", "#38bdf8", "#ef4444", "#f97316", "#84cc16"],
-                    dark_dragon: ["#0f172a", "#9333ea"],
-                    power_pole: ["#ef4444", "#fde047"],
-                    colossus_slam: ["#f59e0b", "#ef4444"],
-                    janemba_cubes: ["#e879f9", "#38bdf8"],
-                    brutal_ram: ["#22c55e", "#a855f7"]
-                };
-                const cols = paletteMap[vType] || ["#fde047", "#ef4444"];
+                const cols = HEAVY_U_PALETTE_MAP[vType] || ["#fde047", "#ef4444"];
                 const isCharge = f.estado === ESTADOS.ATACANDO_U_CARGA;
                 const isGrab = f.estado === ESTADOS.AGARRANDO;
                 const count = isCharge ? 2 : (isGrab ? (Math.random() < 0.5 ? 1 : 0) : (Math.random() < 0.65 ? 2 : 1));
@@ -1255,7 +1438,6 @@
         }
 
         if (Array.isArray(gameState.projectiles)) {
-            const prismPalette = ["#f43f5e", "#f59e0b", "#fde047", "#4ade80", "#38bdf8", "#a855f7", "#ec4899"];
             for (const pr of gameState.projectiles) {
                 if (!pr) continue;
                 const isPrism = Boolean(
@@ -1268,7 +1450,7 @@
                 if (isPrism && Math.random() < 0.78) {
                     const ang = Math.random() * Math.PI * 2;
                     const spd = 40 + Math.random() * 110;
-                    gameState.particles.push({
+                    pushCapped(gameState.particles, {
                         shape: "crystal",
                         x: pr.x + (Math.random() - 0.5) * (pr.radius || 16),
                         y: pr.y + (Math.random() - 0.5) * (pr.radius || 16),
@@ -1277,12 +1459,24 @@
                         size: 2.2 + Math.random() * 2.4,
                         life: 0.24 + Math.random() * 0.18,
                         maxLife: 0.42,
-                        color: prismPalette[Math.floor(Math.random() * prismPalette.length)]
-                    });
+                        color: PRISM_PALETTE[Math.floor(Math.random() * PRISM_PALETTE.length)]
+                    }, VFX_POOL_CAPS.particles);
                 }
             }
         }
 
+        trimPool(gameState.particles, VFX_POOL_CAPS.particles);
+        trimPool(gameState.speedLines, VFX_POOL_CAPS.speedLines);
+        trimPool(gameState.shockwaves, VFX_POOL_CAPS.shockwaves);
+        trimPool(gameState.dustParticles, VFX_POOL_CAPS.dustParticles);
+        trimPool(gameState.afterimages, VFX_POOL_CAPS.afterimages);
+
+        if (Array.isArray(gameState.groundCraters)) {
+            for (let i = gameState.groundCraters.length - 1; i >= 0; i--) {
+                gameState.groundCraters[i].life -= dt;
+                if (gameState.groundCraters[i].life <= 0) gameState.groundCraters.splice(i, 1);
+            }
+        }
         for (let i = gameState.craters.length - 1; i >= 0; i--) {
             gameState.craters[i].life -= dt;
             if (gameState.craters[i].life <= 0) gameState.craters.splice(i, 1);
@@ -1457,7 +1651,7 @@
         updateCamera,
         updateScreenShake,
         spawnCrater,
-        spawnShieldShatter,
+        spawnGroundCrater,        spawnShieldShatter,
         spawnBanner,
         spawnAfterimage,
         spawnImpactDebris,

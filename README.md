@@ -6,7 +6,7 @@
 
 ### High-Speed 2D Aerial Anime Arena Fighter & Modular Open-Source Engine
 
-[![Version](https://img.shields.io/badge/Version-v16.1-ff6b00?style=for-the-badge)](https://github.com/77Near77/dragon-arena-2d)
+[![Version](https://img.shields.io/badge/Version-v16.5-ff6b00?style=for-the-badge)](https://github.com/77Near77/dragon-arena-2d)
 [![Status](https://img.shields.io/badge/Status-Active_Development-2ea44f?style=for-the-badge)](#-public-roadmap--development-status)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero_(Vanilla_JS)-f7df1e?style=for-the-badge)](#architecture)
@@ -38,7 +38,9 @@
   - Close-range Aerial Throws & Guard-Breaking Heavy Attacks (`U`) with unique racial/character signatures
   - **Combo Breaker / Z-Escape (`L` during hitstun):** Spend `22 Ki` after taking 2+ consecutive hits to shockwave-reset neutral
   - **Beam Clashes (`I` vs `I`):** Counter-beam alignment and rapid button-mash energy struggles
-  - **150ms Perfect Parry & Ki Deflect (`Shift`):** Timed blocks that nullify damage and boost counter-attacks
+  - **150ms Perfect Parry & Ki Deflect (`Shift`):** Timed blocks that nullify damage, boost counter-attacks, and rebound Ki blasts back to the shooter (`2×` speed, `+25%` damage)
+  - **Power Clash (`U` vs `U` in `1.2s`), Melee Clashes, Dragon Pursuit & Z-Vanish Wars:** Simultaneous heavy clashes, punch exchanges, mid-flight knockback pursuit (`10 Ki`), and up to 2 counter-teleport chains
+  - **Multi-Bar Health (`1–5 HP Bars`) + Dynamic Timer (`60s + 30s per extra bar`):** Configurable in the *"⚙️ Match Rules"* drawer for longer, dramatic fights (with manual `Infinito` option)
   - **Linear & Branched Transformations (`O`):** Hold `O + J / K / U` to pick forms mid-flight (Super Buu absorptions, Goku/Vegeta God/Blue branches)
   - **In-Combat Fusions (`Hold O + Q`):** Trigger *Metamoru* or *Potara* fusions live during `2v2` battles
 - **8 Game Modes:**
@@ -47,9 +49,21 @@
   - **Simultaneous 2v2:** Real 4-fighter chaos (`P1 + AI vs 2 CPUs`, `2P Co-op vs 2 CPUs`, or `CPU vs CPU`) with target Lock-On (`Q`)
   - **Dragon Ball Hunt 2.0:** Search destructible crates/rocks (avoiding fake decoys!), track signals with Bulma's Circular Radar, and summon *Shenron* or *Porunga* for 3 tactical wishes
   - **Tournaments 2.0:** 5 classic bracket formats (8/16/32 entrants) with hybrid MVP awards
-  - **Training Mode:** Frame-accurate sandbox with toggleable AI sparring
-- **100% Procedural Web Audio + Custom Audio Support:** Built-in retro/anime synth SFX via Web Audio API with automatic support for custom audio packs.
-- **Developer Lab (`dev-lab.html`):** Standalone headless simulation suite for batch balance testing, Race × Class matrices, and CSV telemetry export.
+  - **Practical Training Mode:** 6 jargon-free guided categories (*Movement & Dodge*, *Combos & Heavy*, *Defense & Counter*, *Ki & Beam Clashes*, *Transformations & Fusions*, *Dragon Balls & Items*) with live objective completion + free sandbox sparring, persistent Rematch Scoreboard, and shareable 800×450 PNG **Victory Card**
+- **In-Game Localization (`PT-BR` / `EN`), Internal Compendium Wiki & Unified Career Profile (`v16.3a – v16.3b`):**
+  - Instant language switcher in the Main Menu & Pause screen + searchable 5-tab **Dragon Arena Compendium** (*13 Races*, *5 Classes*, *Moves & Mechanics*, *86-Fighter Catalog*, and *✨ What If...?*).
+  - **Unified Career Profile (`da_profile_v1`):** Tracks win rate, streak, favorite/lethal fighters, favorite arena & player archetype, all-time records, **Brotato-style Difficulty Seals** (`bronze`/`prata`/`ouro`/`rubi` on Selection cards), and a compact **`DA-PROFILE-...` Cross-Device Code (PC ↔ Mobile)** + `.json` export/import.
+  - **Story Mode "Tenkaichi Tournaments" Tab:** Replay 8 classic tournament finals with free **Side A / Side B** selection and per-side completion.
+  - **Unlockable `"✨ E Se...? (Fanbase / Non-Canon)"` Roster:** 6 bonus fighters (*Zaiko / Xicor*, *Majin Broly*, *Goku Black Rosé Kaioken*, *Gohan SSJ4*, *Vegeta Ultra Ego*, *Raditz SSJ*) unlocked via Hard-difficulty achievements (or toggled via Free Mode in the Profile).
+- **Anime-Style BGM, Tournament Announcer & Bilingual Saga Narrator (`v16.4`):**
+  - **Per-Menu & Per-Arena BGM (`BGM_TRACKS`):** Smooth `0.6s` crossfades between `menu` and all 8 arenas (`assets/audio/bgm/`), with optional procedural ambient synth fallback or clean silence when `.mp3`/`.ogg` files are absent.
+  - **Tournament Announcer & Saga Narrator (`VOICE_CLIPS` — Suno & ElevenLabs Ready):** Bilingual (`PT-BR` / `EN`) combat callouts (`fight`, `ko`, `beam_clash`, `power_clash`, `combo_breaker`, `shenron`, `victory`) and Story Mode saga intros (`assets/audio/voice/`), with automatic ~35% BGM ducking, anti-spam cooldowns, and auto-silence at `2x`/`4x` Spectator speed.
+  - **3-Channel Independent Audio Mixer (`da_audio_v1`):** Separate **Music (BGM)**, **Voices & Narrator**, and **Sound Effects (SFX)** sliders, Story Narrator toggle, and quick preview buttons in both the Main Menu (`🔊 Audio & Music`) and Pause screen, plus `100%` procedural Web Audio SFX fallback.
+- **Anime 2.5D Art Direction, Historical Story Stages & Custom Sprite Sheets (`v16.5`):**
+  - **2.5D Vector Art Upgrade:** Dynamic velocity/combat lean (`computeFighterLeanAngle`), crisp 2-tone cel-shading across fighters and parallax arenas, reactive facial expressions (`focused`, `effort`, `intense`, `pain`), and layered cel-shaded auras.
+  - **7 Faithful Story Mode Historical Scenes (`STORY_SCENES`):** Dedicated backdrops, ground layers, and BGM pairings for *Korin Tower* (`torre_karin`), *Snowy Muscle Tower* (`torre_musculo`), *Planet Vegeta Orbit* (`orbita_vegeta`), *Tree of Might* (`arvore_sagrada`), *New Planet Vegeta* (`novo_vegeta`), *Crystal Dimension* (`dimensao_janemba`), and *Other World Celestial Arena* (`arena_outro_mundo`).
+  - **Optional Sprite Sheet Support (`window.DA_CUSTOM_SPRITES` / PixelLab):** Plug in per-fighter sprite sheets with state-mapped animations and automatic fallback to the procedural 2.5D vector engine.
+- **Developer Lab (`dev-lab.html`):** Standalone 60Hz simulation & engineering suite featuring headless batch balance testing, Race × Class matrices, CSV telemetry export, QA Integrity Auditor, plus live **Visual Hitbox Inspector & Frame Stepper** (`1/60s`) and **AI Brain X-Ray** (`aiDebug` live decision tracer).
 
 ---
 
@@ -81,21 +95,29 @@ Here is what is already live and what I am building next:
 - [x] **`v15.0 – v15.5b`:** Full 86-fighter canonical roster across 13 races, Movies & Specials saga, compact keyboard PvP remapping, responsive Multi-Touch mobile controls (Left/Right-handed), and installable PWA support.
 - [x] **`v16.0`:** Open-source release (`MIT`), initial documentation, modding template, and GitHub Pages deployment.
 - [x] **`v16.1`:** Human vs. CPU combat polish (**Combo Breaker** in `L`, calibrated `108px` grab range with startup window, humanized AI reaction delay, staircase Story Mode difficulty, impact *hitstop*, non-intrusive body Ki/Guard cues, and clean descriptive Fighter Selection cards).
-
-### 🔨 Planned Updates (Coming Soon)
-- [ ] **`v16.2` — UI/UX Overhaul, Multi-Bar HP & Fluid Combat Clashes:**
-  - Clean 4-pillar Main Menu (*Story*, *Battle*, *Tournaments*, *Wiki & Training*) + decluttered Fighter Select with collapsible *"Match Rules"* drawer and mobile landscape prompt.
+- [x] **`v16.2` — UI/UX Overhaul, Multi-Bar HP & Fluid Combat Clashes:**
+  - Clean 4-pillar Main Menu (*Story*, *Battle*, *Tournaments*, *Practical Training*) + utility bar, Saga filter tabs, collapsible *"⚙️ Match Rules"* drawer, scrollable Story Mode on mobile, touch-aware UI, and landscape orientation guard.
   - **Multi-Bar Health System (`1–5 HP Bars`) + Dynamic Timer (`60s + 30s per extra bar`)** for longer, dramatic battles without breaking damage math.
   - **Power Clash (`U` vs `U` in `1.2s`)**, simultaneous Melee Clashes, Dragon Pursuit follow-ups, Z-Vanish Wars (up to 2 exchanges), moving Ki Deflects, and temporary ground craters.
-  - Modular **Practical Training** in 6 jargon-free categories + persistent Rematch Scoreboard & shareable **Victory Card**.
-- [ ] **`v16.3` — In-Game Compendium Wiki, Career Profile & `"What If...? (Fanbase)"` Unlockables:**
-  - Searchable internal Wiki detailing all 13 races, 5 classes, move archetypes, and all 86 fighters.
-  - Unified Career Profile (`PC ↔ Mobile` transfer code + JSON), match history/favorites, *Brotato*-style difficulty borders on every fighter, and a dedicated non-canon **`"What If...? (Fanbase)"`** unlockable roster (*Zaiko/Xicor*, *Majin Broly*, *Gohan SSJ4*, *Vegeta Ultra Ego*, etc.).
-  - **Story Mode Tournament Finals Tab:** Play either side of iconic *Tenkaichi Budokai* finals.
-- [ ] **`v16.4` — Anime-Style Background Music (BGM) System:**
-  - Dedicated BGM player with smooth crossfades between menus and arenas, separate Music/SFX volume sliders, and support for custom `.mp3`/`.ogg` tracks.
-- [ ] **`v16.5` — Anime 2.5D Vector Art Upgrade & Episode-Specific Story Stages:**
-  - Dynamic articulated fighter poses, 2-tone cel-shading, parallax arena depth, and faithful Story Mode stages (*Karin Tower*, *Planet Vegeta Orbit*, *Tree of Might*, *Other World Tournament*, etc.).
+  - Modular **Practical Training** in 6 jargon-free categories + Smart Hints + persistent **Rematch Scoreboard** & shareable **Victory Card** (`800×450` PNG).
+- [x] **`v16.3a` — In-Game Localization (`PT-BR` ↔ `EN`) & Internal Compendium Wiki (`4 Tabs`):**
+  - Full `PT-BR` / `EN` dictionary (`IDIOMAS`) + `window.DA.t()` / `setLanguage()` with quick toggle in the Main Menu & Pause overlay, translating menus, rules, races, classes, combat callouts, Smart Hints, Victory Card, and Story Mode intros.
+  - Searchable **`Compêndio Dragon Arena`** modal accessible from both the Main Menu (*Wiki & Training*) and the Pause menu with 4 tabs: **13 Races**, **5 Classes**, **Moves & Mechanics**, and **Fighter Catalog (86 fighters)**.
+- [x] **`v16.3b` — Unified Career Profile (`PC ↔ Mobile`), Brotato Seals, Story Finals & `"What If...? (Fanbase)"` Unlockables:**
+  - Unified Career Profile (`da_profile_v1` with `#profileModal`, curiosities, all-time records, `.json` backup, and compact **`DA-PROFILE-...` PC ↔ Mobile transfer code**).
+  - **Brotato-style Difficulty Seals** (`bronze` / `prata` / `ouro` / `rubi`) rendered on Selection cards & Profile (preserving clean visuals in combat arena).
+  - **9th Story Mode Tab ("🏆 Torneios Tenkaichi Budokai")** with free Side A / Side B choice and individual per-side completion.
+  - **6 Unlockable `"✨ E Se...? (Fanbase / Non-Canon)"` Fighters** + **QA Integrity Auditor** inside [`dev-lab.html`](dev-lab.html).
+- [x] **`v16.4` — Anime-Style BGM, Tournament Announcer, Saga Narrator & 3-Channel Audio Mixer:**
+  - `BGM_TRACKS` & `VOICE_CLIPS` catalogs in [`dados.js`](dados.js) with `0.6s` crossfades between Menu and Arenas, ~35% BGM ducking during voice lines, bilingual (`PT-BR` / `EN`) announcer & Story Narrator, `2x`/`4x` Spectator auto-silence, and silent procedural fallback when external `.mp3` files are absent.
+  - Independent **BGM / Voices & Narrator / SFX** sliders persisted in `da_audio_v1`, plus `window.DA_CUSTOM_AUDIO` and `window.DA_CUSTOM_VOICE` modding hooks.
+
+- [x] **`v16.5` — Anime 2.5D Art Upgrade, Historical Story Stages, Sprite Sheet Hooks & Dev Lab Inspectors:**
+  - Dynamic velocity/attack lean, 2-tone cel-shading, dynamic facial expressions (`focused` / `effort` / `intense` / `pain`), and layered cel-shaded auras in [`render.js`](render.js).
+  - 7 faithful Story Mode historical scenes (`STORY_SCENES`) wired via `sceneId` on `STORY_SAGAS` episodes, plus optional `window.DA_CUSTOM_SPRITES` (PixelLab-ready) sprite sheet support with automatic vector fallback.
+  - Live **Visual Hitbox Inspector & Frame Stepper (`1/60s`)** and **AI Brain X-Ray** (`window.DA.debugOverlay = { hitboxes, aiTracer }` + `window.DA.stepDebugFrame()`) inside [`dev-lab.html`](dev-lab.html).
+
+### 🔨 Planned Updates (Coming Soon)
 - [ ] **`v17.0` — Online Multiplayer (`1v1` & `2v2 Co-op` via Room Code):**
   - Serverless Peer-to-Peer (WebRTC) rooms playable directly on GitHub Pages using a 5-letter invite code.
 - [ ] **`v17.2 – v17.5+` — Optional Cloud Save (`Supabase`), Match Analytics & Final Competitive Balance:**
@@ -111,13 +133,13 @@ Dragon Arena 2D uses a strict **zero-bundler, global namespace (`window.DA`)** a
 dragon-arena-2d/
 ├── index.html        # Main game shell, responsive menus, HUD, touch overlay & script loader
 ├── dados.js          # Catalogs (Races, Classes, 143 Skills, 86 Fighters, Sagas) & state helpers
-├── audio.js          # Procedural Web Audio API synthesizer & custom audio hooks
-├── render.js         # 2D cel-shaded Canvas renderer, avatars, HUD, radar & beam clashes
+├── audio.js          # 3-channel audio mixer (BGM crossfade, Announcer/Narrator ducking & Web Audio SFX)
+├── render.js         # Anime 2.5D cel-shaded renderer, 7 Story scenes, custom sprites & hitbox debug overlay
 ├── efeitos.js        # Dynamic multi-fighter camera, screen shake & particle VFX
 ├── fisica.js         # 360° flight physics, height fall damage, Dragon Balls & arena drops
-├── ia.js             # Class-driven AI state machine, racial moods & reaction profiles
-├── combate.js        # Main game loop, input handling, hitboxes, Combo Breaker & tournaments
-├── dev-lab.html      # Isolated headless benchmark & balance analysis tool
+├── ia.js             # Class-driven AI state machine, racial moods, reaction profiles & aiDebug tracer
+├── combate.js        # Main game loop, stepDebugFrame, hitboxes, Combo Breaker & tournaments
+├── dev-lab.html      # Balance Lab, QA Auditor, Visual Hitbox Inspector, Frame Stepper & AI Brain X-Ray
 ├── manifest.json     # PWA manifest (fullscreen landscape mobile app)
 ├── sw.js             # Service Worker for offline caching
 ├── MODDING_GUIDE.md  # Step-by-step guide to adding content or creating total conversions
@@ -129,7 +151,7 @@ dragon-arena-2d/
 ## 💻 Running Locally & Offline Play
 
 - **Zero-Build Local Play (`file://`):** Clone this repository or download the ZIP archive and double-click [`index.html`](index.html) to launch the game directly in any modern browser — no Node.js, bundler, or local HTTP server required.
-- **Developer Balance Lab (`dev-lab.html`):** Open [`dev-lab.html`](dev-lab.html) directly via `file://` to run deterministic 60Hz headless simulations (`Mulberry32` PRNG), benchmark all 86 fighters, generate the 13×5 Race × Class matrix, run batch 1v1 duels, and export CSV telemetry.
+- **Developer Balance & Inspection Lab (`dev-lab.html`):** Open [`dev-lab.html`](dev-lab.html) directly via `file://` to run deterministic 60Hz headless simulations (`Mulberry32` PRNG), benchmark the roster, generate the 13×5 Race × Class matrix, run batch 1v1 duels, export CSV telemetry, or switch to **Mode 4 (Visual Inspector, Frame Stepper & AI Brain X-Ray)** to step combat frame-by-frame (`1/60s`) with live hurtboxes/hitboxes and AI decision logs.
 - **Installable Mobile PWA:** Visit the [live GitHub Pages app](https://77near77.github.io/dragon-arena-2d/) over HTTPS so [`manifest.json`](manifest.json) and [`sw.js`](sw.js) register automatically, then tap **"Add to Home Screen / Install"** (Android Chrome/Edge or iOS Safari) for fullscreen landscape offline play. Story Mode progress and custom keybindings are saved locally in `localStorage` (with JSON export/import).
 
 ---

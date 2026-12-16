@@ -2,10 +2,10 @@
 
 🌐 **English** | [Português (BR)](MODDING_GUIDE.pt-BR.md)
 
-# 🛠️ Modding & Total Conversion Guide — Dragon Arena 2D (`v16.1`)
+# 🛠️ Modding & Total Conversion Guide — Dragon Arena 2D (`v16.5`)
 
 [![Engine](https://img.shields.io/badge/Engine-window.DA_(Zero--Build)-f7df1e?style=for-the-badge)](#golden-rule-windowda-without-es-modules-importexport)
-[![Version](https://img.shields.io/badge/Version-v16.1-ff6b00?style=for-the-badge)](#global-combat-balance-constants-config--v161)
+[![Version](https://img.shields.io/badge/Version-v16.5-ff6b00?style=for-the-badge)](#global-combat-balance-constants-config--v165)
 [![Status](https://img.shields.io/badge/Status-Active_Development-2ea44f?style=for-the-badge)](README.md#-public-roadmap--development-status)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
@@ -15,7 +15,7 @@
 
 </div>
 
-> **Note:** Dragon Arena 2D is in **active development** (`v16.1`). Upcoming updates (`v16.2+`) will continue expanding combat mechanics, visuals, audio, and modding hooks. All JavaScript object keys, array names, and engine enum strings below match the live codebase verbatim.
+> **Note:** Dragon Arena 2D is in **active development** (`v16.5`). Upcoming updates (`v17.0+`) will continue expanding online multiplayer, combat mechanics, visuals, audio, and modding hooks. All JavaScript object keys, array names, and engine enum strings below match the live codebase verbatim.
 
 ---
 
@@ -25,7 +25,7 @@
 - [Step 1: Add a New Race in `RACAS` & Heavy `[U]` Signature in `PESADOS_U`](#step-1-add-a-new-race-in-racas--heavy-u-signature-in-pesados_u)
 - [Step 2: Create Skills in `HABILIDADES` (`dados.js`)](#step-2-create-skills-in-habilidades-dadosjs)
 - [Step 3: Register a New Fighter (`PERSONAGENS`, `TRANSFORMACOES_E_RECURSOS`, `PERFIL_PERSONAGEM`)](#step-3-register-a-new-fighter-personagens-transformacoes_e_recursos-and-perfil_personagem)
-- [Step 4: Vector Visuals / Portraits in `render.js` & Balance Validation in `dev-lab.html`](#step-4-vector-visuals--portraits-in-renderjs--balance-validation-in-dev-labhtml)
+- [Step 4: Vector Visuals, Custom Sprite Sheets (`window.DA_CUSTOM_SPRITES`) & `dev-lab.html` Inspectors](#step-4-vector-visuals-custom-sprite-sheets-windowda_custom_sprites--dev-labhtml-inspectors)
 - [Converting the Engine to Another Anime or Original Universe](#converting-the-engine-to-another-anime-or-original-universe)
 
 ---
@@ -54,17 +54,26 @@ Every `.js` module uses the **IIFE** pattern sharing the single global `window.D
 ### Mandatory `<script>` Load Order
 - **In [`index.html`](index.html):**
   `dados.js` → `audio.js` → `render.js` → `efeitos.js` → `fisica.js` → `ia.js` → `combate.js` → inline UI controller.
-- **In [`dev-lab.html`](dev-lab.html) (Headless 60Hz mode):**
-  Defines `window.DA_HEADLESS_LAB = true` and stubs (`render`, `resizeCanvas`, `updateCamera`) before loading `dados.js` → `audio.js` → `efeitos.js` → `fisica.js` → `ia.js` → `combate.js` (**without** `render.js`).
+- **In [`dev-lab.html`](dev-lab.html) (Headless Batch + Visual Inspector):**
+  Defines `window.DA_HEADLESS_LAB = true` and loads scripts in standard order (`dados.js` → `audio.js` → `render.js` → `efeitos.js` → `fisica.js` → `ia.js` → `combate.js`) with a live `<canvas id="gameCanvas">` for Mode 4 (`VISUAL_INSPECTOR`), while Modes 1–3 skip rendering to run headless 60Hz batches at full speed.
 
 > **Tip:** Always guard `document` access with `typeof document !== "undefined"` inside data and logic functions to preserve compatibility with the headless simulator and Node-based tests.
 
-### Global Combat Balance Constants (`CONFIG` — `v16.1`)
-In [`dados.js`](dados.js), the `CONFIG` object centralizes core pacing and combat fairness parameters:
+### Global Combat Balance Constants (`CONFIG` — `v16.5`), `TRAINING_CATEGORIES`, `BGM_TRACKS`, `VOICE_CLIPS` & Localization (`IDIOMAS`)
+In [`dados.js`](dados.js), the `CONFIG` object centralizes core pacing, multi-bar HP, and clash parameters:
+- `hpBarsDefault` (`2`), `hpBarsLongModeDefault` (`3`), `hpBarColors`: default HP bar counts (`1–5`) for standard vs. 2v2/Dragon Ball modes (`timer = 60 + (hpBars - 1) * 30` seconds).
+- `powerClashWindow` (`0.20`), `powerClashDuration` (`1.20`), `powerClashRange` (`115`): `[U]` vs `[U]` **Power Clash** timing window, mash duration, and max trigger distance.
+- `meleeClashDuration` (`0.45`), `meleeClashKiGain` (`8`), `meleeClashWindow` (`0.08`): simultaneous melee exchange freeze and Ki bonus.
+- `dragonPursuitWindow` (`0.45`), `dragonPursuitKiCost` (`10`): follow-up dash window and Ki cost after heavy knockback/throws.
+- `vanishWarWindow` (`0.30`), `vanishWarMaxExchanges` (`2`): counter-teleport chain window and max exchanges.
 - `grabRangeBase` (`108`): base pixel reach for the `[U]` grab (Namekians apply `1.35×` ≈ `146 px`).
 - `grabStartup` (`0.11`): startup time in seconds (`110ms`) before the grab connects, allowing fast `[J]` light attacks to interrupt the exchange.
 - `comboBreakerKiCost` (`22`), `comboBreakerCooldown` (`4.5`), `comboBreakerMinHits` (`2`), `comboBreakerInvuln` (`0.35`): **Combo Breaker** rules when pressing `[L]` during *hitstun*.
 - `hitstopLightFinal` (`0.035`), `hitstopHeavy` (`0.065`), `hitstopUltimate` (`0.090`): brief impact freeze frames on the 4th `[J]` hit, `[U]` heavy attacks / *Perfect Parry*, and Ultimate techniques.
+- `TRAINING_CATEGORIES` (array in [`dados.js`](dados.js)): defines the 6 Practical Training categories (`id`, `titulo`, `icone`, `descricao`, `objetivos: [{ id, texto }]`), tracked automatically by `DA.completeTrainingObjective(objId)` in [`combate.js`](combate.js).
+- **Internationalization (`IDIOMAS` & `window.DA.t(key, vars)`):** [`dados.js`](dados.js) exposes the modular `IDIOMAS` dictionary (`"pt-BR"` and `"en"`), `LANG_STORAGE_KEY` (`"da_lang_v1"`), `DA.getLanguage()`, `DA.setLanguage(lang)`, `DA.t(key, vars)`, and `DA.applyTranslations(rootEl)`.
+  - To add a new language (for example Spanish `"es"`), add an `"es": { ... }` key map inside `IDIOMAS` copying all keys from `"en"`, allow `"es"` inside `normalizeLanguage(lang)`, and wire your toggle button to call `window.DA.setLanguage("es")`.
+  - Any DOM element with `data-i18n="some.key"` (or `data-i18n-placeholder` / `data-i18n-title`) updates automatically when `DA.applyTranslations()` runs, and combat callouts in [`combate.js`](combate.js) resolve dynamically through `DA.t(key, vars)`. For Story Mode dialogues, add optional `textoEn` (or localized `tituloEn` / `subtituloEn` / `descricaoEn`) on episode entries read by `DA.getStoryEpisode(...)`.
 
 ---
 
@@ -397,30 +406,68 @@ solaris_prime: {
 
 ---
 
-## Step 4: Vector Visuals / Portraits in `render.js` & Balance Validation in `dev-lab.html`
+## Step 4: Vector Visuals, Custom Sprite Sheets (`window.DA_CUSTOM_SPRITES`) & `dev-lab.html` Inspectors
 
-### 4.1. How Vector Rendering Works in [`render.js`](render.js)
+### 4.1. How Vector Rendering Works in [`render.js`](render.js) (Anime 2.5D)
 Even without editing `render.js`, every new fighter automatically receives:
 - **Body & proportions** from `silhueta` (`SILHOUETTE_METRICS`: `padrao`, `gordo`, `esbelto`, `pequeno`, `gigante`, `musculoso`, `oozaru`).
+- **Anime 2.5D kinematics & shading:** velocity/combat lean (`computeFighterLeanAngle`), 2-tone cel-shading (`celShadow` / `celLight`), reactive facial expressions via `getFighterExpression` (`focused`, `effort`, `intense`, `pain`), and layered cel-shaded auras (`renderCelShadedAuraFlames`).
 - **Outfit, trim, hair, and skin palette** from `corPrimaria`, `corSecundaria`, `corCabelo`, and `corPele`.
 - **Circular Fighter Select avatar** auto-generated via `generateFighterAvatarDataURL(...)`.
 - **Dynamic HUD portrait** drawn in real time by `drawFighterPortrait(...)`, reacting to damage, transformations, and combat mood.
 
-To add bespoke visual traits (cape, helmet, scar, unique hairstyle, halo, etc.), open [`render.js`](render.js) and locate `drawFighterBody(...)` (around line `1518`):
+To add bespoke visual traits (cape, helmet, scar, unique hairstyle, halo, etc.), open [`render.js`](render.js) and locate `drawFighterBody(...)`:
 1. Create a flag from `estiloVisual` (which receives `personagem.id`):
    ```js
    const isSolaris = estiloVisual === "solaris_prime";
    ```
-2. Use `isSolaris` when drawing the torso/armor or inside the hair & accessories block (around lines `3695–4550`, where `raca.estiloCabelo` and `estiloVisual` are handled). Because both `generateFighterAvatarDataURL` and `drawFighterPortrait` also call `drawFighterBody`, your custom artwork appears in **combat**, the **HUD**, and the **roster card** automatically.
+2. Use `isSolaris` when drawing the torso/armor or inside the hair & accessories block (where `raca.estiloCabelo` and `estiloVisual` are handled). Because both `generateFighterAvatarDataURL` and `drawFighterPortrait` also call `drawFighterBody`, your custom artwork appears in **combat**, the **HUD**, and the **roster card** automatically.
 
-### 4.2. Balance Validation in [`dev-lab.html`](dev-lab.html)
+### 4.2. Optional Custom Sprite Sheets (`window.DA_CUSTOM_SPRITES` — PixelLab Ready)
+In `v16.5`, you can override any fighter's vector body with a custom sprite sheet (e.g., exported from PixelLab) using `window.DA_CUSTOM_SPRITES`, keyed by fighter `id` (or `estiloVisual` / `raca.id`):
+
+```js
+const spriteImg = new Image();
+spriteImg.src = "assets/sprites/solaris_sheet.png";
+
+window.DA_CUSTOM_SPRITES = window.DA_CUSTOM_SPRITES || {};
+window.DA_CUSTOM_SPRITES.solaris_prime = {
+    img: spriteImg,
+    frameWidth: 64,
+    frameHeight: 64,
+    targetHeight: 74,     // Optional: rendered height in arena units (default: 74)
+    flipDefault: false,   // Optional: mirror horizontally if sprite faces left by default
+    animations: {
+        idle:    { row: 0, col: 0, frames: 4, fps: 8 },
+        dash:    { row: 1, col: 0, frames: 4, fps: 12 },
+        attack:  { row: 2, col: 0, frames: 4, fps: 14 },
+        heavy:   { row: 3, col: 0, frames: 4, fps: 12 },
+        special: { row: 4, col: 0, frames: 4, fps: 12 },
+        guard:   { row: 5, col: 0, frames: 2, fps: 6 },
+        charge:  { row: 6, col: 0, frames: 4, fps: 10 },
+        hit:     { row: 7, col: 0, frames: 2, fps: 10 },
+        ko:      { row: 8, col: 0, frames: 1, fps: 1 }
+    }
+};
+```
+- **State Mapping:** `resolveCustomSpriteAnimKey` checks exact `ESTADOS` keys first (e.g., `ATACANDO_J`, `DEFENDENDO`, `KO`) and then falls back to semantic aliases (`ko`, `hit`, `charge`, `guard`, `dash`, `special`, `heavy`, `attack`, `idle`). Each animation entry also accepts explicit pixel offsets `{ x, y, frames, fps }`.
+- **Automatic Vector Fallback:** When no entry exists for a fighter, or `cfg.img` is missing/still loading (`!cfg.img.complete || cfg.img.naturalWidth <= 0`), `tryRenderCustomSprite` returns `false` and the engine seamlessly falls back to `drawFighterBody(...)` with zero errors.
+
+### 4.3. Balance Validation, QA Auditor & Debug Inspectors (`dev-lab.html`)
 Before publishing your fighter or mod:
 1. Open [`dev-lab.html`](dev-lab.html) directly in your browser (`file://`).
-2. Start with **Mode 3: Batch 1v1 Duel**:
+2. Click **"🛡️ Auditor QA (Elenco, História & Idiomas)"** (`window.DA_DEV_LAB.runQaIntegrityAudit()`) to verify that every fighter (`PERSONAGENS` canonical + `whatIf: true` entries with optional `unlockRule: { anyIds, minDiff }`) has valid `racaId`, `classeId`, `especialId`, and `ultimateId`, every `STORY_SAGAS` episode points to real fighters/arenas, and `IDIOMAS["pt-BR"]` matches `IDIOMAS["en"]` with zero missing keys.
+3. **Visual Hitbox Inspector, Frame Stepper & AI Brain X-Ray (`v16.5`):**
+   Switch to **"4. 🔬 Inspetor Visual, Frame Stepper & Raio-X da IA"** (`VISUAL_INSPECTOR`) to debug combat hitboxes and AI decisions live on `<canvas id="gameCanvas">` across any `ARENAS` or `STORY_SCENES` stage, or drive the API directly from scripts/console:
+   - **`window.DA.debugOverlay = { hitboxes: false, aiTracer: false }`:**
+     - `hitboxes: true` renders translucent world-space overlays in `render.js` (**Green** = Hurtbox, **Red** = active melee/spin/elastic/beam/projectile/AoE Hitbox, **Yellow dashed** = `[U]` Grab reach, **Purple** = Colossus/Oozaru back-cut weak zone) plus the screen-space legend. Zero allocations when `false`.
+     - `aiTracer: true` enables zero-overhead AI telemetry in `ia.js`, populating `fighter.aiDebug = { state, action, reason, reactionDelayMs, distance, kiPct, guardPct, recentLog }` (capped at the last `20` state/action/reason transitions). Automatically cleared to `null` when disabled or on `resetMatch()`.
+   - **`window.DA.stepDebugFrame(dt = 1 / 60)`:** Advances exactly one fixed simulation tick (`stepSimulation`) even while paused (`gameState.paused === true`), re-renders the canvas, and returns `{ simFrame, time }`.
+4. Then start with **Mode 3: Batch 1v1 Duel**:
    - Pit your new fighter against roster benchmarks (e.g., `goku_fim`, `vegeta_z`, `super_buu`).
    - Set **20** or **50 fights**, enable **Side Mirroring (`P1 ↔ P2`)**, and enter a **PRNG Seed** (e.g., `v16-test`) for deterministic, reproducible runs.
-3. Next, run **Mode 1: Official Roster Benchmark** (or filter by race/class) and export the `.csv` telemetry.
-4. **Healthy balance targets:**
+5. Next, run **Mode 1: Official Roster Benchmark** (or filter by race/class) and export the `.csv` telemetry.
+6. **Healthy balance targets:**
    - Overall win rate between **45% and 55%** in neutral matchups.
    - `P1` vs `P2` symmetry close to **50% / 50%** with side mirroring enabled.
    - If a fighter is over- or under-performing, tweak multipliers in `PERFIL_PERSONAGEM` or `TRANSFORMACOES_E_RECURSOS` and re-run with the exact same seed to measure the delta.
@@ -434,6 +481,24 @@ Because core combat mechanics (360° flight, combos, *Parry*, *Beam Clash*, heig
 1. **Arenas ([`dados.js`](dados.js) → `ARENAS`):** replace stage names and color palettes (`skyStops`, `groundTop`, `farMountainColor`, `rockColor`) to match your world.
 2. **Races & Classes (`RACAS`, `CLASSES`, `PESADOS_U`):** repurpose races into clans, factions, or fighting styles (e.g., *Shinobi*, *Soul Reapers*, *Hunters*, *Mechs*).
 3. **Roster, Skills & Transformations (`PERSONAGENS`, `HABILIDADES`, `TRANSFORMACOES_E_RECURSOS`, `FUSOES`):** swap out the 86 fighters and 143 skills for your own characters, forms, and fusion pairs.
-4. **Campaign (`STORY_SAGAS`):** author custom sagas, episodes, pre-fight dialogues, and special match rules.
-5. **Custom Audio ([`audio.js`](audio.js)):** alongside the built-in Web Audio synthesizer, you can define `window.DA_CUSTOM_AUDIO = { beam_fire: "sfx/my_beam.mp3", transform: "sfx/my_transform.ogg" }` (any unmapped key automatically falls back to procedural audio).
+4. **Campaign & Historical Story Scenes (`STORY_SAGAS` & `STORY_SCENES`):**
+   - Author custom sagas, episodes, pre-fight dialogues, and special match rules inside `STORY_SAGAS`.
+   - Bind an episode to a custom 2.5D Story Stage by setting `sceneId` on the episode object (for example, `sceneId: "orbita_vegeta"`). Built-in `STORY_SCENES` keys in [`dados.js`](dados.js):
+     - `torre_karin` (*Korin Tower*)
+     - `torre_musculo` (*Snowy Muscle Tower*)
+     - `orbita_vegeta` (*Planet Vegeta Orbit*)
+     - `arvore_sagrada` (*Tree of Might*)
+     - `novo_vegeta` (*New Planet Vegeta*)
+     - `dimensao_janemba` (*Crystal Dimension*)
+     - `arena_outro_mundo` (*Other World Celestial Arena*)
+   - Each entry in `STORY_SCENES` defines `{ id, nomePt, nomeEn, trackBgm }`. When an episode has `sceneId`, `gameState.storySceneId` routes [`render.js`](render.js) (`renderStorySceneBackdrop` / `renderStorySceneGround`) and [`audio.js`](audio.js) (`trackBgm`) automatically, while episodes without `sceneId` render their standard `arenaId`.
+5. **Custom Audio, BGM & Voice Packs ([`audio.js`](audio.js) & [`dados.js`](dados.js)):**
+   - **Default Folder Layout (Suno & ElevenLabs Ready):**
+     - `assets/audio/bgm/` — `menu_theme.mp3`, `arena_tenkaichi.mp3`, `arena_namek.mp3`, `arena_namek_chamas.mp3`, `arena_vale.mp3` (fallback), `arena_sala_tempo.mp3`, `arena_cell.mp3`, `arena_supremo.mp3`, `arena_torneio_poder.mp3` (mapped in `DA.BGM_TRACKS`).
+     - `assets/audio/voice/announcer/{pt-BR|en}/` — `fight.mp3`, `ko.mp3`, `beam_clash.mp3`, `power_clash.mp3`, `combo_breaker.mp3`, `shenron.mp3`, `victory.mp3` (mapped in `DA.VOICE_CLIPS.announcer`).
+     - `assets/audio/voice/narrator/{pt-BR|en}/` — `<sagaId>.mp3` (`saga_classico.mp3`, ..., `saga_torneios.mp3`, mapped in `DA.VOICE_CLIPS.narrator`).
+   - **Runtime Hooks (`window.DA_CUSTOM_AUDIO` & `window.DA_CUSTOM_VOICE`):**
+     - Override SFX or BGM via `window.DA_CUSTOM_AUDIO = { beam_fire: "sfx/my_beam.mp3", bgm_menu: "music/my_menu.ogg" }`.
+     - Override localized voice lines via `window.DA_CUSTOM_VOICE = { fight: { "pt-BR": "voice/lutar.mp3", "en": "voice/fight.mp3" }, narrator: { saga_classico: "voice/intro.mp3" } }`.
+     - Missing `.mp3`/`.ogg` files fail silently with zero console errors, activating either procedural Web Audio SFX/ambient fallback or clean silence.
 6. **PWA (`manifest.json` & `sw.js`):** update `name`, `short_name`, and `CACHE_NAME` before deploying your fork or conversion to GitHub Pages.

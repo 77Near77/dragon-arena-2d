@@ -2,7 +2,7 @@
 
 🌐 [English](README.md) | **Português (BR)**
 
-# 🐉 Dragon Arena 2D — `v16.1`
+# 🐉 Dragon Arena 2D — `v16.5`
 
 **Arena Fighter 2D de voo livre 360° em HTML5 Canvas e JavaScript puro — Open Source, Zero Dependências, Offline (`file://`) & PWA Ready.**
 
@@ -70,6 +70,32 @@ O jogo possui **3 predefinições de teclado** (`SOLO_CLASSICO`, `COMPACTO_TKL` 
 
 ## ⚡ Destaques das Mecânicas
 
+- **Direção de Arte Anime 2.5D, Cenários Históricos da Campanha & Sprite Sheets (`v16.5`):**
+  - **Upgrade Visual Anime 2.5D:** inclinação dinâmica por velocidade e ataque (`computeFighterLeanAngle`), *cel-shading* em 2 tons nos lutadores e arenas em parallax, expressões faciais reativas (`focused`, `effort`, `intense`, `pain`) e auras em múltiplas camadas.
+  - **7 Cenários Históricos Fiéis no Modo História (`STORY_SCENES`):** fundos, solos e trilhas dedicados para *Torre de Karin* (`torre_karin`), *Torre Músculo Nevada* (`torre_musculo`), *Órbita do Planeta Vegeta* (`orbita_vegeta`), *Árvore Sagrada* (`arvore_sagrada`), *Planeta Novo Vegeta* (`novo_vegeta`), *Dimensão das Esferas de Cristal* (`dimensao_janemba`) e *Arena Celestial do Outro Mundo* (`arena_outro_mundo`).
+  - **Suporte Opcional a Sprite Sheets (`window.DA_CUSTOM_SPRITES` / PixelLab):** substitua qualquer lutador por folhas de sprites mapeadas por estado de combate, com *fallback* automático para o motor vetorial 2.5D quando ausente.
+- **Ferramentas de Engenharia no [`dev-lab.html`](./dev-lab.html) (`v16.5`):**
+  - **Visual Hitbox Inspector & Frame Stepper (`1/60s`):** aba dedicada (`4. 🔬 Inspetor Visual, Frame Stepper & Raio-X da IA`) com renderização ao vivo de *hurtboxes*, *hitboxes* ativas, alcance do agarrão `[U]` e ponto fraco dorsal de Colossos, além de pausa e avanço quadro a quadro (`DA.stepDebugFrame()`).
+  - **AI Brain X-Ray (`aiDebug`):** painel em tempo real exibindo estado da IA, `reactionDelayMs`, distância, Ki %, Guarda %, ação, motivo e histórico das últimas 20 decisões (`recentLog`).
+- **Trilha Sonora Ambiente (BGM por Menu e Arena), Locutor de Torneio & Narrador de Sagas (`v16.4`):**
+  - **Motor BGM com Crossfade (`BGM_TRACKS`):** reprodução contínua com transição suave (`0.6s`) entre o Menu Principal e todas as 8 arenas (`assets/audio/bgm/`), com fallback ambiente procedural opcional ou silêncio limpo quando os arquivos `.mp3`/`.ogg` não estiverem presentes.
+  - **Locutor de Arena & Narrador Bilíngue (`VOICE_CLIPS` — Pronto para Suno & ElevenLabs):** chamadas de combate (`fight`, `ko`, `beam_clash`, `power_clash`, `combo_breaker`, `shenron`, `victory`) e introduções das Sagas no Modo História em `PT-BR` e `EN` (`assets/audio/voice/`), com *ducking* automático (~35% na BGM durante a fala), anti-spam e silenciamento automático em velocidade `2x`/`4x` do Modo Espectador.
+  - **Mixer de 3 Volumes Independentes (`da_audio_v1`):** sliders separados para **Música (BGM)**, **Vozes & Narrador** e **Efeitos Sonoros (SFX)**, seletor de Narrador no Modo História e botões de pré-escuta no Menu Principal (`🔊 Áudio & Música`) e na tela de Pausa.
+- **Perfil Único de Carreira (`PC ↔ Celular`), Selos Estilo Brotato & Elenco Desbloqueável "E Se...?" (`v16.3b`):**
+  - **Perfil Unificado (`da_profile_v1`):** histórico consolidado, % de vitórias, maior sequência, lutador favorito/mais letal, arena/modo favorito, arquétipo de estilo, recordes históricos e transferência entre dispositivos por código compacto **`DA-PROFILE-...`** ou arquivo `.json`.
+  - **Selos de Dificuldade (Estilo Brotato):** bordas `bronze` (Fácil), `prata` (Médio), `ouro` (Difícil) e `rubi` (Difícil sem perder barra de HP) exibidas nos cards da Seleção e no Perfil (sem poluir o canvas de combate).
+  - **Aba "🏆 Torneios Tenkaichi Budokai" (9ª Aba do Modo História):** 8 finais clássicas com escolha livre de lado (**Jogar como A** ou **Jogar como B**), diálogos por lado e conclusão individual (`ladoA` / `ladoB`).
+  - **6 Lutadores Bônus "✨ E Se...? (Fanbase / Não-Canônico)":** *Zaiko / Xicor*, *Majin Broly*, *Goku Black Rosé Kaioken*, *Gohan SSJ4 (What-If)*, *Vegeta Ultra Ego* e *Raditz Super Saiyajin* (desbloqueáveis no Difícil ou via Modo Livre no Perfil).
+- **Idioma Dentro do Jogo (`🇧🇷 PT-BR` ↔ `🇺🇸 EN`) & Enciclopédia Interna ("Compêndio Dragon Arena" — `v16.3a`):**
+  - Seletor rápido de idioma no Menu Principal e na Tela de Pausa (persistido em `localStorage`), traduzindo menus, Regras da Luta, raças, classes, avisos da arena, Smart Hints, Card da Vitória e Modo História.
+  - **Compêndio Dragon Arena:** enciclopédia pesquisável com 4 abas (**13 Raças**, **5 Classes**, **Golpes & Mecânicas** e **Catálogo dos 86 Lutadores**), acessível a qualquer momento no Menu Principal e durante a Pausa.
+- **Barras de Vida Múltiplas (`1–5 Barras`) + Timer Dinâmico (`v16.2`):**
+  - Escolha de `1` a `5` barras de HP na gaveta **"⚙️ Regras da Luta"** com ajuste automático do timer (`60 + (hpBars - 1) × 30` segundos, ou `Infinito` manual) e proteção de seleção limpa com filtros por Saga.
+- **Disputa de Força (`[U]` vs `[U]` em `1.2s`), Choques & Perseguições (`v16.2`):**
+  - **Power Clash (`[U]` vs `[U]`):** esmague `[J]`/`[K]`/`[U]` para arremessar o oponente ao solo com cratera temporária.
+  - **Troca de Socos Simultâneos (`Melee Clash`)**, **Dragon Pursuit (`10 Ki`)**, **Z-Vanish Wars** (até 2 contra-teleportes seguidos) e **Ki Deflect** (devolve esferas de Ki em `2×` velocidade e `+25%` dano).
+- **Treino Prático em 6 Categorias, Placar de Revanche & Card da Vitória (`v16.2`):**
+  - Menu principal organizado em 4 pilares + barra utilitária, **Treino Prático** guiado por objetivos em 6 temas simples (com dicas contextuais inteligentes na 1ª luta), **Placar de Revanche Persistente** na sessão e geração de **Card da Vitória (`800×450` PNG)** compartilhável.
 - **Escape de Combo (`[L]` durante combo inimigo) & Combate Calibrado (`v16.1`):**
   - Ao receber 2+ hits corpo a corpo consecutivos em *hitstun*, pressionar `[L]` dispara o **Escape de Combo** (`22 Ki`, cooldown de `4.5s`, `0.35s` de invulnerabilidade), afastando o atacante sem causar dano.
   - Agarrão `[U]` calibrado para **`108 px`** (`1.35×` em Namekuseijin) com **`110ms` de startup** interrompível por golpes leves `[J]`, *hitstop* diferenciado (`35ms` no 4º hit, `65ms` em `[U]`/Parry e `90ms` na Suprema), sinais visuais limpos no corpo (Guarda Frágil `< 30% DEF` âmbar/vermelha pulsante e lampejo azul/dourado ao cruzar `50`/`80 Ki`), curva em escada no Modo História e **Ficha Descritiva** na Seleção (exibindo Raça/Passiva, Classe/Bônus e técnicas `[I]`/`[Seg. I]`/`[O]`).
@@ -93,21 +119,35 @@ O jogo possui **3 predefinições de teclado** (`SOLO_CLASSICO`, `COMPACTO_TKL` 
 
 ---
 
+## 🗺️ Roadmap Público & Marcos Concluídos
+
+### ✅ Marcos Concluídos
+- [x] **`v15.0 – v15.5b`:** Elenco completo com 86 lutadores em 13 raças, Saga Filmes & Especiais, layouts compactos 60%/TKL e controles Multi-Touch PWA.
+- [x] **`v16.0`:** Lançamento open-source (`MIT`), documentação bilíngue e guia de modding.
+- [x] **`v16.1`:** Escape de Combo `[L]`, alcance `[U]` calibrado (`108 px` / `110ms` startup), *hitstop* e fichas descritivas.
+- [x] **`v16.2` — Remodelação UI/UX Mobile & Desktop, Barras de Vida Múltiplas & Choques:** Menu em 4 pilares, gaveta **"⚙️ Regras da Luta"**, Barras de Vida Múltiplas (`1–5`) + Timer Dinâmico, Disputa de Força (`[U]` vs `[U]`), Modo História rolável no celular, Treino Prático em 6 categorias, Placar de Revanche Persistente e Card da Vitória (`PNG`).
+- [x] **`v16.3a` — Sistema de Idioma (`PT-BR` / `EN`) & Enciclopédia Interna ("Compêndio Dragon Arena"):** Seletor bilíngue completo via `window.DA.t()`/`IDIOMAS` no Menu e na Pausa, avisos de combate traduzidos e modal `#compendiumModal` pesquisável em 4 abas (*13 Raças*, *5 Classes*, *Golpes & Mecânicas* e *Catálogo de Lutadores*).
+- [x] **`v16.3b` — Perfil Único de Carreira (`PC ↔ Celular`), Selos Estilo Brotato, Finais Tenkaichi & Elenco "E Se...?":** Gerenciador `da_profile_v1` com código compacto `DA-PROFILE-...`, selos `bronze`/`prata`/`ouro`/`rubi`, 9ª aba de história com escolha de lado (`ladoA`/`ladoB`), 6 lutadores bônus `whatIf: true` e Auditor QA em [`dev-lab.html`](./dev-lab.html).
+- [x] **`v16.4` — Trilha Sonora Ambiente (BGM), Locutor de Torneio, Narrador de Sagas & 3 Sliders de Volume:** Catálogos `BGM_TRACKS` e `VOICE_CLIPS` em [`dados.js`](./dados.js), motor de crossfade `0.6s` e *ducking* (~35%) em [`audio.js`](./audio.js), chamadas bilíngues (`PT-BR`/`EN`) no combate e Modo História, silenciamento automático em `2x`/`4x`, persistência `da_audio_v1` e hooks `window.DA_CUSTOM_AUDIO` / `window.DA_CUSTOM_VOICE`.
+- [x] **`v16.5` — Direção de Arte Anime 2.5D, 7 Cenários Históricos (`STORY_SCENES`), Sprite Sheets & Inspetores no Dev Lab:** Inclinação dinâmica, *cel-shading* em 2 tons, expressões faciais reativas e auras em camadas em [`render.js`](./render.js); 7 cenários históricos vinculados por `sceneId` em `STORY_SAGAS`; suporte opcional a `window.DA_CUSTOM_SPRITES` (PixelLab) com fallback vetorial; e **Inspetor Visual de Hitboxes, Frame Stepper (`1/60s`) & Raio-X da IA** (`window.DA.debugOverlay` + `window.DA.stepDebugFrame()`) em [`dev-lab.html`](./dev-lab.html).
+
+---
+
 ## 🧩 Arquitetura Modular (`window.DA`) & Como Criar Variações
 
 Para funcionar tanto em **`file://`** (sem bloqueios de CORS de ES Modules) quanto em **GitHub Pages / PWA**, todo o motor usa scripts clássicos IIFE conectados por um único namespace compartilhado: `window.DA`.
 
 | Arquivo | Papel na Engine |
 | :--- | :--- |
-| [`dados.js`](./dados.js) | Catálogo completo (`RACAS`, `CLASSES`, `ARENAS`, `HABILIDADES`, `PERSONAGENS`, `PESADOS_U`, `PERFIL_PERSONAGEM`, `TRANSFORMACOES_E_RECURSOS`, `FUSOES`, `STORY_SAGAS`), `CONFIG`, `gameState`, controles, save e helpers base. |
-| [`audio.js`](./audio.js) | Sintetizador procedural Web Audio API (SFX de golpes, feixes, teleporte, transformações, Oozaru, Shenlong) + suporte a áudio customizado (`window.DA_CUSTOM_AUDIO`) com fallback automático. |
-| [`render.js`](./render.js) | Renderização 2D Cel-Shaded no `<canvas>`: 8 arenas, silhuetas e cabelos vetoriais, avatares/retratos dinâmicos, auras, feixes, Beam Clash, Radar do Dragão e HUD. |
+| [`dados.js`](./dados.js) | Catálogo completo (`RACAS`, `CLASSES`, `ARENAS`, `HABILIDADES`, `PERSONAGENS`, `PESADOS_U`, `PERFIL_PERSONAGEM`, `TRANSFORMACOES_E_RECURSOS`, `FUSOES`, `STORY_SAGAS`, `STORY_SCENES`), `CONFIG`, `gameState`, controles, save e helpers base. |
+| [`audio.js`](./audio.js) | Mixer de 3 canais (`da_audio_v1`: BGM com crossfade `0.6s`, Locutor/Narrador bilíngue com *ducking*, e sintetizador Web Audio SFX) + hooks `window.DA_CUSTOM_AUDIO` / `window.DA_CUSTOM_VOICE` com fallback automático silencioso. |
+| [`render.js`](./render.js) | Renderização Anime 2.5D Cel-Shaded no `<canvas>`: 8 arenas, 7 cenários históricos (`STORY_SCENES`), inclinação dinâmica, expressões faciais, auras em camadas, suporte a `DA_CUSTOM_SPRITES` e overlay de hitboxes. |
 | [`efeitos.js`](./efeitos.js) | Câmera dinâmica com zoom/shake, partículas prismáticas/Hakai, ondas de choque, crateras, detritos, afterimages, textos flutuantes e banners. |
 | [`fisica.js`](./fisica.js) | Voo livre 360°, colisão com paredes/teto/chão, arremesso por altura, Recuperação Aérea, impacto no solo e física de quique das Esferas do Dragão. |
-| [`ia.js`](./ia.js) | Máquina de decisão da CPU (3 níveis de dificuldade), humores raciais de combate, uso de `[O]`, leitura de clones *Zanzoken*, troca de alvo 2v2 e decisão de fusões. |
-| [`combate.js`](./combate.js) | Loop principal (`requestAnimationFrame`), hitbox/hurtbox, combos, *Parry*/Deflect, *Beam Clash*, sistema 2v2/Fusões, Torneios 2.0, Corrida pelas Esferas 2.0 e ponte Multi-Touch. |
+| [`ia.js`](./ia.js) | Máquina de decisão da CPU (3 níveis de dificuldade), humores raciais de combate, uso de `[O]`, leitura de clones *Zanzoken*, troca de alvo 2v2, fusões e telemetria `aiDebug`. |
+| [`combate.js`](./combate.js) | Loop principal (`requestAnimationFrame`), `stepDebugFrame()`, hitbox/hurtbox, combos, *Parry*/Deflect, *Beam Clash*, sistema 2v2/Fusões, Torneios 2.0, Corrida pelas Esferas 2.0 e ponte Multi-Touch. |
 | [`index.html`](./index.html) | Shell principal do jogo: CSS, menus, seleção de elenco, modais de História/Torneio/Controles/Áudio e HUD Multi-Touch. |
-| [`dev-lab.html`](./dev-lab.html) | **Dev Balance Lab (Headless 60Hz):** simula lutas sem `render.js` com seed determinística (`Mulberry32`), Benchmark dos 86 lutadores, Matriz 13×5, Duelo 1v1 em lote e exportação CSV. |
+| [`dev-lab.html`](./dev-lab.html) | **Dev Balance & Inspection Lab:** simulador headless 60Hz (`Mulberry32`), Benchmark do elenco, Matriz 13×5, Duelo 1v1, Auditor QA, exportação CSV, **Inspetor Visual de Hitboxes, Frame Stepper & Raio-X da IA**. |
 | [`manifest.json`](./manifest.json) & [`sw.js`](./sw.js) | Manifesto PWA e Service Worker com cache offline para execução instalável via HTTP/HTTPS. |
 
 ### Quer criar seu próprio mod ou jogo derivado?
@@ -127,7 +167,7 @@ Este é um projeto **fangame gratuito, educacional e sem fins lucrativos**, dese
 
 ## 🌐 English Summary
 
-**Dragon Arena 2D (`v16.1`)** is a free, open-source 2D 360°-flight arena fighter built with **HTML5 Canvas** and **zero-dependency Vanilla JavaScript**, inspired by *Dragon Ball Z: Budokai Tenkaichi 3* and *Dragon Ball: Sparking! ZERO*.
+**Dragon Arena 2D (`v16.5`)** is a free, open-source 2D 360°-flight arena fighter built with **HTML5 Canvas** and **zero-dependency Vanilla JavaScript**, inspired by *Dragon Ball Z: Budokai Tenkaichi 3* and *Dragon Ball: Sparking! ZERO*.
 
 - **Play Anywhere:** Open [`index.html`](./index.html) directly via `file://` with zero build steps, host on **GitHub Pages**, or install as an **offline-capable PWA** (`manifest.json` + `sw.js`).
 - **Core Content:** **86 fighters** across **13 races**, **5 balanced classes**, **143 skills**, **8 arenas**, **branched transformations** (hold `O` + `J/K/U/L`), real-time **2v2** with `[Q]` target lock, **6 Metamoru/Potara mid-match fusions**, **Dragon Ball Rush 2.0** (Bulma's Radar, decoys, 3 Era Rules & 3 Wishes), **Story Mode** (8 Sagas / 45 Episodes), and **5 Tournament 2.0 formats** (8/16/32 entrants).

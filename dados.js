@@ -4302,11 +4302,128 @@
             corSecundaria: "#dc2626",
             corCabelo: "#dc2626",
             corPele: "#f5caa0"
+        },
+        // --- E SE...? (FANBASE / NÃO-CANÔNICO - DESBLOQUEÁVEIS v16.3b) ---
+        {
+            id: "zaiko_xicor",
+            nome: "Zaiko / Xicor",
+            saga: "E Se...?",
+            whatIf: true,
+            racaId: "saiyajin",
+            classeId: "guerreiro",
+            especialId: "kamehameha_divino",
+            ultimateId: "esfera_sagrada",
+            linhagem: "saiyajin",
+            corPrimaria: "#e2e8f0",
+            corSecundaria: "#1e1b4b",
+            corCabelo: "#f8fafc",
+            corPele: "#f5caa0",
+            unlockRule: { anyIds: ["goku_super", "gohan_adulto"], minDiff: 3 }
+        },
+        {
+            id: "majin_broly",
+            nome: "Majin Broly",
+            saga: "E Se...?",
+            whatIf: true,
+            racaId: "saiyajin",
+            classeId: "juggernaut",
+            especialId: "kamehameha_supremo",
+            ultimateId: "explosao_final",
+            linhagem: "saiyajin",
+            marcaMajin: true,
+            silhueta: "musculoso",
+            corPrimaria: "#16a34a",
+            corSecundaria: "#7e22ce",
+            corCabelo: "#86efac",
+            corPele: "#f5caa0",
+            unlockRule: { anyIds: ["broly", "vegeta_z"], minDiff: 3 }
+        },
+        {
+            id: "goku_black_rose_kaioken",
+            nome: "Goku Black Rosé Kaioken",
+            saga: "E Se...?",
+            whatIf: true,
+            racaId: "shin_jin",
+            classeId: "duelista",
+            especialId: "foice_sombria",
+            ultimateId: "ira_divina",
+            linhagem: "saiyajin",
+            corPrimaria: "#18181b",
+            corSecundaria: "#ec4899",
+            corCabelo: "#f43f5e",
+            corPele: "#f5caa0",
+            unlockRule: { anyIds: ["goku_black"], minDiff: 3 }
+        },
+        {
+            id: "gohan_ssj4_whatif",
+            nome: "Gohan SSJ4 (What-If)",
+            saga: "E Se...?",
+            whatIf: true,
+            racaId: "saiyajin",
+            classeId: "guerreiro",
+            especialId: "kamehameha_10x",
+            ultimateId: "kamehameha_pai_filho",
+            linhagem: "saiyajin",
+            corPrimaria: "#991b1b",
+            corSecundaria: "#1d4ed8",
+            corCabelo: "#111827",
+            corPele: "#f5caa0",
+            unlockRule: { anyIds: ["gohan_jovem", "goku_gt"], minDiff: 3 }
+        },
+        {
+            id: "vegeta_ultra_ego",
+            nome: "Vegeta Ultra Ego",
+            saga: "E Se...?",
+            whatIf: true,
+            racaId: "saiyajin",
+            classeId: "juggernaut",
+            especialId: "hakai_ray",
+            ultimateId: "esfera_destruicao",
+            linhagem: "saiyajin",
+            corPrimaria: "#1e3a8a",
+            corSecundaria: "#9333ea",
+            corCabelo: "#a855f7",
+            corPele: "#f5caa0",
+            unlockRule: { anyIds: ["vegeta_super", "beerus"], minDiff: 3 }
+        },
+        {
+            id: "raditz_ssj",
+            nome: "Raditz Super Saiyajin",
+            saga: "E Se...?",
+            whatIf: true,
+            racaId: "saiyajin",
+            classeId: "duelista",
+            especialId: "double_sunday",
+            ultimateId: "saturday_crush",
+            linhagem: "saiyajin",
+            corPrimaria: "#1e293b",
+            corSecundaria: "#eab308",
+            corCabelo: "#facc15",
+            corPele: "#f5caa0",
+            unlockRule: { anyIds: ["raditz"], minDiff: 3 }
         }
     ];
 
     const CONFIG = {
-        VERSAO: "v16.1",
+        VERSAO: "v17.0a",
+        // --- v16.2a: Barras de Vida Múltiplas + Timer Dinâmico ---
+        hpBarsDefault: 2,         // 1 a 5 barras; timer = 60 + (hpBars - 1) * 30 s
+        hpBarsLongModeDefault: 3, // 2v2 / Esferas do Dragão: 3 barras / 120 s
+        hpBarColors: ['#38bdf8', '#22c55e', '#facc15', '#fb923c', '#ef4444'],
+        // --- v16.2a: Disputa de Força [U] vs [U] ---
+        powerClashWindow: 0.20,
+        powerClashDuration: 1.20,
+        powerClashRange: 115,
+        // --- v16.2a: Troca de Socos Simultâneos ---
+        meleeClashDuration: 0.45,
+        meleeClashKiGain: 8,
+        meleeClashWindow: 0.08,
+        // --- v16.2a: Perseguição Instantânea (Dragon Pursuit) ---
+        dragonPursuitWindow: 0.45,
+        dragonPursuitKiCost: 10,
+        // --- v16.2a: Contra-Teleporte em Cadeia (Z-Vanish Wars) ---
+        vanishWarWindow: 0.30,
+        vanishWarMaxExchanges: 2,
         parryJanela: 0.15,        // Exatos 150ms de Parry Perfeito
         parryCooldown: 2.0,       // 2.0s anti-spam de Parry
         grabRangeBase: 108,
@@ -5001,6 +5118,43 @@
                 visualType: "saiyan_impact",
                 rangedGrab: true,
                 grabReachMult: 1.14
+            },
+            zaiko_xicor: {
+                grabName: "Impacto do Semideus",
+                spinName: "Ruptura Mística",
+                visualType: "saiyan_impact",
+                slamAngleBias: 1.12
+            },
+            majin_broly: {
+                grabName: "Agarrão Titânico Majin",
+                spinName: "Avalanche do LENDÁRIO",
+                visualType: "colossus_slam",
+                slamAngleBias: 1.18
+            },
+            goku_black_rose_kaioken: {
+                grabName: "Corte Carmesim ×20",
+                spinName: "Giro da Foice Sombria",
+                visualType: "saiyan_impact",
+                rangedGrab: true,
+                grabReachMult: 1.12
+            },
+            gohan_ssj4_whatif: {
+                grabName: "Arremesso Selvagem ×10",
+                spinName: "Chute Furacão Rubro",
+                visualType: "saiyan_impact",
+                slamAngleBias: 1.15
+            },
+            vegeta_ultra_ego: {
+                grabName: "Agarrão do Destruidor",
+                spinName: "Pressão Hakai",
+                visualType: "hakai_impact",
+                slamAngleBias: 1.16
+            },
+            raditz_ssj: {
+                grabName: "Queda Dupla Dourada",
+                spinName: "Ciclone da Cabeleira SSJ",
+                visualType: "saiyan_impact",
+                slamAngleBias: 1.10
             }
         }
     };
@@ -8668,6 +8822,55 @@
             recuperaDefesa: 35,
             danoMult: 1.12,
             cor: "#facc15"
+        },
+        zaiko_xicor: {
+            tipo: "transformacao",
+            cooldown: 2.8,
+            formas: [
+                { nome: "BASE", escalaVisual: 1.0, escalaFisica: 1.0, danoMult: 1.0, velMult: 1.0, kiRegenMult: 1.0, guardaMult: 1.0, alcanceMult: 1.0, cabeloLongo: true, modificadores: [] },
+                { nome: "SSJ5", custoKi: 65, corCabelo: "#f8fafc", corAura: "#cbd5e1", escalaVisual: 1.04, escalaFisica: 1.02, danoMult: 1.18, velMult: 1.10, kiRegenMult: 1.15, guardaMult: 1.12, alcanceMult: 1.04, cabeloLongo: true, modificadores: [] }
+            ]
+        },
+        majin_broly: {
+            tipo: "transformacao",
+            cooldown: 3.0,
+            formas: [
+                { nome: "BASE", escalaVisual: 1.02, escalaFisica: 1.02, danoMult: 1.0, velMult: 1.0, kiRegenMult: 1.0, guardaMult: 1.0, alcanceMult: 1.0, modificadores: ["seloMajin"] },
+                { nome: "LENDÁRIO MAJIN SSJ", custoKi: 65, corCabelo: "#86efac", corAura: "#9333ea", escalaVisual: 1.12, escalaFisica: 1.08, danoMult: 1.18, velMult: 1.06, kiRegenMult: 1.05, guardaMult: 1.15, alcanceMult: 1.06, modificadores: ["seloMajin"] }
+            ]
+        },
+        goku_black_rose_kaioken: {
+            tipo: "transformacao",
+            cooldown: 2.6,
+            formas: [
+                { nome: "ROSÉ", escalaVisual: 1.0, escalaFisica: 1.0, danoMult: 1.0, velMult: 1.0, kiRegenMult: 1.0, guardaMult: 1.0, alcanceMult: 1.0, modificadores: [] },
+                { nome: "ROSÉ KAIOKEN ×20", custoKi: 60, corCabelo: "#fb7185", corAura: "#ef4444", escalaVisual: 1.02, escalaFisica: 1.0, danoMult: 1.18, velMult: 1.14, kiRegenMult: 1.10, guardaMult: 1.05, alcanceMult: 1.02, modificadores: [] }
+            ]
+        },
+        gohan_ssj4_whatif: {
+            tipo: "transformacao",
+            cooldown: 2.8,
+            formas: [
+                { nome: "BASE", escalaVisual: 1.0, escalaFisica: 1.0, danoMult: 1.0, velMult: 1.0, kiRegenMult: 1.0, guardaMult: 1.0, alcanceMult: 1.0, modificadores: [] },
+                { nome: "SSJ4 LIMITE QUEBRADO", custoKi: 65, corCabelo: "#ef4444", corAura: "#f97316", escalaVisual: 1.04, escalaFisica: 1.02, danoMult: 1.18, velMult: 1.10, kiRegenMult: 1.12, guardaMult: 1.10, alcanceMult: 1.04, cabeloLongo: true, modificadores: [] }
+            ]
+        },
+        vegeta_ultra_ego: {
+            tipo: "transformacao",
+            cooldown: 2.8,
+            formas: [
+                { nome: "BASE", escalaVisual: 1.0, escalaFisica: 1.0, danoMult: 1.0, velMult: 1.0, kiRegenMult: 1.0, guardaMult: 1.0, alcanceMult: 1.0, modificadores: [] },
+                { nome: "EGO DA DESTRUIÇÃO", custoKi: 65, corCabelo: "#a855f7", corAura: "#7e22ce", escalaVisual: 1.03, escalaFisica: 1.02, danoMult: 1.20, velMult: 1.08, kiRegenMult: 1.12, guardaMult: 1.14, alcanceMult: 1.02, modificadores: [] }
+            ]
+        },
+        raditz_ssj: {
+            tipo: "transformacao",
+            cooldown: 2.5,
+            formas: [
+                { nome: "BASE", escalaVisual: 1.0, escalaFisica: 1.0, danoMult: 1.0, velMult: 1.0, kiRegenMult: 1.0, guardaMult: 1.0, alcanceMult: 1.0, cabeloLongo: true, modificadores: [] },
+                { nome: "SSJ1", custoKi: 40, corCabelo: "#fde047", corAura: "#facc15", escalaVisual: 1.0, escalaFisica: 1.0, danoMult: 1.10, velMult: 1.08, kiRegenMult: 1.05, guardaMult: 1.06, alcanceMult: 1.0, cabeloLongo: true, modificadores: [] },
+                { nome: "SSJ3", custoKi: 75, corCabelo: "#fde047", corAura: "#f59e0b", escalaVisual: 1.03, escalaFisica: 1.02, danoMult: 1.18, velMult: 1.12, kiRegenMult: 1.10, guardaMult: 1.12, alcanceMult: 1.04, cabeloLongo: true, modificadores: [] }
+            ]
         }
     };
 
@@ -8790,9 +8993,9 @@
                     },
                     recompensaTexto: "Esfera de 4 Estrelas Protegida",
                     dialogos: [
-                        { lado: "p2", fala: "Haha! Com a Máquina Pilaf em ação, nenhuma caixa ou rocha vai esconder as Esferas de mim!" },
-                        { lado: "p1", fala: "Não vou deixar você pegar a esfera do meu vovô! Vamos ver se esse robô aguenta o Bastão Mágico!" },
-                        { lado: "p2", fala: "Tolo! Preparamos várias iscas falsas pela arena! Canhão Pilaf, fogo!" }
+                        { lado: "p2", fala: "Haha! Com a Máquina Pilaf em ação, nenhuma caixa ou rocha vai esconder as Esferas de mim!", textoEn: "Haha! With the Pilaf Machine in action, no crate or boulder will hide the Dragon Balls from me!" },
+                        { lado: "p1", fala: "Não vou deixar você pegar a esfera do meu vovô! Vamos ver se esse robô aguenta o Bastão Mágico!", textoEn: "I won't let you take my grandpa's ball! Let's see if this robot can handle my Power Pole!" },
+                        { lado: "p2", fala: "Tolo! Preparamos várias iscas falsas pela arena! Canhão Pilaf, fogo!", textoEn: "Fool! We planted fake decoys all over the arena! Pilaf Cannon, fire!" }
                     ]
                 },
                 {
@@ -8814,9 +9017,9 @@
                     },
                     recompensaTexto: "Base Submarina Destruída",
                     dialogos: [
-                        { lado: "p2", fala: "Em nome do Exército Red Ribbon, essas Esferas do Dragão serão confiscadas agora mesmo!" },
-                        { lado: "p1", fala: "Ei! Você é da Red Ribbon! Não pense que esses truques psíquicos vão me parar!" },
-                        { lado: "p2", fala: "Que insolência! Um único olhar meu vai congelar seus movimentos e tomar suas esferas!" }
+                        { lado: "p2", fala: "Em nome do Exército Red Ribbon, essas Esferas do Dragão serão confiscadas agora mesmo!", textoEn: "In the name of the Red Ribbon Army, those Dragon Balls are confiscated right now!" },
+                        { lado: "p1", fala: "Ei! Você é da Red Ribbon! Não pense que esses truques psíquicos vão me parar!", textoEn: "Hey! You're with Red Ribbon! Don't think those psychic tricks can stop me!" },
+                        { lado: "p2", fala: "Que insolência! Um único olhar meu vai congelar seus movimentos e tomar suas esferas!", textoEn: "Such insolence! A single glare from me will freeze you in place and take your balls!" }
                     ]
                 },
                 {
@@ -8826,13 +9029,14 @@
                     p1Id: "goku_jovem",
                     p2Id: "tao_pai_pai",
                     arenaId: "tenkaichi",
+                    sceneId: "torre_karin",
                     diff: 2,
                     timer: 120,
                     recompensaTexto: "Água Sagrada de Karin",
                     dialogos: [
-                        { lado: "p2", fala: "Então você é o garoto que derrotou o General Blue? O preço pela sua cabeça é alto!" },
-                        { lado: "p1", fala: "Você não devia mexer com os meus amigos, Tao Pai Pai! Agora eu treinei na Torre Karin!" },
-                        { lado: "p2", fala: "Tolo... Meu Dodonpa e minha lâmina oculta não deixam sobreviventes!" }
+                        { lado: "p2", fala: "Então você é o garoto que derrotou o General Blue? O preço pela sua cabeça é alto!", textoEn: "So you're the kid who defeated General Blue? The bounty on your head is huge!" },
+                        { lado: "p1", fala: "Você não devia mexer com os meus amigos, Tao Pai Pai! Agora eu treinei na Torre Karin!", textoEn: "You shouldn't mess with my friends, Mercenary Tao! Now I've trained at Korin Tower!" },
+                        { lado: "p2", fala: "Tolo... Meu Dodonpa e minha lâmina oculta não deixam sobreviventes!", textoEn: "Fool... My Dodon Ray and hidden blade leave no survivors!" }
                     ]
                 },
                 {
@@ -8845,14 +9049,15 @@
                     p2Id: "sargento_metalico",
                     enemyAllyId: "androide_8",
                     arenaId: "vale_rochoso",
+                    sceneId: "torre_musculo",
                     diff: 2,
                     timer: 180,
                     regrasEspeciais: { simultaneousEnemy: true },
                     recompensaTexto: "Androide 8 Libertado!",
                     dialogos: [
-                        { lado: "p2", fala: "Alvo detectado na Torre Músculo! Androide nº 8, esmague o intruso imediatamente!" },
-                        { lado: "p1", fala: "Uau! Esse soldado é todo de metal... e aquele grandão nem parece querer brigar direito!" },
-                        { lado: "p2", fala: "Cala a boca! Mísseis peitorais prontos para o disparo!" }
+                        { lado: "p2", fala: "Alvo detectado na Torre Músculo! Androide nº 8, esmague o intruso imediatamente!", textoEn: "Target detected in Muscle Tower! Android 8, crush the intruder immediately!" },
+                        { lado: "p1", fala: "Uau! Esse soldado é todo de metal... e aquele grandão nem parece querer brigar direito!", textoEn: "Whoa! That soldier is solid metal... and the big guy doesn't even seem to want to fight!" },
+                        { lado: "p2", fala: "Cala a boca! Mísseis peitorais prontos para o disparo!", textoEn: "Shut up! Chest missiles locked and ready to fire!" }
                     ]
                 },
                 {
@@ -9472,6 +9677,7 @@
                     p1Id: "bardock",
                     p2Id: "freeza",
                     arenaId: "namekusei_chamas",
+                    sceneId: "orbita_vegeta",
                     diff: 2,
                     timer: 180,
                     recompensaTexto: "Orgulho de Bardock Desperto",
@@ -9487,6 +9693,7 @@
                     p1Id: "goku_inicio",
                     p2Id: "turles",
                     arenaId: "vale_rochoso",
+                    sceneId: "arvore_sagrada",
                     diff: 2,
                     timer: 180,
                     recompensaTexto: "Shinseiju Destruída",
@@ -9571,6 +9778,7 @@
                     allyId: "gohan_jovem",
                     p2Id: "broly",
                     arenaId: "vale_rochoso",
+                    sceneId: "novo_vegeta",
                     diff: 3,
                     timer: 180,
                     regrasEspeciais: { simultaneousAlly: true, enemyHpBars: 2, autoTransformOnSecondBar: true },
@@ -9604,6 +9812,7 @@
                     allyId: "vegeta_z",
                     p2Id: "super_janemba",
                     arenaId: "planeta_supremo",
+                    sceneId: "dimensao_janemba",
                     diff: 3,
                     timer: 180,
                     regrasEspeciais: { simultaneousAlly: true, enemyHpBars: 2 },
@@ -9621,6 +9830,7 @@
                     allyId: "tapion",
                     p2Id: "super_buu",
                     arenaId: "planeta_supremo",
+                    sceneId: "arena_outro_mundo",
                     diff: 3,
                     timer: 180,
                     regrasEspeciais: { simultaneousAlly: true, enemyHpBars: 2 },
@@ -9631,8 +9841,305 @@
                     ]
                 }
             ]
+        },
+        {
+            id: "saga_torneios",
+            titulo: "Torneios Tenkaichi Budokai",
+            subtitulo: "Finais clássicas com escolha livre de lado (Jogue como Lutador A ou B)",
+            alwaysUnlocked: true,
+            episodios: [
+                {
+                    id: "t_ep1_21_tenkaichi",
+                    numero: 1,
+                    titulo: "Final do 21º Tenkaichi Budokai",
+                    tituloEn: "21st World Tournament Final",
+                    p1Id: "goku_jovem",
+                    p2Id: "mestre_kame",
+                    arenaId: "tenkaichi",
+                    diff: 1,
+                    timer: 120,
+                    alwaysUnlocked: true,
+                    allowSideChoice: true,
+                    recompensaTexto: "Selo do 21º Tenkaichi",
+                    dialogos: [
+                        { lado: "p2", fala: "Ho ho! Mostre ao seu velho mestre tudo o que aprendeu com o treinamento da Tartaruga!", textoEn: "Ho ho! Show your old master everything you learned from Turtle School training!" },
+                        { lado: "p1", fala: "Beleza, Mestre Kame! Não vou perder fora do ringue dessa vez!", textoEn: "All right, Master Roshi! I won't lose by ring-out this time!" }
+                    ],
+                    dialogosB: [
+                        { lado: "p1", fala: "Como Jackie Chun, preciso ensinar ao Goku que sempre existe um muro maior a superar!", textoEn: "As Jackie Chun, I must teach Goku there is always a higher peak to overcome!" },
+                        { lado: "p2", fala: "Pode vir com tudo! Meu Kamehameha está pronto!", textoEn: "Bring it on! My Kamehameha is ready!" }
+                    ]
+                },
+                {
+                    id: "t_ep2_22_tenkaichi",
+                    numero: 2,
+                    titulo: "Final do 22º Tenkaichi Budokai",
+                    tituloEn: "22nd World Tournament Final",
+                    p1Id: "goku_jovem",
+                    p2Id: "tenshinhan",
+                    arenaId: "tenkaichi",
+                    diff: 2,
+                    timer: 120,
+                    alwaysUnlocked: true,
+                    allowSideChoice: true,
+                    recompensaTexto: "Selo do 22º Tenkaichi",
+                    dialogos: [
+                        { lado: "p2", fala: "A escola Garça nunca recua! Prepare-se para o Kikoho e o Voo!", textoEn: "The Crane School never backs down! Brace for the Tri-Beam!" },
+                        { lado: "p1", fala: "Você é fortíssimo, Tenshinhan! Vamos lutar pra valer!", textoEn: "You're super strong, Tien! Let's give this fight everything!" }
+                    ],
+                    dialogosB: [
+                        { lado: "p1", fala: "Vou provar meu verdadeiro caminho de artista marcial contra o jovem Goku!", textoEn: "I will prove my true martial arts path against young Goku!" },
+                        { lado: "p2", fala: "Certo! Não vou segurar nenhum golpe!", textoEn: "Right! I won't hold back a single strike!" }
+                    ]
+                },
+                {
+                    id: "t_ep3_23_tenkaichi",
+                    numero: 3,
+                    titulo: "Final do 23º Tenkaichi Budokai",
+                    tituloEn: "23rd World Tournament Final",
+                    p1Id: "goku_inicio",
+                    p2Id: "piccolo",
+                    arenaId: "tenkaichi",
+                    diff: 2,
+                    timer: 150,
+                    alwaysUnlocked: true,
+                    allowSideChoice: true,
+                    recompensaTexto: "Campeão Mundial!",
+                    dialogos: [
+                        { lado: "p2", fala: "Desta vez eu serei o novo Imperador da Terra e o vencedor deste torneio!", textoEn: "This time I will claim both the tournament title and the Earth!" },
+                        { lado: "p1", fala: "A Terra não vai cair nas suas mãos, Piccolo! Vou vencer justo na arena!", textoEn: "Earth won't fall into your hands, Piccolo! I'll beat you right here!" }
+                    ],
+                    dialogosB: [
+                        { lado: "p1", fala: "Son Goku... aperfeiçoei o Makankosappo só para encerrar nossa conta hoje!", textoEn: "Son Goku... I honed my Special Beam Cannon just to settle our score today!" },
+                        { lado: "p2", fala: "Pode tentar, Piccolo! Não vou deixar brechas!", textoEn: "Give it your best shot, Piccolo! I won't leave an opening!" }
+                    ]
+                },
+                {
+                    id: "t_ep4_cell_games",
+                    numero: 4,
+                    titulo: "Final dos Jogos de Cell",
+                    tituloEn: "Cell Games Final",
+                    p1Id: "gohan_jovem",
+                    p2Id: "cell",
+                    arenaId: "jogos_cell",
+                    diff: 3,
+                    timer: 150,
+                    alwaysUnlocked: true,
+                    allowSideChoice: true,
+                    recompensaTexto: "Campeão dos Jogos de Cell",
+                    dialogos: [
+                        { lado: "p2", fala: "Mostre-me essa fúria oculta que seu pai tanto gaba, garoto!", textoEn: "Show me that hidden rage your father bragged about, boy!" },
+                        { lado: "p1", fala: "Você foi longe demais... Eu vou acabar com esse torneio agora!", textoEn: "You've gone far enough... I will end your tournament right now!" }
+                    ],
+                    dialogosB: [
+                        { lado: "p1", fala: "Eu sou o Ser Perfeito! Nenhum Saiyajin sobreviverá ao meu Kamehameha Solar!", textoEn: "I am the Perfect Being! No Saiyan can survive my Solar Kamehameha!" },
+                        { lado: "p2", fala: "Não enquanto eu puder lutar com tudo que tenho!", textoEn: "Not while I still have strength to fight!" }
+                    ]
+                },
+                {
+                    id: "t_ep5_25_tenkaichi_adulto",
+                    numero: 5,
+                    titulo: "25º Tenkaichi — Final Adulto",
+                    tituloEn: "25th World Tournament Adult Final",
+                    p1Id: "androide_18",
+                    p2Id: "mr_satan",
+                    arenaId: "tenkaichi",
+                    diff: 1,
+                    timer: 120,
+                    alwaysUnlocked: true,
+                    allowSideChoice: true,
+                    recompensaTexto: "Prêmio do Torneio!",
+                    dialogos: [
+                        { lado: "p2", fala: "Hahaha! O Grande Campeão Mr. Satan jamais perde na frente das câmeras!", textoEn: "Hahaha! The great Champ Mr. Satan never loses in front of the cameras!" },
+                        { lado: "p1", fala: "Escuta aqui, velhote... pague o dobro do prêmio ou eu te jogo no muro!", textoEn: "Listen up, old man... double the prize money or I toss you out of the ring!" }
+                    ],
+                    dialogosB: [
+                        { lado: "p1", fala: "É hora do Dynamite Kick definitivo para defender meu cinturão!", textoEn: "Time for my ultimate Dynamite Kick to defend the championship belt!" },
+                        { lado: "p2", fala: "Você tem certeza que quer tentar isso comigo?", textoEn: "Are you really sure you want to try that on me?" }
+                    ]
+                },
+                {
+                    id: "t_ep6_28_tenkaichi_uub",
+                    numero: 6,
+                    titulo: "28º Tenkaichi — Goku vs. Uub",
+                    tituloEn: "28th Tournament — Goku vs. Uub",
+                    p1Id: "goku_fim",
+                    p2Id: "uub",
+                    arenaId: "tenkaichi",
+                    diff: 2,
+                    timer: 150,
+                    alwaysUnlocked: true,
+                    allowSideChoice: true,
+                    recompensaTexto: "Herdeiro da Terra",
+                    dialogos: [
+                        { lado: "p2", fala: "Eu preciso ganhar esse prêmio para ajudar minha aldeia... Desculpe, mas vou com tudo!", textoEn: "I need to win the prize for my village... Sorry, I'm going all out!" },
+                        { lado: "p1", fala: "É assim que se fala, garoto! Vamos despertar esse seu poder escondido!", textoEn: "That's the spirit, kid! Let's awaken that hidden power of yours!" }
+                    ],
+                    dialogosB: [
+                        { lado: "p1", fala: "Senhor Goku, não vou recuar nem um centímetro neste combate!", textoEn: "Mr. Goku, I won't back down a single inch in this match!" },
+                        { lado: "p2", fala: "Haha! Estou esperando há dez anos por essa luta, Uub!", textoEn: "Haha! I've waited ten years for this fight, Uub!" }
+                    ]
+                },
+                {
+                    id: "t_ep7_exibicao_top",
+                    numero: 7,
+                    titulo: "Exibição Zen — Goku vs. Toppo",
+                    tituloEn: "Zen Exhibition — Goku vs. Toppo",
+                    p1Id: "goku_super",
+                    p2Id: "toppo",
+                    arenaId: "torneio_poder",
+                    diff: 3,
+                    timer: 150,
+                    alwaysUnlocked: true,
+                    allowSideChoice: true,
+                    recompensaTexto: "Justiça Testada!",
+                    dialogos: [
+                        { lado: "p2", fala: "Son Goku! Como líder da Tropa do Orgulho, mostrarei o peso da Justiça!", textoEn: "Son Goku! As leader of the Pride Troopers, I will show you true Justice!" },
+                        { lado: "p1", fala: "Que demais! Então prepara a guarda pro Super Saiyajin Blue!", textoEn: "Awesome! Then brace yourself for Super Saiyan Blue!" }
+                    ],
+                    dialogosB: [
+                        { lado: "p1", fala: "Em nome da Justiça do Universo 11, irei deter você aqui, Son Goku!", textoEn: "In the name of Universe 11's Justice, I shall stop you here, Son Goku!" },
+                        { lado: "p2", fala: "Vamos ver qual dos dois aguenta mais no calor da batalha!", textoEn: "Let's see who holds up stronger in the heat of battle!" }
+                    ]
+                },
+                {
+                    id: "t_ep8_final_top",
+                    numero: 8,
+                    titulo: "Final do Torneio do Poder",
+                    tituloEn: "Tournament of Power Final",
+                    p1Id: "goku_ui",
+                    p2Id: "jiren",
+                    arenaId: "torneio_poder",
+                    diff: 3,
+                    timer: 180,
+                    alwaysUnlocked: true,
+                    allowSideChoice: true,
+                    recompensaTexto: "Lenda dos Universos!",
+                    dialogos: [
+                        { lado: "p2", fala: "A força é tudo que importa. Nem o Instinto Superior vai me derrubar!", textoEn: "Strength is absolute. Not even Ultra Instinct can topple me!" },
+                        { lado: "p1", fala: "Não estou sozinho aqui, Jiren... A confiança de todo o Universo 7 luta comigo!", textoEn: "I'm not standing alone, Jiren... The trust of Universe 7 fights with me!" }
+                    ],
+                    dialogosB: [
+                        { lado: "p1", fala: "Venha, Son Goku! Prove que essa velocidade do Instinto Superior supera minha força!", textoEn: "Come, Son Goku! Prove that Ultra Instinct speed can overcome my might!" },
+                        { lado: "p2", fala: "Chegamos ao limite... Agora tudo se decide nesta arena!", textoEn: "We've reached the peak... Everything is decided in this arena!" }
+                    ]
+                }
+            ]
         }
     ];
+
+    const STORY_SCENES = {
+        torre_karin: {
+            id: "torre_karin",
+            nomePt: "Torre de Karin",
+            nomeEn: "Korin Tower",
+            trackBgm: "tenkaichi"
+        },
+        torre_musculo: {
+            id: "torre_musculo",
+            nomePt: "Torre Músculo Nevada",
+            nomeEn: "Snowy Muscle Tower",
+            trackBgm: "vale_rochoso"
+        },
+        orbita_vegeta: {
+            id: "orbita_vegeta",
+            nomePt: "Órbita Espacial do Planeta Vegeta",
+            nomeEn: "Planet Vegeta Orbit",
+            trackBgm: "namekusei_chamas"
+        },
+        arvore_sagrada: {
+            id: "arvore_sagrada",
+            nomePt: "Árvore Sagrada",
+            nomeEn: "Tree of Might",
+            trackBgm: "vale_rochoso"
+        },
+        novo_vegeta: {
+            id: "novo_vegeta",
+            nomePt: "Planeta Novo Vegeta",
+            nomeEn: "New Planet Vegeta",
+            trackBgm: "vale_rochoso"
+        },
+        dimensao_janemba: {
+            id: "dimensao_janemba",
+            nomePt: "Dimensão das Esferas de Cristal",
+            nomeEn: "Crystal Dimension",
+            trackBgm: "planeta_supremo"
+        },
+        arena_outro_mundo: {
+            id: "arena_outro_mundo",
+            nomePt: "Arena Celestial do Outro Mundo",
+            nomeEn: "Other World Celestial Arena",
+            trackBgm: "planeta_supremo"
+        }
+    };
+
+    // ==========================================
+    // 1C. CATÁLOGO DE TRILHAS BGM & VOZES (v16.4)
+    // ==========================================
+    const BGM_TRACKS = {
+        menu: "assets/audio/bgm/menu_theme.mp3",
+        tenkaichi: "assets/audio/bgm/arena_tenkaichi.mp3",
+        namek: "assets/audio/bgm/arena_namek.mp3",
+        namekusei: "assets/audio/bgm/arena_namek.mp3",
+        namek_chamas: "assets/audio/bgm/arena_namek_chamas.mp3",
+        namekusei_chamas: "assets/audio/bgm/arena_namek_chamas.mp3",
+        vale_rochoso: "assets/audio/bgm/arena_vale.mp3",
+        sala_tempo: "assets/audio/bgm/arena_sala_tempo.mp3",
+        jogos_cell: "assets/audio/bgm/arena_cell.mp3",
+        planeta_supremo: "assets/audio/bgm/arena_supremo.mp3",
+        torneio_poder: "assets/audio/bgm/arena_torneio_poder.mp3",
+        _fallback: "assets/audio/bgm/arena_vale.mp3"
+    };
+
+    const VOICE_CLIPS = {
+        announcer: {
+            fight: {
+                "pt-BR": "assets/audio/voice/announcer/pt-BR/fight.mp3",
+                "en": "assets/audio/voice/announcer/en/fight.mp3",
+                label: { "pt-BR": "Lutar!", "en": "Fight!" }
+            },
+            ko: {
+                "pt-BR": "assets/audio/voice/announcer/pt-BR/ko.mp3",
+                "en": "assets/audio/voice/announcer/en/ko.mp3",
+                label: { "pt-BR": "K.O.!", "en": "K.O.!" }
+            },
+            beam_clash: {
+                "pt-BR": "assets/audio/voice/announcer/pt-BR/beam_clash.mp3",
+                "en": "assets/audio/voice/announcer/en/beam_clash.mp3",
+                label: { "pt-BR": "Duelo de Feixes!", "en": "Beam Clash!" }
+            },
+            power_clash: {
+                "pt-BR": "assets/audio/voice/announcer/pt-BR/power_clash.mp3",
+                "en": "assets/audio/voice/announcer/en/power_clash.mp3",
+                label: { "pt-BR": "Disputa de Força!", "en": "Power Clash!" }
+            },
+            combo_breaker: {
+                "pt-BR": "assets/audio/voice/announcer/pt-BR/combo_breaker.mp3",
+                "en": "assets/audio/voice/announcer/en/combo_breaker.mp3",
+                label: { "pt-BR": "Escape de Combo!", "en": "Combo Breaker!" }
+            },
+            shenron: {
+                "pt-BR": "assets/audio/voice/announcer/pt-BR/shenron.mp3",
+                "en": "assets/audio/voice/announcer/en/shenron.mp3",
+                label: { "pt-BR": "Shenlong Invocado!", "en": "Shenron Summoned!" }
+            },
+            victory: {
+                "pt-BR": "assets/audio/voice/announcer/pt-BR/victory.mp3",
+                "en": "assets/audio/voice/announcer/en/victory.mp3",
+                label: { "pt-BR": "Vitória!", "en": "Victory!" }
+            }
+        },
+        narrator: {}
+    };
+
+    for (const saga of STORY_SAGAS) {
+        if (saga && saga.id) {
+            VOICE_CLIPS.narrator[saga.id] = {
+                "pt-BR": `assets/audio/voice/narrator/pt-BR/${saga.id}.mp3`,
+                "en": `assets/audio/voice/narrator/en/${saga.id}.mp3`
+            };
+        }
+    }
 
     const MAX_BATTLE_LOG_EVENTS = 600;
 
@@ -9737,12 +10244,79 @@
         return false;
     }
 
+    const TRAINING_CATEGORIES = [
+        {
+            id: "movimentacao",
+            titulo: "Movimentação e Esquiva",
+            icone: "💨",
+            descricao: "Domine o voo livre 360°, o Teleporte atrás do rival e o Dragon Dash.",
+            objetivos: [
+                { id: "fly_move", texto: "Voe pela arena (movimente-se livremente)" },
+                { id: "teleport_l", texto: "Faça um Teleporte rápido [L]" },
+                { id: "dragon_dash", texto: "Ative o Dragon Dash [Segurar L]" }
+            ]
+        },
+        {
+            id: "combos",
+            titulo: "Combos e Golpes Pesados",
+            icone: "👊",
+            descricao: "Conecte sequências corpo a corpo e quebre a guarda com ataques pesados.",
+            objetivos: [
+                { id: "combo_4", texto: "Acerte um combo de 4 golpes seguidos [J]" },
+                { id: "heavy_u", texto: "Use Agarrão ou Golpe Pesado [U]" }
+            ]
+        },
+        {
+            id: "defesa",
+            titulo: "Defesa e Contra-Ataque",
+            icone: "🛡️",
+            descricao: "Bloqueie rajadas, acerte a Defesa Perfeita e rebata disparos de Ki.",
+            objetivos: [
+                { id: "guard_hold", texto: "Segure a Defesa para bloquear ataques" },
+                { id: "perfect_parry", texto: "Faça uma Defesa Perfeita (toque Defesa na hora do impacto)" },
+                { id: "ki_deflect", texto: "Rebata uma esfera de Ki do adversário" }
+            ]
+        },
+        {
+            id: "energia",
+            titulo: "Disparos de Energia e Duelo de Feixes",
+            icone: "💥",
+            descricao: "Dispare rajadas de energia, Técnicas Especiais e Técnicas Supremas.",
+            objetivos: [
+                { id: "ki_blast_k", texto: "Dispare uma rajada de energia [K]" },
+                { id: "special_i", texto: "Execute uma Técnica Especial [I]" },
+                { id: "ultimate_hold_i", texto: "Carregue e lance uma Técnica Suprema [Segurar I]" }
+            ]
+        },
+        {
+            id: "transformacoes",
+            titulo: "Transformações e Fusões",
+            icone: "🔥",
+            descricao: "Desperte formas superiores e libere todo o potencial do lutador.",
+            objetivos: [
+                { id: "transform_o", texto: "Ative uma Transformação ou Poder [O]" },
+                { id: "transform_max_o", texto: "Alcance a Forma Máxima [Segurar O ou topo das formas]" }
+            ]
+        },
+        {
+            id: "esferas_itens",
+            titulo: "Esferas do Dragão e Itens",
+            icone: "🐉",
+            descricao: "Recolha itens táticos e Esferas do Dragão espalhados pela arena.",
+            objetivos: [
+                { id: "collect_item_or_ball", texto: "Colete 1 Item ou Esfera do Dragão na arena" },
+                { id: "collect_second", texto: "Colete um 2º Item ou Esfera na arena" }
+            ]
+        }
+    ];
+
     const gameState = {
         time: 0,
         simFrame: 0,
         hitstop: 0,
         skyDarken: 0,
         arenaId: "tenkaichi",
+        storySceneId: null,
         cinematic: {
             timer: 0,
             duration: 0,
@@ -9755,13 +10329,43 @@
         // Fluxo de telas e modos
         screen: "MENU",            // "MENU", "SELECAO", "LUTANDO"
         selectedMode: "P1_VS_CPU", // "P1_VS_CPU", "P1_VS_P2", "CPU_VS_CPU", "TREINO", "TORNEIO"
+        onlineMode: null,          // null | "1v1_online" | "2v2_coop_online"
+        onlineDisconnectNotice: null,
         paused: false,
         countdown: { active: false, timer: 0, maxTimer: 3.0, lastBeep: 0, goBannerTimer: 0 },
         koTimer: 0,
         koMenuReady: false,
         // Timer de luta e telemetria (v8.6)
-        matchTimeLimit: 99,        // 99, 180 ou 0 (Infinito)
-        matchTimeRemaining: 99,
+        matchTimeLimit: 90,        // 0 = INFINITO; padrão 90s (2 barras)
+        matchTimeRemaining: 90,
+        matchTimerManual: false,
+        hpBarsOverride: null,
+        hpBars: CONFIG.hpBarsDefault,
+        powerClash: null,          // { active, f1, f2, timer, score1, score2 }
+        groundCraters: [],         // crateras temporárias v16.2a
+        sessionScore: { p1: 0, p2: 0 },
+        _sessionScoreRecorded: false,
+        _profileRecorded: false,
+        _matchBeamClashesWonP1: 0,
+        _matchFusionsP1: 0,
+        _matchWishesP1: 0,
+        training: {
+            active: false,
+            categoryId: null,
+            completed: {},
+            flyDistance: 0,
+            guardHoldTime: 0,
+            collectCount: 0,
+            dummyAutoTimer: 0
+        },
+        smartHints: {
+            shown: {},
+            activeHint: null,
+            timer: 0,
+            lowKiTime: 0,
+            playerUsedSpecial: false,
+            playerUsedGuard: false
+        },
         matchTimeElapsed: 0,
         snapshotTimer: 0,
         winReason: null,           // "KO", "TIME_OVER" ou "SHENLONG_7_ESFERAS"
@@ -9829,6 +10433,7 @@
             completedDifficulties: {},
             storyDifficulty: "RECOMENDADO",
             activeEpisodeDifficulty: 2,
+            chosenSide: "A",
             dialogueActive: false,
             dialogueIndex: 0,
             savedDbConfig: null,
@@ -10074,12 +10679,39 @@
         if (!saga || !Array.isArray(saga.episodios)) return null;
         const idx = Number(epIndex);
         if (!Number.isFinite(idx) || idx < 0 || idx >= saga.episodios.length) return null;
-        return saga.episodios[idx];
+        const ep = saga.episodios[idx];
+        if (!ep) return null;
+        const isSideB = Boolean(
+            gameState.story &&
+            gameState.story.active &&
+            gameState.story.sagaId === saga.id &&
+            gameState.story.episodeIndex === idx &&
+            gameState.story.chosenSide === "B" &&
+            Array.isArray(ep.dialogosB)
+        );
+        const baseDialogos = isSideB ? ep.dialogosB : ep.dialogos;
+        if (currentLanguage === "en") {
+            const dlg = Array.isArray(baseDialogos)
+                ? baseDialogos.map((d) => (d && d.textoEn ? { ...d, fala: d.textoEn } : d))
+                : baseDialogos;
+            return {
+                ...ep,
+                titulo: ep.tituloEn || ep.titulo,
+                subtitulo: ep.subtituloEn || ep.subtitulo,
+                descricao: ep.descricaoEn || ep.descricao,
+                dialogos: dlg
+            };
+        }
+        return isSideB ? { ...ep, dialogos: baseDialogos } : ep;
     }
 
     function isStoryEpisodeUnlocked(sagaId, epIndex) {
+        const saga = getStorySaga(sagaId);
+        if (saga && saga.alwaysUnlocked === true) return true;
         const idx = Number(epIndex);
         if (!Number.isFinite(idx) || idx <= 0) return true;
+        const ep = getStoryEpisode(sagaId, idx);
+        if (ep && ep.alwaysUnlocked === true) return true;
         const prevEp = getStoryEpisode(sagaId, idx - 1);
         if (!prevEp) return false;
         const completed = (gameState.story && gameState.story.completedEpisodes) || {};
@@ -10115,6 +10747,7 @@
                 completedDifficulties: {},
                 storyDifficulty: "RECOMENDADO",
                 activeEpisodeDifficulty: 2,
+                chosenSide: "A",
                 dialogueActive: false,
                 dialogueIndex: 0,
                 savedDbConfig: null,
@@ -10626,6 +11259,31 @@
     // ==========================================
     // 4. FÁBRICAS E REINÍCIO DE PARTIDA
     // ==========================================
+    function getMatchHpBars() {
+        if (typeof gameState.hpBarsOverride === "number") {
+            return clamp(Math.round(gameState.hpBarsOverride), 1, 5);
+        }
+        if (gameState.dragonBallMode) {
+            return clamp(Number(gameState.dragonBallHpBars || (CONFIG.DRAGON_BALLS && CONFIG.DRAGON_BALLS.defaultHpBars) || 3), 3, 5);
+        }
+        return clamp(Math.round(Number(gameState.hpBars || CONFIG.hpBarsDefault || 2)), 1, 5);
+    }
+
+    function resetSessionScore() {
+        if (!gameState.sessionScore) {
+            gameState.sessionScore = { p1: 0, p2: 0 };
+        } else {
+            gameState.sessionScore.p1 = 0;
+            gameState.sessionScore.p2 = 0;
+        }
+        return gameState.sessionScore;
+    }
+
+    function computeMatchTimerForBars(bars) {
+        const b = clamp(Math.round(Number(bars) || 1), 1, 5);
+        return 60 + (b - 1) * 30;
+    }
+
     function createFighter(raca, x, y, facing, initialKiRatio = 1.0, classe = CLASSES.guerreiro, personagem = null, teamOpts = null) {
         const racaVisual = personagem
             ? {
@@ -10646,7 +11304,7 @@
 
         const hpBarSize = Math.max(1, Math.round(racaVisual.vidaMax * classe.hp));
         const dbBarsCfg = clamp(Number(gameState.dragonBallHpBars || (CONFIG.DRAGON_BALLS && CONFIG.DRAGON_BALLS.defaultHpBars) || 3), 3, 5);
-        const hpBarsCount = gameState.dragonBallMode ? dbBarsCfg : 1;
+        const hpBarsCount = gameState.dragonBallMode ? dbBarsCfg : getMatchHpBars();
         const hpMax = hpBarSize * hpBarsCount;
         const defesaMax = Math.round(racaVisual.defesaMax * classe.def);
         const baseScale = (personagem && personagem.escalaBase) ? personagem.escalaBase : 1.0;
@@ -10666,6 +11324,10 @@
             humanSlot,
             lastAttackerSlotId: null,
             lastAttackerTimer: 0,
+            pursuitWindowTimer: 0,
+            pursuitTargetId: null,
+            vanishWarWindowTimer: 0,
+            vanishWarCount: 0,
             raca: racaVisual,
             classe,
             personagem: personagem || null,
@@ -11171,6 +11833,10 @@
         gameState.matchOver = false;
         gameState.matchResult = null;
         gameState.winReason = null;
+        gameState._profileRecorded = false;
+        gameState._matchBeamClashesWonP1 = 0;
+        gameState._matchFusionsP1 = 0;
+        gameState._matchWishesP1 = 0;
         gameState.koTimer = 0;
         gameState.koMenuReady = false;
         gameState.beamClash = null;
@@ -11841,7 +12507,1330 @@
     loadTouchSettings();
 
     // ==========================================
-    // 5. EXPOSIÇÃO NO NAMESPACE GLOBAL
+    // 5. INTERNACIONALIZAÇÃO (i18n PT-BR / EN - v16.3b)
+    // ==========================================
+    const LANG_STORAGE_KEY = "da_lang_v1";
+
+    const IDIOMAS = {
+        "pt-BR": {
+            "app.title": "Dragon Arena 2D — v16.5",
+            "menu.badge": "Tenkaichi Budokai • v16.5",
+            "menu.subtitle": "Combate Aéreo de Alta Velocidade",
+            "menu.pillar.story": "📖 Modo História",
+            "menu.pillar.story.tag": "9 ABAS",
+            "menu.pillar.story.sub": "45 episódios canônicos, filmes e Finais Tenkaichi",
+            "menu.pillar.battle": "⚔️ Batalha",
+            "menu.pillar.battle.tag": "VERSUS",
+            "menu.pillar.battle.sub": "1v1 vs CPU • Local 2P • 2v2 Simultâneo • Esferas 2.0",
+            "menu.pillar.tournament": "🏆 Torneios 2.0",
+            "menu.pillar.tournament.tag": "5 FORMATOS",
+            "menu.pillar.tournament.sub": "Chaves 8/16/32 lutadores, Outro Mundo e Ranking MVP",
+            "menu.pillar.training": "📚 Enciclopédia & Treino",
+            "menu.pillar.training.tag": "6 TEMAS + WIKI",
+            "menu.pillar.training.sub": "Treino Prático guiado em 6 categorias ou consulte o Compêndio",
+            "menu.compendiumBtn": "📚 Compêndio",
+            "menu.util.stats": "📊 Meu Perfil & Estatísticas",
+            "menu.util.controls": "⌨️ Controles",
+            "menu.util.audio": "🔊 Áudio & Música",
+            "menu.util.spectator": "🤖 Espectador (CPU vs CPU)",
+            "menu.touchBadge": "📱 Modo Touch Ativo",
+            "menu.footerHint": "Use W/A/S/D ou Setas + Enter ou clique na opção",
+            "menu.legal": "Projeto de fãs gratuito, sem fins lucrativos e open-source (Licença MIT no código). Dragon Ball e seus personagens pertencem a Akira Toriyama / Bird Studio / Shueisha / Toei Animation.",
+            "menu.sourceLabel": "Código-fonte:",
+            "battleHub.title": "⚔️ Escolha o Formato da Batalha",
+            "battleHub.p1Cpu.title": "🥊 1v1 vs CPU",
+            "battleHub.p1Cpu.desc": "Duelo clássico contra a IA com barras de vida configuráveis (1 a 5) e Power Clash.",
+            "battleHub.p1P2.title": "🎮 1v1 Local (P1 vs P2)",
+            "battleHub.p1P2.desc": "Desafie um amigo no mesmo teclado (Layout Compacto 60%/TKL ou Numpad) ou 2 controles.",
+            "battleHub.m2v2.title": "👥 2v2 Simultâneo",
+            "battleHub.m2v2.desc": "4 lutadores na arena ao mesmo tempo, troca de alvo [Q] e Fusões Metamoru/Potara.",
+            "battleHub.db.title": "🐉 Corrida pelas Esferas 2.0",
+            "battleHub.db.desc": "Radar da Bulma, caixas destrutíveis e invocação de Shenlong ou Porunga para 3 desejos!",
+            "common.close": "Fechar",
+            "common.back": "← Voltar",
+            "common.backMenu": "Voltar ao Menu",
+            "common.applyClose": "Aplicar e Fechar",
+            "common.ready": "Pronto",
+            "common.reset": "Zerar Placar",
+            "common.easy": "Fácil",
+            "common.medium": "Médio",
+            "common.hard": "Difícil",
+            "common.infinite": "Infinito",
+            "common.off": "Desligado",
+            "common.on": "Ligado",
+            "select.title": "Seleção de Lutadores",
+            "select.rulesBtn": "⚙️ Regras da Luta",
+            "select.controlsBtn": "⌨️ Controles",
+            "select.fightBtn": "⚔️ LUTAR!",
+            "select.startTournament": "INICIAR TORNEIO!",
+            "select.start2v2": "INICIAR 2v2!",
+            "select.editP1": "Editar P1",
+            "select.editP2": "Editar P2",
+            "select.confirmP1": "Confirmar P1",
+            "select.confirmP2": "Confirmar P2",
+            "select.confirmedP1": "✓ P1 Confirmado",
+            "select.confirmedP2": "✓ P2 Confirmado",
+            "select.confirmTeam1": "Confirmar Time 1",
+            "select.confirmTeam2": "Confirmar Time 2",
+            "select.readyTeam1": "✓ Time 1 Pronto",
+            "select.readyTeam2": "✓ Time 2 Pronto",
+            "select.sheet.race": "Raça & Passiva Biológica",
+            "select.sheet.class": "Classe & Bônus de Estilo",
+            "select.sheet.skills": "Técnicas",
+            "select.sheet.spec": "Especial [I]",
+            "select.sheet.ult": "Suprema [Seg. I]",
+            "select.sheet.trans": "Transf./Rec. [O]",
+            "select.saga.all": "Todos",
+            "select.saga.classic": "Clássico",
+            "select.saga.saiyan": "Saiyajin",
+            "select.saga.frieza": "Freeza",
+            "select.saga.cell": "Cell",
+            "select.saga.buu": "Majin Buu",
+            "select.saga.super": "Super",
+            "select.saga.gt": "GT",
+            "select.saga.movies": "Filmes",
+            "select.rematchLabel": "Revanche: P1 {p1} × {p2} P2",
+            "select.bar": "Barra",
+            "select.bars": "Barras",
+            "rules.title": "⚙️ Regras da Luta",
+            "rules.hpBars": "Barras de Vida (HP):",
+            "rules.timer": "Timer Dinâmico:",
+            "rules.aiDiff": "Dificuldade IA:",
+            "rules.drops": "Drops / Itens:",
+            "rules.dropsNormal": "Normal (20s)",
+            "rules.dropsChaos": "Caos (12s)",
+            "rules.arena": "Arena:",
+            "rules.dbMode": "Modo Esferas:",
+            "rules.dbModeOn": "Corrida pelas Esferas 2.0",
+            "rules.matchup": "Confronto:",
+            "rules.dbEra": "Regra de Era:",
+            "rules.dbEraStd": "Padrão / Namekusei",
+            "rules.dbEraClassic": "Clássico (Roubo Rápido)",
+            "rules.dbEraGt": "GT (Corrompido)",
+            "rules.dbEnd": "Encerramento:",
+            "rules.dbEndWish": "3 Desejos (Contínuo)",
+            "rules.dbEndInst": "Vitória Instantânea (Clássico)",
+            "rules.mode2v2": "Modo 2v2:",
+            "story.diffLabel": "Dificuldade da Campanha:",
+            "story.diffRec": "Recomendado (Canônico)",
+            "story.done": "Concluído ✓",
+            "story.open": "Disponível",
+            "story.locked": "Bloqueado 🔒",
+            "story.play": "Iniciar Episódio",
+            "story.replay": "Jogar Novamente",
+            "story.lockHint": "Vença o anterior",
+            "story.export": "💾 Exportar Save",
+            "story.import": "📂 Importar Save",
+            "story.reset": "🗑 Resetar Progresso",
+            "story.saga_classico.tab": "Saga 1: Clássico",
+            "story.saga_saiyajin.tab": "Saga 2: Saiyajins",
+            "story.saga_namekusei_freeza.tab": "Saga 3: Namekusei & Freeza",
+            "story.saga_androides_cell.tab": "Saga 4: Androides & Cell",
+            "story.saga_majin_buu.tab": "Saga 5: Majin Buu",
+            "story.saga_dragon_ball_super.tab": "Saga 6: Dragon Ball Super",
+            "story.saga_gt.tab": "Saga 7: Dragon Ball GT",
+            "story.saga_filmes.tab": "🎬 Filmes & Especiais",
+            "story.saga_classico.title": "Saga 1: Dragon Ball Clássico",
+            "story.saga_classico.sub": "Da Primeira Corrida pelas Esferas à Red Ribbon e 23º Torneio",
+            "story.saga_saiyajin.title": "Saga 2: Saga Saiyajin",
+            "story.saga_saiyajin.sub": "A Chegada de Raditz, Nappa e o Duelo Contra Vegeta Oozaru",
+            "story.saga_namekusei_freeza.title": "Saga 3: Planeta Namekusei & Freeza",
+            "story.saga_namekusei_freeza.sub": "A Corrida pelas Esferas, o Esquadrão Ginyu e o Imperador do Universo",
+            "story.saga_androides_cell.title": "Saga 4: Androides & Jogos de Cell",
+            "story.saga_androides_cell.sub": "A Ameaça Cibernética e o Despertar de Gohan",
+            "story.saga_majin_buu.title": "Saga 5: Saga Majin Buu",
+            "story.saga_majin_buu.sub": "Da Nave de Babidi ao Despertar do Terror Majin e Batalha Final",
+            "story.saga_dragon_ball_super.title": "Saga 6: Dragon Ball Super",
+            "story.saga_dragon_ball_super.sub": "Dos Deuses da Destruição ao Torneio do Poder",
+            "story.saga_gt.title": "Saga 7: Dragon Ball GT",
+            "story.saga_gt.sub": "Baby Vegeta, Super 17 e a Guerra dos Dragões Malignos",
+            "story.saga_filmes.title": "Filmes & Especiais (Saga 8)",
+            "story.saga_filmes.sub": "Categoria Dedicada — 10 Batalhas Icônicas dos Filmes e Especiais de Dragon Ball Z",
+            "training.modalTitle": "📚 Treino Prático — Escolha uma Categoria",
+            "training.freeBtn": "Treino Livre (Sem Metas)",
+            "training.trainNow": "Treinar Agora",
+            "training.pickFighters": "Lutadores",
+            "training.changeTopic": "Trocar Tema",
+            "training.panelTitle": "📚 Treino Prático",
+            "training.cat.movimentacao.title": "Movimentação e Esquiva",
+            "training.cat.movimentacao.desc": "Domine o voo livre 360°, o Teleporte atrás do rival e o Dragon Dash.",
+            "training.obj.fly_move": "Voe pela arena (movimente-se livremente)",
+            "training.obj.teleport_l": "Faça um Teleporte rápido [L]",
+            "training.obj.dragon_dash": "Ative o Dragon Dash [Segurar L]",
+            "training.cat.combos.title": "Combos e Golpes Pesados",
+            "training.cat.combos.desc": "Conecte sequências corpo a corpo e quebre a guarda com ataques pesados.",
+            "training.obj.combo_4": "Acerte um combo de 4 golpes seguidos [J]",
+            "training.obj.heavy_u": "Use Agarrão ou Golpe Pesado [U]",
+            "training.cat.defesa.title": "Defesa e Contra-Ataque",
+            "training.cat.defesa.desc": "Bloqueie rajadas, acerte a Defesa Perfeita e rebata disparos de Ki.",
+            "training.obj.guard_hold": "Segure a Defesa para bloquear ataques",
+            "training.obj.perfect_parry": "Faça uma Defesa Perfeita (toque Defesa na hora do impacto)",
+            "training.obj.ki_deflect": "Rebata uma esfera de Ki do adversário",
+            "training.cat.energia.title": "Disparos de Energia e Duelo de Feixes",
+            "training.cat.energia.desc": "Dispare rajadas de energia, Técnicas Especiais e Técnicas Supremas.",
+            "training.obj.ki_blast_k": "Dispare uma rajada de energia [K]",
+            "training.obj.special_i": "Execute uma Técnica Especial [I]",
+            "training.obj.ultimate_hold_i": "Carregue e lance uma Técnica Suprema [Segurar I]",
+            "training.cat.transformacoes.title": "Transformações e Fusões",
+            "training.cat.transformacoes.desc": "Desperte formas superiores e libere todo o potencial do lutador.",
+            "training.obj.transform_o": "Ative uma Transformação ou Poder [O]",
+            "training.obj.transform_max_o": "Alcance a Forma Máxima [Segurar O ou topo das formas]",
+            "training.cat.esferas_itens.title": "Esferas do Dragão e Itens",
+            "training.cat.esferas_itens.desc": "Recolha itens táticos e Esferas do Dragão espalhados pela arena.",
+            "training.obj.collect_item_or_ball": "Colete 1 Item ou Esfera do Dragão na arena",
+            "training.obj.collect_second": "Colete um 2º Item ou Esfera na arena",
+            "pause.title": "PAUSADO",
+            "pause.resume": "Continuar",
+            "pause.select": "Trocar Lutadores",
+            "pause.storyMap": "Mapa da Saga",
+            "pause.menu": "Menu Principal",
+            "pause.subTouch": "Combate suspenso — toque em Continuar para voltar",
+            "pause.subKb": "Combate suspenso — pressione [Esc] ou [P] para voltar",
+            "pause.subKb2p": "Combate suspenso — pressione [Esc] para voltar",
+            "ko.stats": "ESTATÍSTICAS DA LUTA",
+            "ko.rematch": "Revanche [R]",
+            "ko.select": "Trocar Lutadores",
+            "ko.menu": "Menu Principal",
+            "ko.sessionRow": "Placar da Sessão — P1 {p1} × {p2} P2",
+            "stats.title": "Estatísticas da Luta",
+            "stats.tabCharts": "Gráficos & Métricas P1 vs P2",
+            "stats.tabLog": "Log de Batalha",
+            "stats.victoryCardBtn": "📸 Gerar Card da Vitória",
+            "stats.copyCsvRow": "Copiar Linha CSV",
+            "stats.copyCsvHead": "Copiar CSV c/ Cabeçalho",
+            "stats.copyJson": "Copiar JSON Completo",
+            "stats.copied": "Copiado!",
+            "vcard.title": "📸 Card da Vitória",
+            "vcard.header": "🐉 DRAGON ARENA 2D • CARD DA VITÓRIA",
+            "vcard.rematch": "Placar da Revanche: P1  {p1}  ×  {p2}  P2",
+            "vcard.meta": "Duração: {dur}s • Arena: {arena}",
+            "vcard.statsLine": "Dano: {d1} vs {d2} • Max Combo: {c1} vs {c2}",
+            "vcard.footer": "Jogue grátis no navegador: 77near77.github.io/dragon-arena-2d/",
+            "vcard.download": "⬇️ Baixar PNG",
+            "vcard.champ": "🏆 CAMPEÃO: {name}",
+            "session.title": "📊 Estatísticas da Sessão",
+            "session.subtitle": "Placar de Revanche Persistente",
+            "session.resetBtn": "🗑 Zerar Placar da Sessão",
+            "session.lastMatchBtn": "📈 Ver Última Luta & Card",
+            "session.storyProgress": "Modo História: {done} / {total} episódios concluídos",
+            "audio.title": "🔊 Configurações de Áudio",
+            "audio.master": "Volume Geral",
+            "audio.bgm": "Música (BGM)",
+            "audio.voice": "Vozes & Narrador",
+            "audio.sfx": "Efeitos Sonoros (SFX)",
+            "audio.narratorToggle": "Narrador no Modo História",
+            "audio.ambientSynthToggle": "Sintetizador Ambiente (fallback sem MP3)",
+            "audio.testLabel": "Testar Trilha / Voz",
+            "audio.testBgm": "🔊 Testar BGM",
+            "audio.testVoice": "🎙️ Testar Locutor",
+            "audio.muteBtn": "🔊 Som",
+            "audio.mutedBtn": "🔇 Mudo",
+            "audio.customSection": "Sons Customizados (SFX)",
+            "audio.statusBgmReady": "Trilha ativa: {track}",
+            "audio.statusBgmFallback": "Fallback ambiente ativo (adicione .mp3 em assets/audio/bgm/)",
+            "audio.statusBgmSilent": "Silêncio limpo (nenhum .mp3 em assets/audio/bgm/)",
+            "audio.statusVoiceFallback": "Prévia: adicione .mp3 em assets/audio/voice/ (fallback limpo)",
+            "portrait.title": "Gire o Celular na Horizontal",
+            "portrait.desc": "O Dragon Arena 2D foi feito para jogar em modo paisagem (horizontal), garantindo visão total da arena e botões confortáveis.",
+            "portrait.btn": "⛶ Tentar Girar / Tela Cheia",
+            "combat.comboBreaker": "ESCAPE DE COMBO!",
+            "combat.powerClash": "DISPUTA DE FORÇA!",
+            "combat.powerClashWin": "VENCEU A DISPUTA!",
+            "combat.beamClash": "DUELO DE FEIXES!",
+            "combat.beamClashPvp": "DUELO DE FEIXES! P1 [{p1J}/{p1I}] vs P2 [{p2J}/{p2I}]!",
+            "combat.beamClashSolo": "DUELO DE FEIXES! APERTE [{p1J}] OU [{p1I}]!",
+            "combat.perfectParry": "DEFESA PERFEITA!",
+            "combat.wishGranted": "DESEJO REALIZADO!",
+            "combat.wishSummon": "{dragon} INVOCADO! ESCOLHA UM DESEJO!",
+            "combat.emptyCrate": "VAZIA!",
+            "combat.fight": "LUTAR!",
+            "combat.episodeFight": "EPISÓDIO {num}: LUTEM!",
+            "combat.objDone": "✅ OBJETIVO CONCLUÍDO!",
+            "combat.trainingDone": "TREINO CONCLUÍDO! ✅",
+            "hint.lowKi.touch": "⚡ Sem energia! Segure o botão KI para recarregar.",
+            "hint.lowKi.kb": "⚡ Sem energia! Segure [{key}] para recarregar Ki.",
+            "hint.comboBreak.touch": "💨 Preso no combo? Toque no botão L para escapar!",
+            "hint.comboBreak.kb": "💨 Preso no combo? Aperte [{key}] para escapar!",
+            "hint.specialReady.touch": "💥 Energia pronta! Toque I (Especial) ou segure I (Suprema).",
+            "hint.specialReady.kb": "💥 Energia pronta! Toque [{key}] para Especial ou segure para Suprema.",
+            "hint.guardTip.touch": "🛡️ Segure DEF para bloquear — toque na hora do golpe para Defesa Perfeita!",
+            "hint.guardTip.kb": "🛡️ Segure [{key}] para defender — toque na hora do golpe para Defesa Perfeita!",
+            "race.saiyajin.name": "Saiyajin",
+            "race.saiyajin.passiveName": "Zenkai",
+            "race.saiyajin.passiveDesc": "<50% HP: +6% Dano | <25% HP: +12% Dano e +15% Carga de Ki.",
+            "race.majin.name": "Majin",
+            "race.majin.passiveName": "Corpo Regenerativo",
+            "race.majin.passiveDesc": "Regenera HP (+2.0/s, máx 20) após 2.8s sem dano com Ki >30%. [K] Soco Elástico.",
+            "race.namekuseijin.name": "Namekuseijin",
+            "race.namekuseijin.passiveName": "Regeneração Namekuseijin",
+            "race.namekuseijin.passiveDesc": "1×/luta <35% HP: cura +12 HP e zera Guard Decay. Agarrão [U] com alcance 1.35×.",
+            "race.androide.name": "Androide",
+            "race.androide.passiveName": "Reator de Energia Infinita",
+            "race.androide.passiveDesc": "Regenera +4.8 Ki/s passivamente, guarda reduz 80% do dano e é imune a dreno de Ki.",
+            "race.freeza.name": "Icejin / Clã do Freeza",
+            "race.freeza.passiveName": "Sobrevivência Imperial",
+            "race.freeza.passiveDesc": "<25% HP sofre -15% de dano e 1×/luta resiste com 1 HP. [K] Death Beam perfurante.",
+            "race.humano.name": "Humano",
+            "race.humano.passiveName": "Mestria Técnica",
+            "race.humano.passiveDesc": "Teleporte [L] custa -15% Ki e janela de Defesa Perfeita ampliada para 180ms.",
+            "race.demonio.name": "Demônio",
+            "race.demonio.passiveName": "Energia Sombria",
+            "race.demonio.passiveDesc": "4º golpe J, U e I corrompem a guarda inimiga (-40% regen por 3.5s). [K] Projétil Sombrio.",
+            "race.shin_jin.name": "Shin-jin / Kais",
+            "race.shin_jin.passiveName": "Serenidade Divina",
+            "race.shin_jin.passiveDesc": "+15% velocidade de carga de Ki, imune a cegueira e 1× <30% HP cura +10 HP.",
+            "race.hakaishin.name": "Deus da Destruição",
+            "race.hakaishin.passiveName": "Aura da Destruição",
+            "race.hakaishin.passiveDesc": "+25% penetração em [I] e 4º J/U aplicam Erosão Hakai (+8% dano sofrido por 2.5s).",
+            "race.anjo.name": "Anjo",
+            "race.anjo.passiveName": "Instinto Angelical",
+            "race.anjo.passiveDesc": "Esquiva automática em estado LIVRE (-8 Ki, CD 1.8s) e Teleporte custa -20% Ki.",
+            "race.tsufurujin.name": "Tsufurujin",
+            "race.tsufurujin.passiveName": "Parasita & Ódio Saiyajin",
+            "race.tsufurujin.passiveDesc": "4º J, U e I drenam 8 Ki do alvo (+6 Ki) e causam +8% dano contra Saiyajins.",
+            "race.mutante_galactico.name": "Mutante Galáctico",
+            "race.mutante_galactico.passiveName": "Formação de Elite",
+            "race.mutante_galactico.passiveDesc": "+10% carga de Ki com aliado vivo e +8% dano pós-Teleporte [L] ou Combo Cancel.",
+            "race.dragao_maligno.name": "Dragão Maligno",
+            "race.dragao_maligno.passiveName": "Energia Negativa",
+            "race.dragao_maligno.passiveDesc": "U e I aplicam -25% carga de Ki (3s); imune a dreno GT e +10% dano com Esferas.",
+            "class.duelista.name": "DUELISTA",
+            "class.duelista.summary": "+13% Vel • +12% Vel. Combo • -15% Custo TP • +15% Dano pós-TP & 4º hit J",
+            "class.guerreiro.name": "GUERREIRO",
+            "class.guerreiro.summary": "+10% Dano Físico • +5% HP/DEF • +12% Dano no Combo Cancel [J→U/I]",
+            "class.mago.name": "MAGO DE KI",
+            "class.mago.summary": "+25% Dano Energia • -20% Custo Ki • +12% Dano >380px & Impulso Clash",
+            "class.juggernaut.name": "JUGGERNAUT",
+            "class.juggernaut.summary": "+20% HP/DEF • +28% Dano Físico • -30% CD [U] • Super Armor em [U] • +15% Queda",
+            "class.tatico.name": "TÁTICO",
+            "class.tatico.summary": "+30% Regen DEF • -30% CD Parry • +14 Ki/+10 DEF no Parry • +25% Dano pós-Parry",
+            "comp.title": "📚 Compêndio Dragon Arena",
+            "comp.searchPlaceholder": "Buscar raça, classe, técnica ou lutador...",
+            "comp.tab.races": "13 Raças",
+            "comp.tab.classes": "5 Classes",
+            "comp.tab.mechanics": "Golpes & Mecânicas",
+            "comp.tab.fighters": "Catálogo de Lutadores",
+            "comp.noResults": "Nenhum resultado encontrado para \"{query}\".",
+            "comp.race.passive": "Passiva:",
+            "comp.race.kType": "Ataque [K]:",
+            "comp.race.fighters": "Lutadores ({count}):",
+            "comp.class.bonus": "Bônus Situacional:",
+            "comp.fighter.spec": "Especial [I]:",
+            "comp.fighter.ult": "Suprema [Seg. I]:",
+            "comp.fighter.trans": "Transf./Rec. [O]:",
+            "mech.comboJ.title": "Combo Corpo a Corpo (4 Hits)",
+            "mech.comboJ.keys": "Tecla [J]",
+            "mech.comboJ.desc": "Sequência rápida de 4 golpes. O 3º e o 4º hit podem ser cancelados diretamente para Especial [I] ou Pesado [U]. Ao atingir 10 hits seguidos, arremessa o inimigo ao solo.",
+            "mech.kiK.title": "Disparo de Ki / Ataque Racial",
+            "mech.kiK.keys": "Tecla [K]",
+            "mech.kiK.desc": "Dispara rajadas de Ki curvadas para pressionar à distância, ou ataques raciais exclusivos: Soco Elástico (Majin), Death Beam (Icejin), Projétil Sombrio (Demônio) e Orbe Hakai (Deus da Destruição).",
+            "mech.heavyU.title": "Agarrão Aéreo & Golpe Pesado",
+            "mech.heavyU.keys": "Tecla [U] (Toque / Segurar)",
+            "mech.heavyU.desc": "Toque perto (≤108px) para executar um Agarrão Aéreo após 110ms de startup; longe ou segurando [U] dispara o Giratório Pesado (-80 DEF), capaz de quebrar a guarda inimiga.",
+            "mech.specialI.title": "Técnica Especial & Suprema",
+            "mech.specialI.keys": "Tecla [I] (Toque / Segurar)",
+            "mech.specialI.desc": "Toque [I] para disparar a Especial (Feixe, Perfurante, Rajada ou Cortante). Segure [I] com 50+ Ki para carregar a Técnica Suprema devastadora.",
+            "mech.transformO.title": "Transformações & Recursos",
+            "mech.transformO.keys": "Tecla [O] (Toque / Segurar + J/K/U/L)",
+            "mech.transformO.desc": "Toque [O] para ascender ou ativar recursos táticos únicos. Personagens ramificados permitem segurar [O] + J/K/U/L para escolher formas ou reverter. Segurar [O] em transformações lineares salta direto para a forma máxima (80 Ki).",
+            "mech.fusionOQ.title": "Fusões Metamoru & Potara (2v2)",
+            "mech.fusionOQ.keys": "Segurar [O] + [Q]",
+            "mech.fusionOQ.desc": "Em batalhas 2v2 simultâneas com duplas compatíveis (ex: Goku + Vegeta, Goten + Trunks), segure [O]+[Q] para fundir em Gogeta, Vegito, Gotenks ou Zamasu Fundido!",
+            "mech.comboBreakL.title": "Teleporte, Dash & Escape de Combo",
+            "mech.comboBreakL.keys": "Tecla [L]",
+            "mech.comboBreakL.desc": "Toque [L] para Teleportar atrás do alvo (12 Ki); segure para Dragon Dash; ou aperte [L] após levar 2+ hits em combo (22 Ki) para ativar o Escape de Combo repulsivo.",
+            "mech.powerClash.title": "Disputa de Força & Duelo de Feixes",
+            "mech.powerClash.keys": "[U] vs [U] / [I] vs [I]",
+            "mech.powerClash.desc": "Quando dois [U] colidem em até 115px (Power Clash) ou dois feixes [I] se chocam (Beam Clash), aperte rapidamente [J]/[K]/[U] ou [J]/[I] para vencer a disputa e arremessar o rival!",
+            "mech.perfectParry.title": "Defesa & Defesa Perfeita (Parry)",
+            "mech.perfectParry.keys": "Tecla [L-Shift]",
+            "mech.perfectParry.desc": "Segurar bloqueia ataques (mas sofre desgaste contínuo de guarda). Tocar Defesa dentro de 150ms do impacto ativa a Defesa Perfeita, anulando dano e recuperando Ki/DEF.",
+            "mech.kiDeflect.title": "Rebater Ki (Ki Deflect)",
+            "mech.kiDeflect.keys": "[L-Shift] no momento exato",
+            "mech.kiDeflect.desc": "Uma Defesa Perfeita contra rajadas de Ki rebate o projétil de volta para o atirador com 2× velocidade e +25% de dano!",
+            "mech.dragonBalls.title": "Corrida pelas Esferas 2.0",
+            "mech.dragonBalls.keys": "Modo Esferas / [J] [K] [U] no Desejo",
+            "mech.dragonBalls.desc": "Quebre caixas e rochas (evitando iscas vazias!), acompanhe o Radar da Bulma e reúna as 7 Esferas para invocar Shenlong ou Porunga e escolher 1 de 3 desejos táticos.",
+            "select.saga.whatif": "✨ E Se...?",
+            "select.whatifNotice": "Conteúdo bônus inspirado na comunidade (Não-Canônico) — desbloqueável via conquistas no modo Difícil",
+            "select.locked": "Bloqueado 🔒",
+            "comp.tab.whatif": "✨ E Se...?",
+            "story.saga_torneios.tab": "🏆 Torneios Tenkaichi Budokai",
+            "story.saga_torneios.title": "Torneios Tenkaichi Budokai",
+            "story.saga_torneios.sub": "Finais clássicas com escolha livre de lado (Jogue como Lutador A ou B)",
+            "story.playAs": "Jogar como {name}",
+            "story.sideA": "Lado A",
+            "story.sideB": "Lado B",
+            "whatif.unlock.zaiko_xicor": "Vença no Difícil com Goku (Saga Super) ou Gohan (Saga Majin Buu)",
+            "whatif.unlock.majin_broly": "Vença no Difícil com Broly ou Vegeta (Saga Cell/Buu)",
+            "whatif.unlock.goku_black_rose_kaioken": "Vença no Difícil com Goku Black",
+            "whatif.unlock.gohan_ssj4_whatif": "Vença no Difícil com Gohan (Saga Cell) ou Goku (GT)",
+            "whatif.unlock.vegeta_ultra_ego": "Vença no Difícil com Vegeta (Saga Super) ou Beerus",
+            "whatif.unlock.raditz_ssj": "Vença no Difícil com Raditz",
+            "seal.bronze": "Selo Bronze (Fácil)",
+            "seal.prata": "Selo Prata (Médio)",
+            "seal.ouro": "Selo Ouro (Difícil)",
+            "seal.rubi": "Selo Rubi (Impecável no Difícil)",
+            "combat.newSeal": "🏅 NOVO SELO: {seal}!",
+            "combat.newUnlock": "✨ DESBLOQUEADO: {name}!",
+            "profile.title": "📊 Perfil de Carreira & Estatísticas",
+            "profile.careerTitle": "Carreira Unificada & Curiosidades",
+            "profile.recordsTitle": "Recordes Históricos",
+            "profile.transferTitle": "Transferência PC ↔ Celular",
+            "profile.winRate": "Taxa de Vitórias",
+            "profile.bestStreak": "Maior Sequência",
+            "profile.favFighter": "Lutador Favorito",
+            "profile.lethalFighter": "Mais Letal (3+ lutas)",
+            "profile.favArena": "Arena Favorita",
+            "profile.favMode": "Modo Favorito",
+            "profile.archetype": "Estilo do Jogador",
+            "profile.sealsEarned": "Selos Brotato",
+            "profile.whatIfProgress": "Elenco 'E Se...?'",
+            "profile.recMaxCombo": "Maior Combo",
+            "profile.recFastKo": "K.O. Mais Rápido",
+            "profile.recParries": "Defesas Perfeitas",
+            "profile.recClashes": "Duelos de Feixes Vencidos",
+            "profile.recFusions": "Fusões Realizadas",
+            "profile.recWishes": "Desejos Invocados",
+            "profile.arch.brawler": "Lutador Corpo a Corpo",
+            "profile.arch.kiMaster": "Mestre de Ki & Feixes",
+            "profile.arch.guardian": "Muralha Defensiva",
+            "profile.arch.hunter": "Caçador das Esferas",
+            "profile.arch.balanced": "Artista Marcial Completo",
+            "profile.noneYet": "Nenhum ainda",
+            "profile.codeHint": "Copie este código compacto e cole em outro dispositivo (PC ↔ Celular) para transferir selos, desbloqueios, recordes e Modo História.",
+            "profile.copyCode": "📋 Copiar Código",
+            "profile.importCode": "📥 Colar / Importar Código",
+            "profile.codePlaceholder": "Cole o código DA-PROFILE-... aqui para importar",
+            "profile.exportJson": "💾 Exportar Perfil (.json)",
+            "profile.importJson": "📂 Importar (.json)",
+            "profile.freeModeOn": "🔓 Desbloquear Elenco 'E Se...?' (Modo Livre)",
+            "profile.freeModeOff": "🔒 Reativar Trava de Conquistas 'E Se...?'",
+            "profile.codeCopied": "Código DA-PROFILE copiado!",
+            "profile.codeImported": "Perfil importado com sucesso!",
+            "profile.codeInvalid": "Código de perfil inválido ou corrompido."
+        },
+        "en": {
+            "app.title": "Dragon Arena 2D — v16.5",
+            "menu.badge": "Tenkaichi Budokai • v16.5",
+            "menu.subtitle": "High-Speed Aerial Anime Arena Fighter",
+            "menu.pillar.story": "📖 Story Mode",
+            "menu.pillar.story.tag": "9 TABS",
+            "menu.pillar.story.sub": "45 canonical episodes, movies & Tenkaichi Finals",
+            "menu.pillar.battle": "⚔️ Battle",
+            "menu.pillar.battle.tag": "VERSUS",
+            "menu.pillar.battle.sub": "1v1 vs CPU • Local 2P • Simultaneous 2v2 • Dragon Balls 2.0",
+            "menu.pillar.tournament": "🏆 Tournaments 2.0",
+            "menu.pillar.tournament.tag": "5 FORMATS",
+            "menu.pillar.tournament.sub": "8/16/32 brackets, Other World Cup & MVP Ranking",
+            "menu.pillar.training": "📚 Wiki & Training",
+            "menu.pillar.training.tag": "6 TOPICS + WIKI",
+            "menu.pillar.training.sub": "6-category Practical Training or open the Compendium Wiki",
+            "menu.compendiumBtn": "📚 Compendium",
+            "menu.util.stats": "📊 My Profile & Stats",
+            "menu.util.controls": "⌨️ Controls",
+            "menu.util.audio": "🔊 Audio & Music",
+            "menu.util.spectator": "🤖 Spectator (CPU vs CPU)",
+            "menu.touchBadge": "📱 Touch Mode Active",
+            "menu.footerHint": "Use W/A/S/D or Arrows + Enter, or click an option",
+            "menu.legal": "Free, non-profit, open-source fan project (MIT code license). Dragon Ball and its characters belong to Akira Toriyama / Bird Studio / Shueisha / Toei Animation.",
+            "menu.sourceLabel": "Source code:",
+            "battleHub.title": "⚔️ Choose Battle Format",
+            "battleHub.p1Cpu.title": "🥊 1v1 vs CPU",
+            "battleHub.p1Cpu.desc": "Classic duel against AI with configurable health bars (1–5) and Power Clashes.",
+            "battleHub.p1P2.title": "🎮 Local 1v1 (P1 vs P2)",
+            "battleHub.p1P2.desc": "Challenge a friend on the same keyboard (Compact 60%/TKL or Numpad) or 2 gamepads.",
+            "battleHub.m2v2.title": "👥 Simultaneous 2v2",
+            "battleHub.m2v2.desc": "4 fighters live in the arena, [Q] target lock-on, and Metamoru/Potara Fusions.",
+            "battleHub.db.title": "🐉 Dragon Ball Rush 2.0",
+            "battleHub.db.desc": "Bulma's Radar, destructible crates, and summon Shenron or Porunga for 3 wishes!",
+            "common.close": "Close",
+            "common.back": "← Back",
+            "common.backMenu": "Back to Menu",
+            "common.applyClose": "Apply & Close",
+            "common.ready": "Done",
+            "common.reset": "Reset Score",
+            "common.easy": "Easy",
+            "common.medium": "Medium",
+            "common.hard": "Hard",
+            "common.infinite": "Infinite",
+            "common.off": "Off",
+            "common.on": "On",
+            "select.title": "Fighter Select",
+            "select.rulesBtn": "⚙️ Match Rules",
+            "select.controlsBtn": "⌨️ Controls",
+            "select.fightBtn": "⚔️ FIGHT!",
+            "select.startTournament": "START TOURNAMENT!",
+            "select.start2v2": "START 2v2!",
+            "select.editP1": "Edit P1",
+            "select.editP2": "Edit P2",
+            "select.confirmP1": "Confirm P1",
+            "select.confirmP2": "Confirm P2",
+            "select.confirmedP1": "✓ P1 Ready",
+            "select.confirmedP2": "✓ P2 Ready",
+            "select.confirmTeam1": "Confirm Team 1",
+            "select.confirmTeam2": "Confirm Team 2",
+            "select.readyTeam1": "✓ Team 1 Ready",
+            "select.readyTeam2": "✓ Team 2 Ready",
+            "select.sheet.race": "Race & Biological Passive",
+            "select.sheet.class": "Class & Style Bonus",
+            "select.sheet.skills": "Techniques",
+            "select.sheet.spec": "Special [I]",
+            "select.sheet.ult": "Ultimate [Hold I]",
+            "select.sheet.trans": "Transf./Res. [O]",
+            "select.saga.all": "All",
+            "select.saga.classic": "Classic",
+            "select.saga.saiyan": "Saiyan",
+            "select.saga.frieza": "Frieza",
+            "select.saga.cell": "Cell",
+            "select.saga.buu": "Majin Buu",
+            "select.saga.super": "Super",
+            "select.saga.gt": "GT",
+            "select.saga.movies": "Movies",
+            "select.rematchLabel": "Rematch: P1 {p1} × {p2} P2",
+            "select.bar": "Bar",
+            "select.bars": "Bars",
+            "rules.title": "⚙️ Match Rules",
+            "rules.hpBars": "Health Bars (HP):",
+            "rules.timer": "Dynamic Timer:",
+            "rules.aiDiff": "AI Difficulty:",
+            "rules.drops": "Drops / Items:",
+            "rules.dropsNormal": "Normal (20s)",
+            "rules.dropsChaos": "Chaos (12s)",
+            "rules.arena": "Arena:",
+            "rules.dbMode": "Dragon Ball Mode:",
+            "rules.dbModeOn": "Dragon Ball Rush 2.0",
+            "rules.matchup": "Matchup:",
+            "rules.dbEra": "Era Rule:",
+            "rules.dbEraStd": "Standard / Namek",
+            "rules.dbEraClassic": "Classic (Fast Steal)",
+            "rules.dbEraGt": "GT (Corrupted)",
+            "rules.dbEnd": "Win Rule:",
+            "rules.dbEndWish": "3 Wishes (Continuous)",
+            "rules.dbEndInst": "Instant Victory (Classic)",
+            "rules.mode2v2": "2v2 Mode:",
+            "story.diffLabel": "Campaign Difficulty:",
+            "story.diffRec": "Recommended (Canon)",
+            "story.done": "Completed ✓",
+            "story.open": "Available",
+            "story.locked": "Locked 🔒",
+            "story.play": "Start Episode",
+            "story.replay": "Play Again",
+            "story.lockHint": "Clear previous",
+            "story.export": "💾 Export Save",
+            "story.import": "📂 Import Save",
+            "story.reset": "🗑 Reset Progress",
+            "story.saga_classico.tab": "Saga 1: Classic",
+            "story.saga_saiyajin.tab": "Saga 2: Saiyans",
+            "story.saga_namekusei_freeza.tab": "Saga 3: Namek & Frieza",
+            "story.saga_androides_cell.tab": "Saga 4: Androids & Cell",
+            "story.saga_majin_buu.tab": "Saga 5: Majin Buu",
+            "story.saga_dragon_ball_super.tab": "Saga 6: Dragon Ball Super",
+            "story.saga_gt.tab": "Saga 7: Dragon Ball GT",
+            "story.saga_filmes.tab": "🎬 Movies & Specials",
+            "story.saga_classico.title": "Saga 1: Dragon Ball Classic",
+            "story.saga_classico.sub": "From the First Dragon Ball Hunt to Red Ribbon and the 23rd Tournament",
+            "story.saga_saiyajin.title": "Saga 2: Saiyan Saga",
+            "story.saga_saiyajin.sub": "The Arrival of Raditz, Nappa, and the Duel vs Great Ape Vegeta",
+            "story.saga_namekusei_freeza.title": "Saga 3: Planet Namek & Frieza",
+            "story.saga_namekusei_freeza.sub": "The Dragon Ball Hunt, Ginyu Force, and the Emperor of the Universe",
+            "story.saga_androides_cell.title": "Saga 4: Androids & Cell Games",
+            "story.saga_androides_cell.sub": "The Cybernetic Threat and Gohan's Awakening",
+            "story.saga_majin_buu.title": "Saga 5: Majin Buu Saga",
+            "story.saga_majin_buu.sub": "From Babidi's Ship to the Majin Terror and Final Battle",
+            "story.saga_dragon_ball_super.title": "Saga 6: Dragon Ball Super",
+            "story.saga_dragon_ball_super.sub": "From Gods of Destruction to the Tournament of Power",
+            "story.saga_gt.title": "Saga 7: Dragon Ball GT",
+            "story.saga_gt.sub": "Baby Vegeta, Super 17, and the Shadow Dragon War",
+            "story.saga_filmes.title": "Movies & Specials (Saga 8)",
+            "story.saga_filmes.sub": "Dedicated Category — 10 Iconic Dragon Ball Z Movie & Special Battles",
+            "training.modalTitle": "📚 Practical Training — Choose a Category",
+            "training.freeBtn": "Free Training (No Goals)",
+            "training.trainNow": "Train Now",
+            "training.pickFighters": "Fighters",
+            "training.changeTopic": "Change Topic",
+            "training.panelTitle": "📚 Practical Training",
+            "training.cat.movimentacao.title": "Movement & Dodging",
+            "training.cat.movimentacao.desc": "Master 360° flight, behind-the-foe Z-Vanish, and Dragon Dash.",
+            "training.obj.fly_move": "Fly around the arena (move freely)",
+            "training.obj.teleport_l": "Perform a quick Z-Vanish teleport [L]",
+            "training.obj.dragon_dash": "Activate Dragon Dash [Hold L]",
+            "training.cat.combos.title": "Combos & Heavy Strikes",
+            "training.cat.combos.desc": "Land melee combo chains and break guards with heavy attacks.",
+            "training.obj.combo_4": "Land a 4-hit melee combo [J]",
+            "training.obj.heavy_u": "Use Aerial Throw or Heavy Spin [U]",
+            "training.cat.defesa.title": "Defense & Counter-Attacks",
+            "training.cat.defesa.desc": "Block incoming blasts, time a Perfect Parry, and deflect Ki orbs.",
+            "training.obj.guard_hold": "Hold Guard to block attacks",
+            "training.obj.perfect_parry": "Land a Perfect Parry (tap Guard on impact)",
+            "training.obj.ki_deflect": "Deflect an opponent's Ki blast",
+            "training.cat.energia.title": "Energy Blasts & Beam Clashes",
+            "training.cat.energia.desc": "Fire Ki blasts, Special Techniques, and Ultimate attacks.",
+            "training.obj.ki_blast_k": "Fire a Ki blast [K]",
+            "training.obj.special_i": "Launch a Special Technique [I]",
+            "training.obj.ultimate_hold_i": "Charge and fire an Ultimate [Hold I]",
+            "training.cat.transformacoes.title": "Transformations & Fusions",
+            "training.cat.transformacoes.desc": "Ascend to higher forms and unleash your fighter's full power.",
+            "training.obj.transform_o": "Activate a Transformation or Skill [O]",
+            "training.obj.transform_max_o": "Reach Max Form [Hold O or top form]",
+            "training.cat.esferas_itens.title": "Dragon Balls & Items",
+            "training.cat.esferas_itens.desc": "Gather tactical items and Dragon Balls across the arena.",
+            "training.obj.collect_item_or_ball": "Collect 1 Item or Dragon Ball in the arena",
+            "training.obj.collect_second": "Collect a 2nd Item or Dragon Ball in the arena",
+            "pause.title": "PAUSED",
+            "pause.resume": "Resume",
+            "pause.select": "Change Fighters",
+            "pause.storyMap": "Saga Map",
+            "pause.menu": "Main Menu",
+            "pause.subTouch": "Combat paused — tap Resume to continue",
+            "pause.subKb": "Combat paused — press [Esc] or [P] to resume",
+            "pause.subKb2p": "Combat paused — press [Esc] to resume",
+            "ko.stats": "MATCH STATISTICS",
+            "ko.rematch": "Rematch [R]",
+            "ko.select": "Change Fighters",
+            "ko.menu": "Main Menu",
+            "ko.sessionRow": "Session Score — P1 {p1} × {p2} P2",
+            "stats.title": "Match Statistics",
+            "stats.tabCharts": "Charts & P1 vs P2 Metrics",
+            "stats.tabLog": "Battle Log",
+            "stats.victoryCardBtn": "📸 Generate Victory Card",
+            "stats.copyCsvRow": "Copy CSV Row",
+            "stats.copyCsvHead": "Copy CSV w/ Header",
+            "stats.copyJson": "Copy Full JSON",
+            "stats.copied": "Copied!",
+            "vcard.title": "📸 Victory Card",
+            "vcard.header": "🐉 DRAGON ARENA 2D • VICTORY CARD",
+            "vcard.rematch": "Rematch Score: P1  {p1}  ×  {p2}  P2",
+            "vcard.meta": "Duration: {dur}s • Arena: {arena}",
+            "vcard.statsLine": "Damage: {d1} vs {d2} • Max Combo: {c1} vs {c2}",
+            "vcard.footer": "Play free in your browser: 77near77.github.io/dragon-arena-2d/",
+            "vcard.download": "⬇️ Download PNG",
+            "vcard.champ": "🏆 CHAMPION: {name}",
+            "session.title": "📊 Session Statistics",
+            "session.subtitle": "Persistent Rematch Scoreboard",
+            "session.resetBtn": "🗑 Reset Session Score",
+            "session.lastMatchBtn": "📈 View Last Match & Card",
+            "session.storyProgress": "Story Mode: {done} / {total} episodes cleared",
+            "audio.title": "🔊 Audio Settings",
+            "audio.master": "Master Volume",
+            "audio.bgm": "Music (BGM)",
+            "audio.voice": "Voices & Narrator",
+            "audio.sfx": "Sound Effects (SFX)",
+            "audio.narratorToggle": "Story Mode Narrator",
+            "audio.ambientSynthToggle": "Procedural Ambient Synth (no MP3 fallback)",
+            "audio.testLabel": "Test Track / Voice",
+            "audio.testBgm": "🔊 Test BGM",
+            "audio.testVoice": "🎙️ Test Announcer",
+            "audio.muteBtn": "🔊 Sound",
+            "audio.mutedBtn": "🔇 Muted",
+            "audio.customSection": "Custom Sounds (SFX)",
+            "audio.statusBgmReady": "Active BGM: {track}",
+            "audio.statusBgmFallback": "Ambient fallback active (add .mp3 in assets/audio/bgm/)",
+            "audio.statusBgmSilent": "Clean silence (no .mp3 in assets/audio/bgm/)",
+            "audio.statusVoiceFallback": "Preview: add .mp3 in assets/audio/voice/ (clean fallback)",
+            "portrait.title": "Rotate Phone to Landscape",
+            "portrait.desc": "Dragon Arena 2D is built for landscape (horizontal) mode, giving full arena visibility and comfortable touch controls.",
+            "portrait.btn": "⛶ Rotate / Fullscreen",
+            "combat.comboBreaker": "COMBO BREAKER!",
+            "combat.powerClash": "POWER CLASH!",
+            "combat.powerClashWin": "CLASH WON!",
+            "combat.beamClash": "BEAM CLASH!",
+            "combat.beamClashPvp": "BEAM CLASH! P1 [{p1J}/{p1I}] vs P2 [{p2J}/{p2I}]!",
+            "combat.beamClashSolo": "BEAM CLASH! MASH [{p1J}] OR [{p1I}]!",
+            "combat.perfectParry": "PERFECT PARRY!",
+            "combat.wishGranted": "WISH GRANTED!",
+            "combat.wishSummon": "{dragon} SUMMONED! CHOOSE A WISH!",
+            "combat.emptyCrate": "EMPTY!",
+            "combat.fight": "FIGHT!",
+            "combat.episodeFight": "EPISODE {num}: FIGHT!",
+            "combat.objDone": "✅ OBJECTIVE COMPLETE!",
+            "combat.trainingDone": "TRAINING COMPLETE! ✅",
+            "hint.lowKi.touch": "⚡ Low energy! Hold the KI button to charge.",
+            "hint.lowKi.kb": "⚡ Low energy! Hold [{key}] to charge Ki.",
+            "hint.comboBreak.touch": "💨 Caught in a combo? Tap the L button to escape!",
+            "hint.comboBreak.kb": "💨 Caught in a combo? Press [{key}] to Combo Break!",
+            "hint.specialReady.touch": "💥 Energy ready! Tap I (Special) or hold I (Ultimate).",
+            "hint.specialReady.kb": "💥 Energy ready! Tap [{key}] for Special or hold for Ultimate.",
+            "hint.guardTip.touch": "🛡️ Hold DEF to guard — tap right on impact for a Perfect Parry!",
+            "hint.guardTip.kb": "🛡️ Hold [{key}] to guard — tap right on impact for a Perfect Parry!",
+            "race.saiyajin.name": "Saiyan",
+            "race.saiyajin.passiveName": "Zenkai",
+            "race.saiyajin.passiveDesc": "<50% HP: +6% Damage | <25% HP: +12% Damage & +15% Ki Charge speed.",
+            "race.majin.name": "Majin",
+            "race.majin.passiveName": "Regenerative Body",
+            "race.majin.passiveDesc": "Regenerates HP (+2.0/s, max 20) after 2.8s without damage when Ki >30%. [K] Elastic Punch.",
+            "race.namekuseijin.name": "Namekian",
+            "race.namekuseijin.passiveName": "Namekian Regeneration",
+            "race.namekuseijin.passiveDesc": "1×/match <35% HP: heals +12 HP and clears Guard Decay. [U] Grab has 1.35× reach.",
+            "race.androide.name": "Android",
+            "race.androide.passiveName": "Infinite Energy Reactor",
+            "race.androide.passiveDesc": "Passively regenerates +4.8 Ki/s, guard blocks 80% damage, and immune to Ki drain.",
+            "race.freeza.name": "Icejin / Frieza Clan",
+            "race.freeza.passiveName": "Imperial Survival",
+            "race.freeza.passiveDesc": "<25% HP takes -15% damage and survives lethal hit once at 1 HP. [K] Piercing Death Beam.",
+            "race.humano.name": "Human",
+            "race.humano.passiveName": "Technical Mastery",
+            "race.humano.passiveDesc": "Z-Vanish [L] costs -15% Ki and Perfect Parry window extends to 180ms.",
+            "race.demonio.name": "Demon",
+            "race.demonio.passiveName": "Dark Energy",
+            "race.demonio.passiveDesc": "4th hit J, U, and I corrupt enemy guard (-40% regen for 3.5s). [K] Dark Projectile.",
+            "race.shin_jin.name": "Shin-jin / Kais",
+            "race.shin_jin.passiveName": "Divine Serenity",
+            "race.shin_jin.passiveDesc": "+15% Ki charge speed, immune to Solar Flare blind, and 1× <30% HP heals +10 HP.",
+            "race.hakaishin.name": "God of Destruction",
+            "race.hakaishin.passiveName": "Aura of Destruction",
+            "race.hakaishin.passiveDesc": "+25% guard penetration on [I] and 4th hit J/U inflict Hakai Erosion (+8% dmg taken, 2.5s).",
+            "race.anjo.name": "Angel",
+            "race.anjo.passiveName": "Angelic Instinct",
+            "race.anjo.passiveDesc": "Auto-dodges attacks while IDLE (-8 Ki, 1.8s CD) and Z-Vanish costs -20% Ki.",
+            "race.tsufurujin.name": "Tuffle",
+            "race.tsufurujin.passiveName": "Parasite & Saiyan Hatred",
+            "race.tsufurujin.passiveDesc": "4th hit J, U, and I drain 8 Ki (+6 Ki) and deal +8% bonus damage against Saiyans.",
+            "race.mutante_galactico.name": "Galactic Mutant",
+            "race.mutante_galactico.passiveName": "Elite Formation",
+            "race.mutante_galactico.passiveDesc": "+10% Ki charge with living ally and +8% damage after Z-Vanish [L] or Combo Cancel.",
+            "race.dragao_maligno.name": "Shadow Dragon",
+            "race.dragao_maligno.passiveName": "Negative Energy",
+            "race.dragao_maligno.passiveDesc": "U and I apply -25% Ki charge (3s); immune to GT drain and +10% damage holding Dragon Balls.",
+            "class.duelista.name": "DUELIST",
+            "class.duelista.summary": "+13% Speed • +12% Combo Speed • -15% TP Cost • +15% post-TP & 4th J hit dmg",
+            "class.guerreiro.name": "WARRIOR",
+            "class.guerreiro.summary": "+10% Physical Dmg • +5% HP/DEF • +12% Combo Cancel [J→U/I] damage",
+            "class.mago.name": "KI MAGE",
+            "class.mago.summary": "+25% Energy Dmg • -20% Ki Cost • +12% Dmg >380px & Beam Clash boost",
+            "class.juggernaut.name": "JUGGERNAUT",
+            "class.juggernaut.summary": "+20% HP/DEF • +28% Physical Dmg • -30% [U] CD • Super Armor on [U] • +15% Slam",
+            "class.tatico.name": "TACTICIAN",
+            "class.tatico.summary": "+30% DEF Regen • -30% Parry CD • +14 Ki/+10 DEF on Parry • +25% post-Parry dmg",
+            "comp.title": "📚 Dragon Arena Compendium",
+            "comp.searchPlaceholder": "Search race, class, skill or fighter...",
+            "comp.tab.races": "13 Races",
+            "comp.tab.classes": "5 Classes",
+            "comp.tab.mechanics": "Moves & Mechanics",
+            "comp.tab.fighters": "Fighter Catalog",
+            "comp.noResults": "No results found for \"{query}\".",
+            "comp.race.passive": "Passive:",
+            "comp.race.kType": "[K] Attack:",
+            "comp.race.fighters": "Fighters ({count}):",
+            "comp.class.bonus": "Situational Bonus:",
+            "comp.fighter.spec": "Special [I]:",
+            "comp.fighter.ult": "Ultimate [Hold I]:",
+            "comp.fighter.trans": "Transf./Res. [O]:",
+            "mech.comboJ.title": "Melee Combo (4 Hits)",
+            "mech.comboJ.keys": "Key [J]",
+            "mech.comboJ.desc": "Fast 4-hit melee chain. Hits 3 and 4 can cancel directly into Special [I] or Heavy [U]. Reaching 10 consecutive hits slams the opponent to the ground.",
+            "mech.kiK.title": "Ki Blast / Racial Attack",
+            "mech.kiK.keys": "Key [K]",
+            "mech.kiK.desc": "Fires curving Ki blasts to pressure at range, or signature racial attacks: Elastic Punch (Majin), Death Beam (Icejin), Dark Orb (Demon), and Hakai Orb (God of Destruction).",
+            "mech.heavyU.title": "Aerial Throw & Heavy Spin",
+            "mech.heavyU.keys": "Key [U] (Tap / Hold)",
+            "mech.heavyU.desc": "Tap up close (≤108px) for an Aerial Throw after a 110ms startup; at range or holding [U] unleashes Heavy Spin (-80 DEF) to shatter enemy guard.",
+            "mech.specialI.title": "Special & Ultimate Techniques",
+            "mech.specialI.keys": "Key [I] (Tap / Hold)",
+            "mech.specialI.desc": "Tap [I] to fire your Special (Beam, Piercing, Barrage, or Slicing Disc). Hold [I] with 50+ Ki to charge your devastating Ultimate.",
+            "mech.transformO.title": "Transformations & Resources",
+            "mech.transformO.keys": "Key [O] (Tap / Hold + J/K/U/L)",
+            "mech.transformO.desc": "Tap [O] to ascend or trigger unique tactical resources. Branched fighters hold [O] + J/K/U/L to pick forms or revert. Holding [O] on linear forms skips straight to Max Form (80 Ki).",
+            "mech.fusionOQ.title": "Metamoru & Potara Fusions (2v2)",
+            "mech.fusionOQ.keys": "Hold [O] + [Q]",
+            "mech.fusionOQ.desc": "In simultaneous 2v2 battles with compatible pairs (e.g., Goku + Vegeta, Goten + Trunks), hold [O]+[Q] to fuse live into Gogeta, Vegito, Gotenks, or Fused Zamasu!",
+            "mech.comboBreakL.title": "Z-Vanish, Dash & Combo Breaker",
+            "mech.comboBreakL.keys": "Key [L]",
+            "mech.comboBreakL.desc": "Tap [L] to Z-Vanish behind foes (12 Ki); hold to Dragon Dash; or tap [L] after taking 2+ combo hits (22 Ki) for a shockwave Combo Breaker.",
+            "mech.powerClash.title": "Power Clash & Beam Clash",
+            "mech.powerClash.keys": "[U] vs [U] / [I] vs [I]",
+            "mech.powerClash.desc": "When two [U] attacks collide within 115px (Power Clash) or two beams [I] meet (Beam Clash), mash [J]/[K]/[U] or [J]/[I] to overwhelm and slam your rival!",
+            "mech.perfectParry.title": "Guard & Perfect Parry",
+            "mech.perfectParry.keys": "Key [L-Shift]",
+            "mech.perfectParry.desc": "Holding blocks attacks (with gradual guard decay). Tapping Guard within 150ms of impact triggers a Perfect Parry, nullifying damage and restoring Ki/DEF.",
+            "mech.kiDeflect.title": "Ki Deflect",
+            "mech.kiDeflect.keys": "[L-Shift] on impact",
+            "mech.kiDeflect.desc": "A Perfect Parry against incoming Ki blasts rebounds the projectile right back at the shooter at 2× speed and +25% damage!",
+            "mech.dragonBalls.title": "Dragon Ball Rush 2.0",
+            "mech.dragonBalls.keys": "Dragon Ball Mode / [J] [K] [U] Wish",
+            "mech.dragonBalls.desc": "Smash crates and rocks (avoiding empty decoys!), follow Bulma's Radar, and gather all 7 Dragon Balls to summon Shenron or Porunga for 1 of 3 tactical wishes.",
+            "select.saga.whatif": "✨ What If...?",
+            "select.whatifNotice": "Non-Canon Fanbase Bonus Content — unlockable via achievements on Hard difficulty",
+            "select.locked": "Locked 🔒",
+            "comp.tab.whatif": "✨ What If...?",
+            "story.saga_torneios.tab": "🏆 Tenkaichi Tournaments",
+            "story.saga_torneios.title": "Tenkaichi Budokai Tournaments",
+            "story.saga_torneios.sub": "Classic tournament finals with free Side A / Side B selection",
+            "story.playAs": "Play as {name}",
+            "story.sideA": "Side A",
+            "story.sideB": "Side B",
+            "whatif.unlock.zaiko_xicor": "Win on Hard with Goku (Super) or Gohan (Buu Saga)",
+            "whatif.unlock.majin_broly": "Win on Hard with Broly or Vegeta (Cell/Buu Saga)",
+            "whatif.unlock.goku_black_rose_kaioken": "Win on Hard with Goku Black",
+            "whatif.unlock.gohan_ssj4_whatif": "Win on Hard with Gohan (Cell Saga) or Goku (GT)",
+            "whatif.unlock.vegeta_ultra_ego": "Win on Hard with Vegeta (Super) or Beerus",
+            "whatif.unlock.raditz_ssj": "Win on Hard with Raditz",
+            "seal.bronze": "Bronze Seal (Easy)",
+            "seal.prata": "Silver Seal (Medium)",
+            "seal.ouro": "Gold Seal (Hard)",
+            "seal.rubi": "Ruby Seal (Flawless Hard)",
+            "combat.newSeal": "🏅 NEW SEAL: {seal}!",
+            "combat.newUnlock": "✨ UNLOCKED: {name}!",
+            "profile.title": "📊 Career Profile & Stats",
+            "profile.careerTitle": "Unified Career & Highlights",
+            "profile.recordsTitle": "All-Time Records",
+            "profile.transferTitle": "Cross-Device Transfer (PC ↔ Mobile)",
+            "profile.winRate": "Win Rate",
+            "profile.bestStreak": "Best Win Streak",
+            "profile.favFighter": "Favorite Fighter",
+            "profile.lethalFighter": "Most Lethal (3+ matches)",
+            "profile.favArena": "Favorite Arena",
+            "profile.favMode": "Favorite Mode",
+            "profile.archetype": "Player Archetype",
+            "profile.sealsEarned": "Brotato Seals",
+            "profile.whatIfProgress": "'What If...?' Roster",
+            "profile.recMaxCombo": "Highest Combo",
+            "profile.recFastKo": "Fastest K.O.",
+            "profile.recParries": "Perfect Parries",
+            "profile.recClashes": "Beam Clashes Won",
+            "profile.recFusions": "Fusions Triggered",
+            "profile.recWishes": "Dragon Wishes",
+            "profile.arch.brawler": "Close-Quarters Brawler",
+            "profile.arch.kiMaster": "Ki & Beam Master",
+            "profile.arch.guardian": "Defensive Wall",
+            "profile.arch.hunter": "Dragon Ball Hunter",
+            "profile.arch.balanced": "All-Round Martial Artist",
+            "profile.noneYet": "None yet",
+            "profile.codeHint": "Copy this compact code and paste it on another device (PC ↔ Mobile) to transfer seals, unlocks, records, and Story progress.",
+            "profile.copyCode": "📋 Copy Code",
+            "profile.importCode": "📥 Paste / Import Code",
+            "profile.codePlaceholder": "Paste your DA-PROFILE-... code here to import",
+            "profile.exportJson": "💾 Export Profile (.json)",
+            "profile.importJson": "📂 Import (.json)",
+            "profile.freeModeOn": "🔓 Unlock 'What If...?' Roster (Free Mode)",
+            "profile.freeModeOff": "🔒 Re-enable Achievement Locks",
+            "profile.codeCopied": "DA-PROFILE code copied!",
+            "profile.codeImported": "Profile imported successfully!",
+            "profile.codeInvalid": "Invalid or corrupted profile code."
+        }
+    };
+
+    function normalizeLanguage(lang) {
+        if (!lang) return "pt-BR";
+        const lower = String(lang).trim().toLowerCase();
+        if (lower === "en" || lower.startsWith("en-")) return "en";
+        return "pt-BR";
+    }
+
+    function detectInitialLanguage() {
+        try {
+            if (typeof window !== "undefined" && window.localStorage) {
+                const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
+                if (saved === "en" || saved === "pt-BR") return saved;
+            }
+        } catch (err) {
+            // Ignora erro de localStorage
+        }
+        try {
+            if (typeof navigator !== "undefined") {
+                const navLang = String(navigator.language || navigator.userLanguage || "pt-BR").toLowerCase();
+                return navLang.startsWith("pt") ? "pt-BR" : "en";
+            }
+        } catch (err) {
+            // Fallback seguro
+        }
+        return "pt-BR";
+    }
+
+    let currentLanguage = detectInitialLanguage();
+
+    function getLanguage() {
+        return currentLanguage;
+    }
+
+    function t(key, vars = null) {
+        const dict = IDIOMAS[currentLanguage] || IDIOMAS["pt-BR"];
+        let str = (dict && Object.prototype.hasOwnProperty.call(dict, key))
+            ? dict[key]
+            : (IDIOMAS["pt-BR"] && Object.prototype.hasOwnProperty.call(IDIOMAS["pt-BR"], key)
+                ? IDIOMAS["pt-BR"][key]
+                : String(key));
+        if (vars && typeof vars === "object") {
+            for (const [k, v] of Object.entries(vars)) {
+                str = str.replace(new RegExp(`\\{${k}\\}`, "g"), String(v !== undefined && v !== null ? v : ""));
+            }
+        }
+        return str;
+    }
+
+    function applyTranslations(rootEl) {
+        if (typeof document === "undefined") return;
+        const scope = rootEl || document;
+        try {
+            if (scope === document && document.documentElement) {
+                document.documentElement.lang = currentLanguage;
+            }
+            if (scope === document) {
+                document.title = t("app.title");
+            }
+            if (typeof scope.querySelectorAll === "function") {
+                scope.querySelectorAll("[data-i18n]").forEach((el) => {
+                    const key = el.getAttribute("data-i18n");
+                    if (key) el.textContent = t(key);
+                });
+                scope.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+                    const key = el.getAttribute("data-i18n-placeholder");
+                    if (key) el.setAttribute("placeholder", t(key));
+                });
+                scope.querySelectorAll("[data-i18n-title]").forEach((el) => {
+                    const key = el.getAttribute("data-i18n-title");
+                    if (key) el.setAttribute("title", t(key));
+                });
+            }
+        } catch (err) {
+            // Ignora em ambientes headless sem DOM completo
+        }
+    }
+
+    function setLanguage(lang) {
+        currentLanguage = normalizeLanguage(lang);
+        try {
+            if (typeof window !== "undefined" && window.localStorage) {
+                window.localStorage.setItem(LANG_STORAGE_KEY, currentLanguage);
+            }
+        } catch (err) {
+            // Ignora erro de localStorage
+        }
+        applyTranslations();
+        if (typeof DA.onLanguageChange === "function") {
+            try {
+                DA.onLanguageChange(currentLanguage);
+            } catch (err) {
+                // Ignora erro de callback
+            }
+        }
+        return currentLanguage;
+    }
+
+    // ==========================================
+    // 5B. PERFIL ÚNICO DE CARREIRA, SELOS BROTATO & E SE...? (v16.3b)
+    // ==========================================
+    const PROFILE_STORAGE_KEY = "da_profile_v1";
+    const SEAL_ORDER = { bronze: 1, prata: 2, ouro: 3, rubi: 4 };
+
+    function createEmptyProfile() {
+        return {
+            version: 1,
+            updatedAt: null,
+            totalMatches: 0,
+            wins: 0,
+            losses: 0,
+            curStreak: 0,
+            bestStreak: 0,
+            fighters: {},
+            arenas: {},
+            modes: {},
+            seals: {},
+            whatIfUnlocks: {},
+            whatIfFreeMode: false,
+            style: {
+                physDmg: 0,
+                kiDmg: 0,
+                parries: 0,
+                deflects: 0,
+                balls: 0
+            },
+            records: {
+                maxCombo: 0,
+                fastestWinSec: null,
+                perfectParriesTotal: 0,
+                beamClashesWon: 0,
+                fusionsTotal: 0,
+                wishesTotal: 0
+            }
+        };
+    }
+
+    function sanitizeProfile(raw) {
+        const base = createEmptyProfile();
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) return base;
+        base.updatedAt = typeof raw.updatedAt === "string" ? raw.updatedAt : null;
+        base.totalMatches = Math.max(0, Math.floor(Number(raw.totalMatches) || 0));
+        base.wins = Math.max(0, Math.floor(Number(raw.wins) || 0));
+        base.losses = Math.max(0, Math.floor(Number(raw.losses) || 0));
+        base.curStreak = Math.max(0, Math.floor(Number(raw.curStreak) || 0));
+        base.bestStreak = Math.max(base.curStreak, Math.floor(Number(raw.bestStreak) || 0));
+        base.whatIfFreeMode = Boolean(raw.whatIfFreeMode);
+
+        if (raw.fighters && typeof raw.fighters === "object" && !Array.isArray(raw.fighters)) {
+            for (const [fid, st] of Object.entries(raw.fighters)) {
+                if (!st || typeof st !== "object") continue;
+                base.fighters[fid] = {
+                    played: Math.max(0, Math.floor(Number(st.played) || 0)),
+                    wins: Math.max(0, Math.floor(Number(st.wins) || 0)),
+                    dmg: Math.max(0, Math.round(Number(st.dmg) || 0))
+                };
+            }
+        }
+        if (raw.arenas && typeof raw.arenas === "object" && !Array.isArray(raw.arenas)) {
+            for (const [aid, cnt] of Object.entries(raw.arenas)) {
+                const n = Math.max(0, Math.floor(Number(cnt) || 0));
+                if (n > 0) base.arenas[aid] = n;
+            }
+        }
+        if (raw.modes && typeof raw.modes === "object" && !Array.isArray(raw.modes)) {
+            for (const [mid, cnt] of Object.entries(raw.modes)) {
+                const n = Math.max(0, Math.floor(Number(cnt) || 0));
+                if (n > 0) base.modes[mid] = n;
+            }
+        }
+        if (raw.seals && typeof raw.seals === "object" && !Array.isArray(raw.seals)) {
+            for (const [fid, s] of Object.entries(raw.seals)) {
+                if (SEAL_ORDER[s]) base.seals[fid] = s;
+            }
+        }
+        if (raw.whatIfUnlocks && typeof raw.whatIfUnlocks === "object" && !Array.isArray(raw.whatIfUnlocks)) {
+            for (const [cid, val] of Object.entries(raw.whatIfUnlocks)) {
+                if (val) base.whatIfUnlocks[cid] = true;
+            }
+        }
+        if (raw.style && typeof raw.style === "object") {
+            base.style.physDmg = Math.max(0, Math.round(Number(raw.style.physDmg) || 0));
+            base.style.kiDmg = Math.max(0, Math.round(Number(raw.style.kiDmg) || 0));
+            base.style.parries = Math.max(0, Math.floor(Number(raw.style.parries) || 0));
+            base.style.deflects = Math.max(0, Math.floor(Number(raw.style.deflects) || 0));
+            base.style.balls = Math.max(0, Math.floor(Number(raw.style.balls) || 0));
+        }
+        if (raw.records && typeof raw.records === "object") {
+            base.records.maxCombo = Math.max(0, Math.floor(Number(raw.records.maxCombo) || 0));
+            const fast = Number(raw.records.fastestWinSec);
+            base.records.fastestWinSec = (Number.isFinite(fast) && fast > 0) ? Number(fast.toFixed(1)) : null;
+            base.records.perfectParriesTotal = Math.max(0, Math.floor(Number(raw.records.perfectParriesTotal) || 0));
+            base.records.beamClashesWon = Math.max(0, Math.floor(Number(raw.records.beamClashesWon) || 0));
+            base.records.fusionsTotal = Math.max(0, Math.floor(Number(raw.records.fusionsTotal) || 0));
+            base.records.wishesTotal = Math.max(0, Math.floor(Number(raw.records.wishesTotal) || 0));
+        }
+        return base;
+    }
+
+    let careerProfileCache = null;
+
+    function loadCareerProfile() {
+        let loaded = createEmptyProfile();
+        try {
+            if (typeof window !== "undefined" && window.localStorage) {
+                const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+                if (raw) {
+                    loaded = sanitizeProfile(JSON.parse(raw));
+                }
+            }
+        } catch (err) {
+            loaded = createEmptyProfile();
+        }
+        careerProfileCache = loaded;
+        evaluateWhatIfUnlocks(careerProfileCache);
+        return careerProfileCache;
+    }
+
+    function saveCareerProfile(profileObj) {
+        const clean = sanitizeProfile(profileObj || careerProfileCache || createEmptyProfile());
+        clean.updatedAt = new Date().toISOString();
+        careerProfileCache = clean;
+        try {
+            if (typeof window !== "undefined" && window.localStorage) {
+                window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(clean));
+            }
+        } catch (err) {
+            // Ignora falha de localStorage
+        }
+        return clean;
+    }
+
+    function getCareerProfile() {
+        if (!careerProfileCache) return loadCareerProfile();
+        return careerProfileCache;
+    }
+
+    function evaluateWhatIfUnlocks(profileObj) {
+        const prof = profileObj || getCareerProfile();
+        if (!prof.whatIfUnlocks) prof.whatIfUnlocks = {};
+        const newlyUnlocked = [];
+        for (const ch of PERSONAGENS) {
+            if (!ch || !ch.whatIf || prof.whatIfUnlocks[ch.id]) continue;
+            const rule = ch.unlockRule;
+            if (!rule || !Array.isArray(rule.anyIds)) continue;
+            const ok = rule.anyIds.some((reqId) => {
+                const seal = prof.seals && prof.seals[reqId];
+                return seal && (SEAL_ORDER[seal] || 0) >= 3; // ouro ou rubi (Difícil)
+            });
+            if (ok) {
+                prof.whatIfUnlocks[ch.id] = true;
+                newlyUnlocked.push(ch.id);
+            }
+        }
+        return newlyUnlocked;
+    }
+
+    function isFighterUnlocked(charId) {
+        const ch = typeof charId === "object" ? charId : getPersonagemById(charId);
+        if (!ch || !ch.whatIf) return true;
+        const prof = getCareerProfile();
+        return Boolean(prof.whatIfFreeMode || (prof.whatIfUnlocks && prof.whatIfUnlocks[ch.id]));
+    }
+
+    function getFighterSeal(charId) {
+        const prof = getCareerProfile();
+        return (prof.seals && prof.seals[charId]) || null;
+    }
+
+    function toggleWhatIfFreeMode(forceVal) {
+        const prof = getCareerProfile();
+        prof.whatIfFreeMode = typeof forceVal === "boolean" ? forceVal : !prof.whatIfFreeMode;
+        saveCareerProfile(prof);
+        return prof.whatIfFreeMode;
+    }
+
+    function recordProfileMatch(summary) {
+        if (!summary || typeof summary !== "object") return null;
+        const prof = getCareerProfile();
+        const charId = summary.charId || "goku_fim";
+        const arenaId = summary.arenaId || "tenkaichi";
+        const modeKey = summary.modeKey || "P1_VS_CPU";
+        const won = Boolean(summary.won);
+
+        prof.totalMatches += 1;
+        if (won) {
+            prof.wins += 1;
+            prof.curStreak += 1;
+            if (prof.curStreak > prof.bestStreak) prof.bestStreak = prof.curStreak;
+        } else {
+            prof.losses += 1;
+            prof.curStreak = 0;
+        }
+
+        if (!prof.fighters[charId]) prof.fighters[charId] = { played: 0, wins: 0, dmg: 0 };
+        prof.fighters[charId].played += 1;
+        if (won) prof.fighters[charId].wins += 1;
+        prof.fighters[charId].dmg += Math.max(0, Math.round(Number(summary.totalDmg) || 0));
+
+        prof.arenas[arenaId] = (prof.arenas[arenaId] || 0) + 1;
+        prof.modes[modeKey] = (prof.modes[modeKey] || 0) + 1;
+
+        prof.style.physDmg += Math.max(0, Math.round(Number(summary.physDmg) || 0));
+        prof.style.kiDmg += Math.max(0, Math.round(Number(summary.kiDmg) || 0));
+        prof.style.parries += Math.max(0, Math.floor(Number(summary.parries) || 0));
+        prof.style.deflects += Math.max(0, Math.floor(Number(summary.deflects) || 0));
+        prof.style.balls += Math.max(0, Math.floor(Number(summary.balls) || 0));
+
+        const combo = Math.max(0, Math.floor(Number(summary.maxCombo) || 0));
+        if (combo > prof.records.maxCombo) prof.records.maxCombo = combo;
+        if (won) {
+            const dur = Number(summary.durationSec);
+            if (Number.isFinite(dur) && dur > 0.2 && (prof.records.fastestWinSec === null || dur < prof.records.fastestWinSec)) {
+                prof.records.fastestWinSec = Number(dur.toFixed(1));
+            }
+        }
+        prof.records.perfectParriesTotal += Math.max(0, Math.floor(Number(summary.parries) || 0));
+        prof.records.beamClashesWon += Math.max(0, Math.floor(Number(summary.beamClashesWon) || 0));
+        prof.records.fusionsTotal += Math.max(0, Math.floor(Number(summary.fusionsTotal) || 0));
+        prof.records.wishesTotal += Math.max(0, Math.floor(Number(summary.wishesTotal) || 0));
+
+        let newSeal = null;
+        if (won && summary.eligibleForSeal) {
+            const d = clamp(Math.round(Number(summary.diff) || 2), 1, 3);
+            const candidate = d >= 3 ? (summary.lostZeroBars ? "rubi" : "ouro") : (d === 2 ? "prata" : "bronze");
+            const prevSeal = prof.seals[charId] || null;
+            if ((SEAL_ORDER[candidate] || 0) > (SEAL_ORDER[prevSeal] || 0)) {
+                prof.seals[charId] = candidate;
+                newSeal = candidate;
+            }
+        }
+
+        const newUnlocks = evaluateWhatIfUnlocks(prof);
+        saveCareerProfile(prof);
+        return { newSeal, newUnlocks, profile: prof };
+    }
+
+    function getProfileSummary() {
+        const prof = getCareerProfile();
+        const winRatePct = prof.totalMatches > 0 ? Math.round((prof.wins / prof.totalMatches) * 100) : 0;
+
+        let favFighter = null;
+        let favPlayed = 0;
+        let lethalFighter = null;
+        let lethalRate = -1;
+        for (const [fid, st] of Object.entries(prof.fighters || {})) {
+            if (st.played > favPlayed) {
+                favPlayed = st.played;
+                favFighter = { id: fid, played: st.played, wins: st.wins };
+            }
+            if (st.played >= 3) {
+                const rate = Math.round((st.wins / st.played) * 100);
+                if (rate > lethalRate || (rate === lethalRate && lethalFighter && st.played > lethalFighter.played)) {
+                    lethalRate = rate;
+                    lethalFighter = { id: fid, played: st.played, wins: st.wins, rate };
+                }
+            }
+        }
+
+        let favArena = null;
+        let favArenaCnt = 0;
+        for (const [aid, cnt] of Object.entries(prof.arenas || {})) {
+            if (cnt > favArenaCnt) {
+                favArenaCnt = cnt;
+                favArena = { id: aid, count: cnt };
+            }
+        }
+
+        let favMode = null;
+        let favModeCnt = 0;
+        for (const [mid, cnt] of Object.entries(prof.modes || {})) {
+            if (cnt > favModeCnt) {
+                favModeCnt = cnt;
+                favMode = { id: mid, count: cnt };
+            }
+        }
+
+        const st = prof.style || {};
+        let archetypeKey = "profile.arch.balanced";
+        if (st.balls >= 14 && (st.balls * 25) >= Math.max(st.physDmg, st.kiDmg) * 0.25) {
+            archetypeKey = "profile.arch.hunter";
+        } else if ((st.parries + st.deflects) >= 10 && (st.parries + st.deflects) * 45 >= Math.max(st.physDmg, st.kiDmg) * 0.45) {
+            archetypeKey = "profile.arch.guardian";
+        } else if (st.physDmg > st.kiDmg * 1.25 && st.physDmg > 0) {
+            archetypeKey = "profile.arch.brawler";
+        } else if (st.kiDmg > st.physDmg * 1.25 && st.kiDmg > 0) {
+            archetypeKey = "profile.arch.kiMaster";
+        }
+
+        const totalWhatIf = PERSONAGENS.filter((p) => p && p.whatIf).length;
+        const whatIfUnlockedCount = PERSONAGENS.filter((p) => p && p.whatIf && (prof.whatIfUnlocks && prof.whatIfUnlocks[p.id])).length;
+        const sealsCount = Object.keys(prof.seals || {}).length;
+
+        return {
+            profile: prof,
+            winRatePct,
+            favFighter,
+            lethalFighter,
+            favArena,
+            favMode,
+            archetypeKey,
+            sealsCount,
+            whatIfUnlockedCount,
+            totalWhatIf
+        };
+    }
+
+    function encodeUtf8Base64(str) {
+        try {
+            if (typeof TextEncoder !== "undefined" && typeof btoa === "function") {
+                const bytes = new TextEncoder().encode(str);
+                let bin = "";
+                for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+                return btoa(bin);
+            }
+        } catch (err) {
+            // fallback abaixo
+        }
+        if (typeof Buffer !== "undefined") {
+            return Buffer.from(str, "utf8").toString("base64");
+        }
+        return btoa(unescape(encodeURIComponent(str)));
+    }
+
+    function decodeUtf8Base64(b64) {
+        try {
+            if (typeof TextDecoder !== "undefined" && typeof atob === "function") {
+                const bin = atob(b64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                return new TextDecoder().decode(bytes);
+            }
+        } catch (err) {
+            // fallback abaixo
+        }
+        if (typeof Buffer !== "undefined") {
+            return Buffer.from(b64, "base64").toString("utf8");
+        }
+        return decodeURIComponent(escape(atob(b64)));
+    }
+
+    function exportProfileCode() {
+        const prof = getCareerProfile();
+        const storyCe = (gameState.story && gameState.story.completedEpisodes) || {};
+        const storyCd = (gameState.story && gameState.story.completedDifficulties) || {};
+        const payload = {
+            v: 1,
+            p: prof,
+            s: { ce: storyCe, cd: storyCd }
+        };
+        return "DA-PROFILE-" + encodeUtf8Base64(JSON.stringify(payload));
+    }
+
+    function importProfileCode(codeStr) {
+        try {
+            const raw = String(codeStr || "").trim();
+            if (!raw.startsWith("DA-PROFILE-")) {
+                return { ok: false, error: "invalid_prefix" };
+            }
+            const jsonText = decodeUtf8Base64(raw.slice("DA-PROFILE-".length).trim());
+            const parsed = JSON.parse(jsonText);
+            if (!parsed || typeof parsed !== "object" || !parsed.p) {
+                return { ok: false, error: "invalid_payload" };
+            }
+            const savedProf = saveCareerProfile(sanitizeProfile(parsed.p));
+            if (parsed.s && gameState.story) {
+                if (parsed.s.ce && typeof parsed.s.ce === "object" && !Array.isArray(parsed.s.ce)) {
+                    gameState.story.completedEpisodes = parsed.s.ce;
+                }
+                if (parsed.s.cd && typeof parsed.s.cd === "object" && !Array.isArray(parsed.s.cd)) {
+                    gameState.story.completedDifficulties = sanitizeCompletedDifficulties(parsed.s.cd);
+                }
+                saveStoryProgress();
+            }
+            return { ok: true, profile: savedProf };
+        } catch (err) {
+            return { ok: false, error: err && err.message ? err.message : "decode_error" };
+        }
+    }
+
+    function exportProfileJSON() {
+        const prof = getCareerProfile();
+        return JSON.stringify({
+            version: 1,
+            versao: CONFIG.VERSAO,
+            exportedAt: new Date().toISOString(),
+            profile: prof,
+            story: {
+                storyDifficulty: normalizeStoryDifficulty(gameState.story ? gameState.story.storyDifficulty : "RECOMENDADO"),
+                completedEpisodes: (gameState.story && gameState.story.completedEpisodes) || {},
+                completedDifficulties: sanitizeCompletedDifficulties(gameState.story ? gameState.story.completedDifficulties : {})
+            }
+        }, null, 2);
+    }
+
+    function importProfileJSON(jsonText) {
+        try {
+            const parsed = JSON.parse(String(jsonText || ""));
+            if (!parsed || typeof parsed !== "object" || !parsed.profile) return false;
+            saveCareerProfile(sanitizeProfile(parsed.profile));
+            if (parsed.story && gameState.story) {
+                if (parsed.story.completedEpisodes && typeof parsed.story.completedEpisodes === "object") {
+                    gameState.story.completedEpisodes = parsed.story.completedEpisodes;
+                }
+                if (parsed.story.completedDifficulties && typeof parsed.story.completedDifficulties === "object") {
+                    gameState.story.completedDifficulties = sanitizeCompletedDifficulties(parsed.story.completedDifficulties);
+                }
+                if (parsed.story.storyDifficulty) {
+                    gameState.story.storyDifficulty = normalizeStoryDifficulty(parsed.story.storyDifficulty);
+                }
+                saveStoryProgress();
+            }
+            return true;
+        } catch (err) {
+            return false;
+        }
+    }
+
+    loadCareerProfile();
+
+    // ==========================================
+    // 6. EXPOSIÇÃO NO NAMESPACE GLOBAL
     // ==========================================
     Object.assign(DA, {
         ESTADOS,
@@ -11860,6 +13849,33 @@
         TRANSFORMACOES_E_RECURSOS,
         FUSOES,
         STORY_SAGAS,
+        STORY_SCENES,
+        BGM_TRACKS,
+        VOICE_CLIPS,
+        TRAINING_CATEGORIES,
+        IDIOMAS,
+        LANG_STORAGE_KEY,
+        getLanguage,
+        setLanguage,
+        t,
+        applyTranslations,
+        PROFILE_STORAGE_KEY,
+        SEAL_ORDER,
+        createEmptyProfile,
+        loadCareerProfile,
+        saveCareerProfile,
+        getCareerProfile,
+        isFighterUnlocked,
+        getFighterSeal,
+        toggleWhatIfFreeMode,
+        evaluateWhatIfUnlocks,
+        recordProfileMatch,
+        getProfileSummary,
+        exportProfileCode,
+        importProfileCode,
+        exportProfileJSON,
+        importProfileJSON,
+        resetSessionScore,
         CONTROL_STORAGE_KEY,
         CONTROL_ACTION_KEYS,
         CONTROL_ACTION_META,
@@ -11913,6 +13929,8 @@
         exportMatchJSON,
         serializeMatchState,
         createFighter,
+        getMatchHpBars,
+        computeMatchTimerForBars,
         getActiveFighters,
         getLivingFighters,
         getEnemiesOf,
@@ -11922,6 +13940,15 @@
         getFusionPartner,
         getAvailableFusions,
         generateScenery,
-        resetMatch
+        resetMatch,
+        queueOnlineSfx: function queueOnlineSfx(sfxKey, opts) {
+            if (!sfxKey) return false;
+            const net = DA.net;
+            if (net && net.status === "connected" && net.role === "host" && typeof net.queueSfx === "function") {
+                return net.queueSfx(sfxKey, opts);
+            }
+            return false;
+        }
     });
+    DA.debugOverlay = DA.debugOverlay || { hitboxes: false, aiTracer: false };
 })();

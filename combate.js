@@ -112,7 +112,26 @@
     gameState.matchOver = Boolean(gameState.matchOver);
     gameState.matchResult = gameState.matchResult || null;
     gameState.placar = gameState.placar || { vitorias: 0, derrotas: 0 };
-    if (gameState.matchTimeLimit === undefined) gameState.matchTimeLimit = 99;
+    gameState.sessionScore = gameState.sessionScore || { p1: 0, p2: 0 };
+    gameState._sessionScoreRecorded = Boolean(gameState._sessionScoreRecorded);
+    gameState.training = gameState.training || {
+        active: false,
+        categoryId: null,
+        completed: {},
+        flyDistance: 0,
+        guardHoldTime: 0,
+        collectCount: 0,
+        dummyAutoTimer: 0
+    };
+    gameState.smartHints = gameState.smartHints || {
+        shown: {},
+        activeHint: null,
+        timer: 0,
+        lowKiTime: 0,
+        playerUsedSpecial: false,
+        playerUsedGuard: false
+    };
+    if (gameState.matchTimeLimit === undefined) gameState.matchTimeLimit = 90;
     if (gameState.matchTimeRemaining === undefined) gameState.matchTimeRemaining = gameState.matchTimeLimit > 0 ? gameState.matchTimeLimit : 0;
     gameState.matchTimeElapsed = gameState.matchTimeElapsed || 0;
     gameState.snapshotTimer = gameState.snapshotTimer || 0;
@@ -395,10 +414,10 @@
 
         fighter.classe = nextClasse;
         fighter.modificadores = nextMods;
-        const hpBarSize = Math.max(1, Math.round(fighter.raca.vidaMax * nextClasse.hp));
+        const hpBarSize = Math.max(1, Math.round(fighter.raca.vidaMax * nextClasse.hp * (fighter.isFusedInMatch ? (fighter.hpBarScale || 1) : 1)));
         const hpBarsCountForMax = gameState.dragonBallMode
             ? clamp(Number(fighter.hpBarsCount || gameState.dragonBallHpBars || 3), 3, 5)
-            : (fighter.isFusedInMatch ? 2 : Math.max(1, Number(fighter.hpBarsCount || 1)));
+            : (fighter.isFusedInMatch ? (fighter.hpBarsMax || 2) : Math.max(1, Number(fighter.hpBarsCount || 1)));
         fighter.hpBarSize = hpBarSize;
         fighter.hpMax = hpBarSize * hpBarsCountForMax;
         fighter.maxHp = fighter.hpMax;
@@ -411,7 +430,7 @@
         }
         fighter.hpBarsCount = gameState.dragonBallMode
             ? hpBarsCountForMax
-            : (fighter.isFusedInMatch ? (fighter.hp > hpBarSize ? 2 : 1) : hpBarsCountForMax);
+            : (fighter.isFusedInMatch ? Math.max(1, Math.ceil(fighter.hp / hpBarSize)) : hpBarsCountForMax);
         fighter.hpTrail = Math.max(fighter.hpTrail, fighter.hp);
 
         const guardaMult = forma.guardaMult || 1.0;
@@ -612,7 +631,273 @@
         );
     }
 
+    function daT(key, vars) {
+        return typeof DA.t === "function" ? DA.t(key, vars) : key;
+    }
+
+    function completeTrainingObjective(objId) {
+        if (gameState.selectedMode !== "TREINO") return false;
+        const tr = gameState.training;
+        if (!tr || !tr.active || !tr.categoryId) return false;
+        const cats = Array.isArray(DA.TRAINING_CATEGORIES) ? DA.TRAINING_CATEGORIES : [];
+        const cat = cats.find((c) => c.id === tr.categoryId);
+        if (!cat || !Array.isArray(cat.objetivos)) return false;
+        const hasObj = cat.objetivos.some((o) => o && o.id === objId);
+        if (!hasObj) return false;
+        if (!tr.completed) tr.completed = {};
+        if (tr.completed[objId]) return false;
+
+        tr.completed[objId] = true;
+        if (typeof DA.playSfx === "function") DA.playSfx("ui_confirm");
+        const p = gameState.player;
+        if (p) {
+            spawnFloatingText(p.x, p.y - 94, daT("combat.objDone"), "#4ade80", 14);
+        }
+        const allDone = cat.objetivos.every((o) => Boolean(tr.completed[o.id]));
+        if (allDone) {
+            spawnBanner(daT("combat.trainingDone"), "#4ade80");
+        }
+        if (typeof DA.onTrainingProgress === "function") {
+            try {
+                DA.onTrainingProgress(tr);
+            } catch (err) {
+                // Ignora erros de callback de UI
+            }
+        }
+        return true;
+    }
+
+    function recordSessionScore(winnerTeam) {
+        if (gameState._sessionScoreRecorded) return;
+        const isStory = Boolean(gameState.story && gameState.story.active);
+        const isTorneio = gameState.selectedMode === "TORNEIO";
+        const isTreino = gameState.selectedMode === "TREINO" && !gameState.dragonBallMode;
+        const isCpuOnly = gameState.selectedMode === "CPU_VS_CPU" ||
+            (gameState.selectedMode === "MODO_2V2" && gameState.team2v2 && normalizeTeam2v2SubMode(gameState.team2v2.subMode) === "CPU_VS_CPU");
+        if (isStory || isTorneio || isTreino || isCpuOnly) return;
+
+        if (!gameState.sessionScore) gameState.sessionScore = { p1: 0, p2: 0 };
+        if (winnerTeam === "A") {
+            gameState.sessionScore.p1 += 1;
+            gameState._sessionScoreRecorded = true;
+        } else if (winnerTeam === "B") {
+            gameState.sessionScore.p2 += 1;
+            gameState._sessionScoreRecorded = true;
+        }
+    }
+
+    function recordMatchToProfile(playerWon, winReason = "KO") {
+        if (gameState._profileRecorded) return null;
+        if (typeof DA.recordProfileMatch !== "function") return null;
+        const isCpuOnly = (typeof isAnyCpuVsCpuActive === "function" && isAnyCpuVsCpuActive()) ||
+            gameState.selectedMode === "CPU_VS_CPU" ||
+            (gameState.selectedMode === "MODO_2V2" && gameState.team2v2 && normalizeTeam2v2SubMode(gameState.team2v2.subMode) === "CPU_VS_CPU");
+        const isTreino = gameState.selectedMode === "TREINO" && !gameState.dragonBallMode;
+        if (isCpuOnly || isTreino) return null;
+
+        const p1 = gameState.player;
+        const st = (p1 && p1.stats) ? p1.stats : {};
+        const src = st.danoPorFonte || {};
+        const physDmg = (src.j || 0) + (src.u || 0) + (src.queda || 0);
+        const kiDmg = (src.k || 0) + (src.i || 0);
+        const totalDmg = st.danoTotal || (physDmg + kiDmg);
+        const charId = (p1 && p1.personagem && p1.personagem.id) ||
+            (gameState.p1Config && gameState.p1Config.personagem && gameState.p1Config.personagem.id) ||
+            "goku_fim";
+
+        const isStory = Boolean(gameState.story && gameState.story.active);
+        const isTorneio = gameState.selectedMode === "TORNEIO";
+        const isLocalPvp = gameState.selectedMode === "P1_VS_P2" ||
+            (gameState.selectedMode === "MODO_2V2" && gameState.team2v2 && normalizeTeam2v2SubMode(gameState.team2v2.subMode) === "COOP_P1_P2_VS_CPU");
+        const is1v1 = gameState.selectedMode === "P1_VS_CPU";
+        const eligibleForSeal = Boolean(playerWon && !isLocalPvp && (is1v1 || isStory || isTorneio));
+        const usedDiff = isStory
+            ? (gameState.story.activeEpisodeDifficulty || gameState.aiDificuldade || 2)
+            : (gameState.aiDificuldade || 2);
+
+        const barsCount = typeof DA.getMatchHpBars === "function"
+            ? DA.getMatchHpBars()
+            : (gameState.hpBars || 2);
+        const barSize = (p1 && p1.hpBarSize) ? p1.hpBarSize : ((p1 && p1.hpMax) ? p1.hpMax / Math.max(1, barsCount) : 100);
+        const lostZeroBars = Boolean(p1 && p1.hp > ((p1.hpMax || barSize) - barSize * 0.02));
+
+        let modeKey = gameState.selectedMode || "P1_VS_CPU";
+        if (isStory) modeKey = "HISTORIA";
+        else if (gameState.dragonBallMode) modeKey = "ESFERAS";
+
+        gameState._profileRecorded = true;
+        const res = DA.recordProfileMatch({
+            charId,
+            arenaId: gameState.arenaId || "tenkaichi",
+            modeKey,
+            won: Boolean(playerWon),
+            eligibleForSeal,
+            diff: usedDiff,
+            lostZeroBars,
+            totalDmg,
+            physDmg,
+            kiDmg,
+            parries: st.parries || 0,
+            deflects: st.deflects || 0,
+            balls: st.esferasColetadas || 0,
+            maxCombo: st.maiorCombo || 0,
+            durationSec: gameState.matchTimeElapsed || 0,
+            beamClashesWon: gameState._matchBeamClashesWonP1 || 0,
+            fusionsTotal: gameState._matchFusionsP1 || 0,
+            wishesTotal: gameState._matchWishesP1 || 0,
+            winReason
+        });
+
+        if (res) {
+            if (Array.isArray(res.newUnlocks) && res.newUnlocks.length > 0) {
+                const unlockedCh = typeof DA.getPersonagemById === "function" ? DA.getPersonagemById(res.newUnlocks[0]) : null;
+                const uName = unlockedCh ? unlockedCh.nome : res.newUnlocks[0];
+                spawnBanner(daT("combat.newUnlock", { name: uName }), "#c084fc");
+            } else if (res.newSeal) {
+                const sealLabel = daT(`seal.${res.newSeal}`);
+                spawnBanner(daT("combat.newSeal", { seal: sealLabel }), "#fde047");
+            }
+            if (typeof DA.onProfileUpdated === "function") {
+                try {
+                    DA.onProfileUpdated(res);
+                } catch (err) {
+                    // Ignora erro de callback UI
+                }
+            }
+        }
+        return res;
+    }
+
+    function triggerSmartHint(hintId, text) {
+        if (gameState.screen !== "LUTANDO" || gameState.matchOver || gameState.paused) return false;
+        if (!isPlayerHumanControlled()) return false;
+        if (!gameState.smartHints) {
+            gameState.smartHints = { shown: {}, activeHint: null, timer: 0, lowKiTime: 0, playerUsedSpecial: false, playerUsedGuard: false };
+        }
+        const sh = gameState.smartHints;
+        if (!sh.shown) sh.shown = {};
+        if (sh.shown[hintId] || (sh.timer || 0) > 0) return false;
+        sh.shown[hintId] = true;
+        sh.activeHint = text;
+        sh.timer = 3.5;
+        return true;
+    }
+
+    function updateTrainingAndHints(dt) {
+        if (gameState.screen !== "LUTANDO" || gameState.paused) return;
+        const p = gameState.player;
+        const e = gameState.enemy;
+
+        if (gameState.selectedMode === "TREINO" && gameState.training && gameState.training.active && p) {
+            const tr = gameState.training;
+            if (!tr.completed) tr.completed = {};
+            const speed = Math.hypot(p.vx || 0, p.vy || 0);
+            if (speed > 40) {
+                tr.flyDistance = (tr.flyDistance || 0) + speed * dt;
+                if (tr.flyDistance >= 240) {
+                    completeTrainingObjective("fly_move");
+                }
+            }
+            if (p.estado === ESTADOS.DASH) {
+                completeTrainingObjective("dragon_dash");
+            }
+            if (p.estado === ESTADOS.DEFENDENDO) {
+                tr.guardHoldTime = (tr.guardHoldTime || 0) + dt;
+                if (tr.guardHoldTime >= 0.45) {
+                    completeTrainingObjective("guard_hold");
+                }
+            }
+            if (tr.categoryId === "defesa") {
+                tr.dummyAutoTimer = (tr.dummyAutoTimer !== undefined ? tr.dummyAutoTimer : 1.6) - dt;
+                if (tr.dummyAutoTimer <= 0) {
+                    tr.dummyAutoTimer = 3.0;
+                    if (e && !e.knockedOut && typeof triggerEnemyTestKiBlast === "function") {
+                        triggerEnemyTestKiBlast();
+                    }
+                }
+            } else if (tr.categoryId === "transformacoes") {
+                p.ki = Math.min(p.kiMax, p.ki + 18 * dt);
+            }
+        }
+
+        if (gameState.smartHints) {
+            const sh = gameState.smartHints;
+            if ((sh.timer || 0) > 0) {
+                sh.timer = Math.max(0, sh.timer - dt);
+                if (sh.timer <= 0) sh.activeHint = null;
+            }
+            if (p && !p.knockedOut && !gameState.matchOver && gameState.selectedMode !== "CPU_VS_CPU" && isPlayerHumanControlled()) {
+                if (p.estado === ESTADOS.DEFENDENDO) sh.playerUsedGuard = true;
+                const isTouch = typeof DA.isTouchControlsActive === "function" ? DA.isTouchControlsActive() : false;
+
+                if (p.ki < 20) {
+                    sh.lowKiTime = (sh.lowKiTime || 0) + dt;
+                    if (sh.lowKiTime >= 1.2) {
+                        triggerSmartHint(
+                            "low_ki",
+                            isTouch
+                                ? daT("hint.lowKi.touch")
+                                : daT("hint.lowKi.kb", { key: getFighterKeyLabel(p, "charge", "Espaço") })
+                        );
+                    }
+                } else {
+                    sh.lowKiTime = 0;
+                }
+
+                const cbCost = (CONFIG.comboBreakerKiCost !== undefined ? CONFIG.comboBreakerKiCost : 22);
+                const enemyCombo = e ? (e.comboHitCounter || 0) : 0;
+                if (((p.comboReceivedCount || 0) >= 2 || (p.estado === ESTADOS.HITSTUN && enemyCombo >= 2)) && p.ki >= cbCost) {
+                    triggerSmartHint(
+                        "combo_break",
+                        isTouch
+                            ? daT("hint.comboBreak.touch")
+                            : daT("hint.comboBreak.kb", { key: getFighterKeyLabel(p, "dash", "L") })
+                    );
+                }
+
+                if (p.ki >= 55 && (gameState.matchTimeElapsed || 0) >= 6 && !sh.playerUsedSpecial) {
+                    triggerSmartHint(
+                        "special_ready",
+                        isTouch
+                            ? daT("hint.specialReady.touch")
+                            : daT("hint.specialReady.kb", { key: getFighterKeyLabel(p, "special", "I") })
+                    );
+                }
+
+                if (p.hpMax > 0 && (p.hp / p.hpMax) < 0.75 && !sh.playerUsedGuard) {
+                    triggerSmartHint(
+                        "guard_tip",
+                        isTouch
+                            ? daT("hint.guardTip.touch")
+                            : daT("hint.guardTip.kb", { key: getFighterKeyLabel(p, "guard", "Shift") })
+                    );
+                }
+            }
+        }
+    }
+
     function triggerSkillO(fighter, target = null, opts = {}) {
+        const res = _triggerSkillOImpl(fighter, target, opts);
+        if (res && fighter === gameState.player) {
+            completeTrainingObjective("transform_o");
+            const cfg = getSkillOConfig(fighter);
+            const safeOpts = (opts && typeof opts === "object") ? opts : {};
+            if (cfg.tipo === "transformacao" && Array.isArray(cfg.formas)) {
+                if (safeOpts.skipToMax || fighter.formaIndex >= cfg.formas.length - 1) {
+                    completeTrainingObjective("transform_max_o");
+                }
+            } else if (cfg.tipo === "transformacao_ramificada") {
+                if (fighter.formaIndex > 0) {
+                    completeTrainingObjective("transform_max_o");
+                }
+            } else if (safeOpts.holdO || (fighter.stats && fighter.stats.usosO >= 2)) {
+                completeTrainingObjective("transform_max_o");
+            }
+        }
+        return res;
+    }
+
+    function _triggerSkillOImpl(fighter, target = null, opts = {}) {
         if (!fighter || isActionLocked(fighter) ||
             fighter.estado === ESTADOS.ATACANDO_J ||
             fighter.estado === ESTADOS.ATACANDO_U_CARGA ||
@@ -2652,8 +2937,41 @@
         return !(m.a && m.a.isHuman) && !(m.b && m.b.isHuman);
     }
 
+    function isOnlineConnected() {
+        return Boolean(DA.net && DA.net.status === "connected" && (DA.net.role === "host" || DA.net.role === "guest"));
+    }
+
+    function isOnlineHost() {
+        return Boolean(DA.net && DA.net.status === "connected" && DA.net.role === "host");
+    }
+
+    function isOnlineGuest() {
+        return Boolean(DA.net && DA.net.status === "connected" && DA.net.role === "guest");
+    }
+
+    function isOnlineCombatActive() {
+        return Boolean(isOnlineConnected() && gameState.onlineMode);
+    }
+
+    function isOnlineHostCombat() {
+        return Boolean(isOnlineHost() && gameState.onlineMode);
+    }
+
+    function isOnlineGuestCombat() {
+        return Boolean(isOnlineGuest() && gameState.onlineMode);
+    }
+
     function isFighterHumanControlled(fighter) {
         if (!fighter) return false;
+        if (gameState.onlineMode === "1v1_online") {
+            return fighter === gameState.player || fighter === gameState.enemy;
+        }
+        if (gameState.onlineMode === "2v2_coop_online") {
+            if (Array.isArray(gameState.fighters) && gameState.fighters.includes(fighter)) {
+                return Boolean(fighter.isHuman);
+            }
+            return fighter === gameState.player;
+        }
         if (gameState.selectedMode === "CPU_VS_CPU") return false;
         if (gameState.selectedMode === "MODO_2V2") {
             const t2 = gameState.team2v2;
@@ -3351,6 +3669,9 @@
                 lastBeep: 0,
                 goBannerTimer: 0
             };
+            if (gameState.screen === "LUTANDO" && !isDialogueOpen && typeof DA.playAnnouncer === "function") {
+                DA.playAnnouncer("fight");
+            }
         }
         return gameState.countdown;
     }
@@ -3363,6 +3684,7 @@
         gameState.countdown.goBannerTimer = 0.65;
         clearAllInputs();
         if (typeof DA.playSfx === "function") DA.playSfx("countdown_go");
+        if (typeof DA.playAnnouncer === "function") DA.playAnnouncer("fight");
         spawnBanner("LUTAR!", "#fde047");
         notifyUIChange();
         return true;
@@ -3377,13 +3699,38 @@
             gameState.tournament.active &&
             gameState.tournament.format === "TORNEIO_PODER_2V2"
         );
-        const is2v2 = gameState.selectedMode === "MODO_2V2" || isTournament2v2;
+        const isOnlineActive = Boolean(gameState.onlineMode);
+        const isOnline2v2 = gameState.onlineMode === "2v2_coop_online";
+        const isOnline1v1 = gameState.onlineMode === "1v1_online";
+        const is2v2 = gameState.selectedMode === "MODO_2V2" || isTournament2v2 || isOnline2v2;
         const t2 = gameState.team2v2;
         const storyActive = Boolean(gameState.story && gameState.story.active);
+        const outroMundoTournamentActive = Boolean(
+            gameState.selectedMode === "TORNEIO" &&
+            gameState.tournament &&
+            gameState.tournament.active &&
+            gameState.tournament.format === "TORNEIO_OUTRO_MUNDO"
+        );
+        if (!storyActive && !outroMundoTournamentActive) {
+            gameState.storySceneId = null;
+        }
         const storyEp = (storyActive && typeof DA.getStoryEpisode === "function")
             ? DA.getStoryEpisode(gameState.story.sagaId, gameState.story.episodeIndex)
             : null;
         const storyRules = storyEp && storyEp.regrasEspeciais ? storyEp.regrasEspeciais : null;
+
+        // v16.2a: Barras de vida da partida (2v2 / Esferas = 3 barras por padrão)
+        {
+            const longMode = Boolean(is2v2 || gameState.dragonBallMode);
+            const baseBars = (typeof gameState.hpBarsOverride === "number")
+                ? gameState.hpBarsOverride
+                : (longMode ? (CONFIG.hpBarsLongModeDefault || 3) : CONFIG.hpBarsDefault);
+            gameState.hpBars = clamp(Math.round(baseBars || 1), 1, 5);
+            gameState.powerClash = null;
+            if (!Array.isArray(gameState.groundCraters)) gameState.groundCraters = [];
+            gameState.groundCraters.length = 0;
+            gameState.meleeClashes = [];
+        }
 
         if (is2v2 && t2) {
             t2.active = true;
@@ -3398,6 +3745,8 @@
                     t2.p2Team = tm.b.teamChars.slice(0, 2);
                 }
                 t2.subMode = isCurrentTournamentMatchCpuVsCpu() ? "CPU_VS_CPU" : "P1_AI_VS_CPU";
+            } else if (isOnline2v2) {
+                t2.subMode = "COOP_P1_P2_VS_CPU";
             } else {
                 t2.subMode = normalizeTeam2v2SubMode(t2.subMode);
             }
@@ -3461,9 +3810,9 @@
             const hasStoryAlly = Boolean(storyEp && storyEp.allyId && storyRules && storyRules.simultaneousAlly);
             const hasStoryEnemyAlly = Boolean(storyEp && storyEp.enemyAllyId && storyRules && storyRules.simultaneousEnemy);
 
-            let p1Human = gameState.selectedMode !== "CPU_VS_CPU";
-            let p2Human = gameState.selectedMode === "P1_VS_P2";
-            if (gameState.selectedMode === "TORNEIO") {
+            let p1Human = isOnline1v1 ? true : (gameState.selectedMode !== "CPU_VS_CPU");
+            let p2Human = isOnline1v1 ? true : (gameState.selectedMode === "P1_VS_P2");
+            if (gameState.selectedMode === "TORNEIO" && !isOnlineActive) {
                 const tm = getCurrentTournamentMatch();
                 p1Human = Boolean(tm && tm.a && tm.a.isHuman);
                 p2Human = Boolean(tm && tm.b && tm.b.isHuman);
@@ -3526,15 +3875,44 @@
             syncLegacyAliases();
         }
 
+        if (!(DA.debugOverlay && DA.debugOverlay.aiTracer)) {
+            const activeForReset = typeof getActiveFighters === "function"
+                ? getActiveFighters()
+                : (Array.isArray(gameState.fighters) ? gameState.fighters : [gameState.player, gameState.enemy]);
+            for (const f of activeForReset) {
+                if (f) f.aiDebug = null;
+            }
+        }
+
         gameState.enemyDummyDefend = false;
         if (!isAnyCpuVsCpuActive()) {
             gameState.simSpeed = 1;
         }
         gameState.paused = false;
+        gameState.onlineDisconnectNotice = null;
         gameState.matchOver = false;
         gameState.matchResult = null;
         gameState.winReason = null;
         gameState.endReason = null;
+        gameState._sessionScoreRecorded = false;
+        if (!gameState.sessionScore) gameState.sessionScore = { p1: 0, p2: 0 };
+        if (gameState.training) {
+            gameState.training.completed = {};
+            gameState.training.flyDistance = 0;
+            gameState.training.guardHoldTime = 0;
+            gameState.training.collectCount = 0;
+            gameState.training.dummyAutoTimer = 1.6;
+            if (gameState.selectedMode === "TREINO" && gameState.training.active && gameState.training.categoryId === "transformacoes" && gameState.player) {
+                gameState.player.ki = gameState.player.kiMax;
+            }
+        }
+        if (gameState.smartHints) {
+            gameState.smartHints.activeHint = null;
+            gameState.smartHints.timer = 0;
+            gameState.smartHints.lowKiTime = 0;
+            gameState.smartHints.playerUsedSpecial = false;
+            gameState.smartHints.playerUsedGuard = false;
+        }
         gameState.koTimer = 0;
         gameState.koMenuReady = false;
         gameState.beamClash = null;
@@ -3561,6 +3939,11 @@
         gameState.matchTimeElapsed = 0;
         gameState.snapshotTimer = 0;
         let effectiveTimeLimit = gameState.matchTimeLimit;
+        // v16.2b: timer dinâmico 60 + (hpBars - 1) * 30 s (respeita escolha manual e INFINITO)
+        if (effectiveTimeLimit > 0 && !storyActive && !gameState.matchTimerManual) {
+            effectiveTimeLimit = DA.computeMatchTimerForBars(gameState.hpBars);
+            gameState.matchTimeLimit = effectiveTimeLimit;
+        }
         if (gameState.dragonBallMode && effectiveTimeLimit > 0) {
             const minDbTime = (CONFIG.DRAGON_BALLS && CONFIG.DRAGON_BALLS.defaultTimerSec) || 180;
             if (effectiveTimeLimit < minDbTime) {
@@ -3596,9 +3979,12 @@
         if (!Array.isArray(gameState.arenaDrops)) gameState.arenaDrops = [];
         gameState.arenaDrops.length = 0;
         const dropIntervals = (CONFIG.DROPS && CONFIG.DROPS.intervalos) ? CONFIG.DROPS.intervalos : { DESLIGADO: 0, NORMAL: 20.0, CAOS: 12.0 };
-        const dropModeKey = (gameState.dropMode && (gameState.dropMode in dropIntervals)) ? gameState.dropMode : "NORMAL";
+        const isTrainingItems = gameState.selectedMode === "TREINO" && gameState.training && gameState.training.active && gameState.training.categoryId === "esferas_itens";
+        const dropModeKey = isTrainingItems
+            ? "CAOS"
+            : ((gameState.dropMode && (gameState.dropMode in dropIntervals)) ? gameState.dropMode : "NORMAL");
         gameState.dropMode = dropModeKey;
-        gameState.dropSpawnTimer = dropIntervals[dropModeKey] || 0;
+        gameState.dropSpawnTimer = isTrainingItems ? 1.0 : (dropIntervals[dropModeKey] || 0);
 
         gameState.dbTeamBalls = { A: [], B: [] };
         if (!Array.isArray(gameState.dbContainers)) gameState.dbContainers = [];
@@ -3666,6 +4052,14 @@
         applyStoryEpisodeRulesToMatch();
         initMatchCountdown();
         recordHpSnapshot();
+        if (gameState.screen === "LUTANDO") {
+            const sceneBgm = (gameState.storySceneId && DA.STORY_SCENES && DA.STORY_SCENES[gameState.storySceneId] && DA.STORY_SCENES[gameState.storySceneId].trackBgm)
+                ? DA.STORY_SCENES[gameState.storySceneId].trackBgm
+                : null;
+            if (typeof DA.playBgm === "function") DA.playBgm(sceneBgm || gameState.arenaId || "tenkaichi");
+        } else if (typeof window === "undefined" || window.DA_HEADLESS_LAB !== true) {
+            if (typeof DA.playBgm === "function") DA.playBgm("menu");
+        }
         notifyUIChange();
     }
 
@@ -3782,10 +4176,15 @@
         const beatenDiff = clamp(Math.round(Number(gameState.story.activeEpisodeDifficulty || gameState.aiDificuldade || ep.diff || 2)), 1, 3);
         const prevBest = Math.round(Number(gameState.story.completedDifficulties[ep.id] || 0));
         gameState.story.completedDifficulties[ep.id] = Math.max(prevBest, beatenDiff);
+        const prevEntry = gameState.story.completedEpisodes[ep.id];
+        const prevSides = (prevEntry && prevEntry.sides && typeof prevEntry.sides === "object") ? { ...prevEntry.sides } : {};
+        const sideKey = gameState.story.chosenSide === "B" ? "ladoB" : "ladoA";
+        prevSides[sideKey] = true;
         gameState.story.completedEpisodes[ep.id] = {
             completedAt: new Date().toISOString(),
             reward: ep.recompensaTexto || "",
-            bestDifficulty: gameState.story.completedDifficulties[ep.id]
+            bestDifficulty: gameState.story.completedDifficulties[ep.id],
+            sides: prevSides
         };
         if (typeof DA.saveStoryProgress === "function") {
             DA.saveStoryProgress();
@@ -3793,7 +4192,7 @@
         return true;
     }
 
-    function startStoryEpisode(sagaId = "saga_classico", epIndex = 0) {
+    function startStoryEpisode(sagaId = "saga_classico", epIndex = 0, chosenSide = "A") {
         if (!gameState.viewport || !(gameState.viewport.width > 0) || !(gameState.viewport.height > 0)) {
             safeResizeCanvas();
         }
@@ -3802,15 +4201,16 @@
         }
 
         const saga = typeof DA.getStorySaga === "function" ? DA.getStorySaga(sagaId) : null;
-        const ep = typeof DA.getStoryEpisode === "function" ? DA.getStoryEpisode(saga ? saga.id : sagaId, epIndex) : null;
-        if (!saga || !ep) return false;
+        const baseEp = typeof DA.getStoryEpisode === "function" ? DA.getStoryEpisode(saga ? saga.id : sagaId, epIndex) : null;
+        if (!saga || !baseEp) return false;
 
+        const side = (chosenSide === "B" && baseEp.allowSideChoice) ? "B" : "A";
         const resolveChar = typeof DA.getPersonagemById === "function"
             ? DA.getPersonagemById
             : (id) => PERSONAGENS.find((c) => c.id === id) || PERSONAGENS[0];
 
-        const p1Char = resolveChar(ep.p1Id);
-        const p2Char = resolveChar(ep.p2Id);
+        const p1Char = resolveChar(side === "B" ? baseEp.p2Id : baseEp.p1Id);
+        const p2Char = resolveChar(side === "B" ? baseEp.p1Id : baseEp.p2Id);
 
         if (gameState.tournament) {
             gameState.tournament.active = false;
@@ -3826,7 +4226,7 @@
                 dragonBallHpBars: gameState.dragonBallHpBars || 3
             };
         }
-        const rules = ep.regrasEspeciais || null;
+        const rules = baseEp.regrasEspeciais || null;
         if (rules && (rules.forceDragonBallMode === true || rules.dragonBallMode === true)) {
             gameState.dragonBallMode = true;
             gameState.dragonBallHpBars = clamp(Number(rules.hpBars || 3), 3, 5);
@@ -3847,9 +4247,10 @@
         gameState.dropMode = "DESLIGADO";
         gameState.selectedMode = "P1_VS_CPU";
         gameState.gameMode = "CONFRONTO";
-        gameState.arenaId = ep.arenaId || "tenkaichi";
+        gameState.arenaId = baseEp.arenaId || "tenkaichi";
+        gameState.storySceneId = (baseEp && baseEp.sceneId) ? baseEp.sceneId : null;
         gameState.aiDificuldade = effectiveDiff;
-        gameState.matchTimeLimit = ep.timer !== undefined ? Number(ep.timer) : 99;
+        gameState.matchTimeLimit = baseEp.timer !== undefined ? Number(baseEp.timer) : 99;
 
         gameState.p1Config = {
             personagem: p1Char,
@@ -3867,6 +4268,7 @@
         gameState.story.active = true;
         gameState.story.sagaId = saga.id;
         gameState.story.episodeIndex = Number(epIndex) || 0;
+        gameState.story.chosenSide = side;
         gameState.story.activeEpisodeDifficulty = effectiveDiff;
         gameState.story.dialogueIndex = 0;
         gameState.story.bossOozaruTriggered = false;
@@ -3878,6 +4280,7 @@
         gameState.paused = false;
         resetMatch();
 
+        const ep = typeof DA.getStoryEpisode === "function" ? DA.getStoryEpisode(saga.id, epIndex) : baseEp;
         const hasDialogues = Array.isArray(ep.dialogos) && ep.dialogos.length > 0;
         gameState.story.dialogueActive = hasDialogues;
         gameState.story.dialogueIndex = 0;
@@ -3887,9 +4290,15 @@
                 gameState.countdown.timer = 0;
                 gameState.countdown.lastBeep = 0;
             }
+            if (typeof DA.playSagaNarration === "function") {
+                DA.playSagaNarration(saga.id);
+            }
         } else {
-            spawnBanner(`EPISÓDIO ${ep.numero || (epIndex + 1)}: LUTEM!`, "#fde047");
+            spawnBanner(daT("combat.episodeFight", { num: ep.numero || (epIndex + 1) }), "#fde047");
             triggerStoryAutoBranchOnStart();
+            if (typeof DA.playSagaNarration === "function") {
+                DA.playSagaNarration(saga.id);
+            }
         }
         notifyUIChange();
         return true;
@@ -3906,9 +4315,10 @@
         if (gameState.story.dialogueIndex >= lines.length) {
             gameState.story.dialogueActive = false;
             clearAllInputs();
+            if (typeof DA.stopNarration === "function") DA.stopNarration();
             if (typeof DA.playSfx === "function") DA.playSfx("ui_confirm");
             if (ep) {
-                spawnBanner(`EPISÓDIO ${ep.numero || (gameState.story.episodeIndex + 1)}: LUTEM!`, "#fde047");
+                spawnBanner(daT("combat.episodeFight", { num: ep.numero || (gameState.story.episodeIndex + 1) }), "#fde047");
             }
             triggerStoryAutoBranchOnStart();
             initMatchCountdown();
@@ -3927,6 +4337,7 @@
             : null;
         gameState.story.dialogueActive = false;
         clearAllInputs();
+        if (typeof DA.stopNarration === "function") DA.stopNarration();
         if (typeof DA.playSfx === "function") DA.playSfx("ui_confirm");
         if (ep) {
             spawnBanner(`EPISÓDIO ${ep.numero || (gameState.story.episodeIndex + 1)}: LUTEM!`, "#fde047");
@@ -5120,8 +5531,10 @@
 
         gameState.selectedMode = "TORNEIO";
         gameState.gameMode = "CONFRONTO";
+        gameState.storySceneId = (t && t.format === "TORNEIO_OUTRO_MUNDO") ? "arena_outro_mundo" : null;
         gameState.screen = "LUTANDO";
         gameState.paused = false;
+        if (typeof DA.stopNarration === "function") DA.stopNarration();
         resetMatch();
         if (!isCurrentTournamentMatchCpuVsCpu()) {
             gameState.simSpeed = 1;
@@ -5377,18 +5790,23 @@
             gameState.story.dialogueActive = false;
             restoreStorySavedDbConfig();
         }
+        gameState.storySceneId = null;
         gameState.gameMode = gameState.selectedMode === "TREINO" ? "TREINO" : "CONFRONTO";
         if (gameState.p2Config && gameState.p2Config.aiDificuldade) {
             gameState.aiDificuldade = gameState.p2Config.aiDificuldade;
         }
         gameState.screen = "LUTANDO";
         gameState.paused = false;
+        if (typeof DA.stopNarration === "function") DA.stopNarration();
         resetMatch();
     }
 
     function setSimSpeed(speed) {
         const allowed = [1, 2, 4];
         gameState.simSpeed = allowed.includes(Number(speed)) ? Number(speed) : 1;
+        if (gameState.simSpeed > 1 && typeof DA.stopVoice === "function") {
+            DA.stopVoice();
+        }
         notifyUIChange();
     }
 
@@ -5415,14 +5833,27 @@
             gameState.story.dialogueActive = false;
             restoreStorySavedDbConfig();
         }
+        gameState.storySceneId = null;
         gameState.dragonBallMode = false;
         gameState.simSpeed = 1;
         gameState.paused = false;
+        const wasOnline = Boolean(gameState.onlineMode);
+        gameState.onlineMode = null;
+        gameState.onlineDisconnectNotice = null;
+        if (wasOnline) {
+            gameState.hpBarsOverride = null;
+            gameState.matchTimerManual = false;
+        }
         gameState.matchOver = false;
+        if (DA.net && DA.net.status !== "offline") {
+            DA.net.disconnect();
+        }
         gameState.beamClash = null;
         gameState.koTimer = 0;
         gameState.koMenuReady = false;
         clearMicroCinematic();
+        if (typeof DA.stopNarration === "function") DA.stopNarration();
+        if (typeof DA.playBgm === "function") DA.playBgm("menu");
         notifyUIChange();
     }
 
@@ -5439,14 +5870,18 @@
             gameState.story.dialogueActive = false;
             restoreStorySavedDbConfig();
         }
+        gameState.storySceneId = null;
         gameState.dragonBallMode = false;
         gameState.simSpeed = 1;
         gameState.paused = false;
+        gameState.onlineDisconnectNotice = null;
         gameState.matchOver = false;
         gameState.beamClash = null;
         gameState.koTimer = 0;
         gameState.koMenuReady = false;
         clearMicroCinematic();
+        if (typeof DA.stopNarration === "function") DA.stopNarration();
+        if (typeof DA.playBgm === "function") DA.playBgm("menu");
         notifyUIChange();
     }
 
@@ -5616,7 +6051,7 @@
         }
 
         e.hpBarSize = Math.max(1, Math.round(nextRaca.vidaMax * nextClasse.hp));
-        e.hpBarsCount = gameState.dragonBallMode ? clamp(Number(e.hpBarsCount || gameState.dragonBallHpBars || 3), 3, 5) : 1;
+        e.hpBarsCount = gameState.dragonBallMode ? clamp(Number(e.hpBarsCount || gameState.dragonBallHpBars || 3), 3, 5) : DA.getMatchHpBars();
         e.hpMax = e.hpBarSize * e.hpBarsCount;
         e.maxHp = e.hpMax;
         e.hp = e.hpMax;
@@ -5767,7 +6202,7 @@
         }
 
         p.hpBarSize = Math.max(1, Math.round(nextRaca.vidaMax * cls.hp));
-        p.hpBarsCount = gameState.dragonBallMode ? clamp(Number(p.hpBarsCount || gameState.dragonBallHpBars || 3), 3, 5) : 1;
+        p.hpBarsCount = gameState.dragonBallMode ? clamp(Number(p.hpBarsCount || gameState.dragonBallHpBars || 3), 3, 5) : DA.getMatchHpBars();
         p.hpMax = p.hpBarSize * p.hpBarsCount;
         p.maxHp = p.hpMax;
         p.hp = Math.max(1, Math.round(p.hpMax * hpRatio));
@@ -5812,7 +6247,7 @@
         }
 
         p.hpBarSize = Math.max(1, Math.round(p.raca.vidaMax * nextClasse.hp));
-        p.hpBarsCount = gameState.dragonBallMode ? clamp(Number(p.hpBarsCount || gameState.dragonBallHpBars || 3), 3, 5) : 1;
+        p.hpBarsCount = gameState.dragonBallMode ? clamp(Number(p.hpBarsCount || gameState.dragonBallHpBars || 3), 3, 5) : DA.getMatchHpBars();
         p.hpMax = p.hpBarSize * p.hpBarsCount;
         p.maxHp = p.hpMax;
         p.hp = Math.max(1, Math.round(p.hpMax * hpRatio));
@@ -5849,6 +6284,12 @@
             if (action === "j" || action === "i") {
                 pushBeamClash(p);
             }
+            return;
+        }
+
+        // v16.2a: durante a Disputa de Força, J/K/U somam pontos e o resto fica travado
+        if (isInPowerClash(p)) {
+            if (action === "j" || action === "k" || action === "u") pushPowerClash(p);
             return;
         }
 
@@ -6115,6 +6556,11 @@
         const ctrl = inputControllers[slot === 2 ? 2 : 1];
         ctrl.kb[action] = Boolean(isDown);
         const nextCombined = ctrl.kb[action] || ctrl.gp[action] || Boolean(ctrl.touch && ctrl.touch[action]);
+        if (isOnlineGuestCombat()) {
+            ctrl.combined[action] = nextCombined;
+            flushOnlineGuestInput();
+            return;
+        }
         if (isDown && !isRepeat && !ctrl.combined[action] && nextCombined) {
             ctrl.combined[action] = true;
             onFighterActionPress(slot, action);
@@ -6199,6 +6645,10 @@
         for (const act of Object.keys(mapped)) {
             ctrl.gp[act] = mapped[act];
             const nextCombined = ctrl.kb[act] || ctrl.gp[act] || Boolean(ctrl.touch && ctrl.touch[act]);
+            if (isOnlineGuestCombat()) {
+                ctrl.combined[act] = nextCombined;
+                continue;
+            }
             if (!ctrl.combined[act] && nextCombined) {
                 ctrl.combined[act] = true;
                 onFighterActionPress(slot, act);
@@ -6229,7 +6679,7 @@
         }
 
         const gp0 = pads[0] || null;
-        const gp1 = (isSecondHumanActive() && pads.length >= 2) ? pads[1] : null;
+        const gp1 = (!isOnlineCombatActive() && isSecondHumanActive() && pads.length >= 2) ? pads[1] : null;
 
         const prev = gameState.gamepadStatus || { count: 0, p1Index: -1, p2Index: -1 };
         const nextCount = pads.length;
@@ -6262,7 +6712,9 @@
         }
 
         applyGamepadToSlot(1, gp0);
-        applyGamepadToSlot(2, gp1);
+        if (!isOnlineHostCombat()) {
+            applyGamepadToSlot(2, gp1);
+        }
 
         if (statusChanged) {
             notifyUIChange();
@@ -6299,6 +6751,14 @@
         }
 
         if (gameState.screen !== "LUTANDO") return;
+
+        if (gameState.onlineDisconnectNotice && gameState.onlineDisconnectNotice.active) {
+            if (e.code === "Escape" || e.code === "Enter" || e.code === "Space") {
+                e.preventDefault();
+                if (!e.repeat) returnToMenu();
+            }
+            return;
+        }
 
         if (gameState.story && gameState.story.active && gameState.story.dialogueActive) {
             if (e.code === "Enter" || e.code === "Space") {
@@ -6343,7 +6803,17 @@
 
         if (e.code === "KeyR" && !(gameState.selectedMode === "TORNEIO" && gameState.matchOver) &&
             (gameState.matchOver || gameState.paused || !isBoundInFight)) {
-            if (!e.repeat) resetMatch();
+            if (!e.repeat) {
+                if (isOnlineCombatActive()) {
+                    if (isOnlineHostCombat()) {
+                        startOnlineMatch(DA.net ? DA.net.lobbyState : null);
+                    } else if (DA.net && typeof DA.net.sendMatchControl === "function") {
+                        DA.net.sendMatchControl("rematch_request", null);
+                    }
+                } else {
+                    resetMatch();
+                }
+            }
             return;
         }
 
@@ -6361,7 +6831,7 @@
         if (gameState.countdown && gameState.countdown.active) {
             if (e.code === "Enter" || e.code === "Space") {
                 e.preventDefault();
-                if (!e.repeat) skipMatchCountdown();
+                if (!e.repeat && !isOnlineGuestCombat()) skipMatchCountdown();
             }
             return;
         }
@@ -6418,38 +6888,43 @@
         }
 
         // --- CONTROLES P1 (LEITURA DINÂMICA VIA event.code) ---
-        if (getHumanFighterBySlot(1)) {
+        if (getHumanFighterBySlot(1) || isOnlineGuestCombat()) {
             const act1 = findBoundAction(bindings.p1, e.code);
             if (act1) {
                 const spec1 = ACTION_TO_CTRL[act1];
                 if (spec1 && spec1.dir) {
                     inputControllers[1].kb[spec1.dir] = true;
+                    if (isOnlineGuestCombat()) flushOnlineGuestInput();
                     return;
                 }
                 if (spec1 && spec1.act) {
                     setKeyboardAction(1, spec1.act, true, e.repeat);
                     return;
                 }
-            } else if (!isP2Active) {
+            } else if (!isP2Active || isOnlineCombatActive()) {
                 switch (e.code) {
                     case "ArrowUp":
                         inputControllers[1].kb.up = true;
+                        if (isOnlineGuestCombat()) flushOnlineGuestInput();
                         return;
                     case "ArrowDown":
                         inputControllers[1].kb.down = true;
+                        if (isOnlineGuestCombat()) flushOnlineGuestInput();
                         return;
                     case "ArrowLeft":
                         inputControllers[1].kb.left = true;
+                        if (isOnlineGuestCombat()) flushOnlineGuestInput();
                         return;
                     case "ArrowRight":
                         inputControllers[1].kb.right = true;
+                        if (isOnlineGuestCombat()) flushOnlineGuestInput();
                         return;
                 }
             }
         }
 
         // --- CONTROLES P2 (MODO P1 vs P2 LOCAL ou 2v2 CO-OP) ---
-        if (getHumanFighterBySlot(2)) {
+        if (!isOnlineCombatActive() && getHumanFighterBySlot(2)) {
             const act2 = findBoundAction(bindings.p2, e.code);
             if (act2) {
                 const spec2 = ACTION_TO_CTRL[act2];
@@ -6475,6 +6950,7 @@
             const spec1 = ACTION_TO_CTRL[act1];
             if (spec1 && spec1.dir) {
                 inputControllers[1].kb[spec1.dir] = false;
+                if (isOnlineGuestCombat()) flushOnlineGuestInput();
                 return;
             }
             if (spec1 && spec1.act) {
@@ -6483,26 +6959,30 @@
             }
         }
 
-        // Fallback Setas para P1 apenas quando não há P2 humano ativo
-        if (!isP2Active) {
+        // Fallback Setas para P1 apenas quando não há P2 humano local ativo (ou em partida online)
+        if (!isP2Active || isOnlineCombatActive()) {
             switch (e.code) {
                 case "ArrowUp":
                     inputControllers[1].kb.up = false;
+                    if (isOnlineGuestCombat()) flushOnlineGuestInput();
                     return;
                 case "ArrowDown":
                     inputControllers[1].kb.down = false;
+                    if (isOnlineGuestCombat()) flushOnlineGuestInput();
                     return;
                 case "ArrowLeft":
                     inputControllers[1].kb.left = false;
+                    if (isOnlineGuestCombat()) flushOnlineGuestInput();
                     return;
                 case "ArrowRight":
                     inputControllers[1].kb.right = false;
+                    if (isOnlineGuestCombat()) flushOnlineGuestInput();
                     return;
             }
         }
 
-        // Solta teclas mapeadas de P2 (mesmo ao fim da luta para não travar estado)
-        if (isP2Active || isEnemyHumanControlled() || findBoundAction(bindings.p2, e.code)) {
+        // Solta teclas mapeadas de P2 (apenas fora de partida online, onde Slot 2 pertence ao Guest)
+        if (!isOnlineCombatActive() && (isP2Active || isEnemyHumanControlled() || findBoundAction(bindings.p2, e.code))) {
             const act2 = findBoundAction(bindings.p2, e.code);
             if (act2) {
                 const spec2 = ACTION_TO_CTRL[act2];
@@ -6664,6 +7144,7 @@
         if (s === 1) {
             DA.touchMoveX = ctrl.touch.dirX;
             DA.touchMoveY = ctrl.touch.dirY;
+            if (isOnlineGuestCombat()) flushOnlineGuestInput();
         }
     }
 
@@ -6675,6 +7156,11 @@
         const down = Boolean(isDown);
         ctrl.touch[action] = down;
         const nextCombined = ctrl.kb[action] || ctrl.gp[action] || ctrl.touch[action];
+        if (isOnlineGuestCombat()) {
+            ctrl.combined[action] = nextCombined;
+            flushOnlineGuestInput();
+            return;
+        }
         if (down && !ctrl.combined[action] && nextCombined) {
             ctrl.combined[action] = true;
             onFighterActionPress(s, action);
@@ -7209,7 +7695,7 @@
             const limiar = cfgN.limiarHpRatio !== undefined ? cfgN.limiarHpRatio : 0.35;
             if ((defender.hp / Math.max(1, defender.hpMax)) < limiar) {
                 defender.regenNamekUsado = true;
-                const healAmt = cfgN.curaInstantanea !== undefined ? cfgN.curaInstantanea : 12;
+                const healAmt = (cfgN.curaInstantanea !== undefined ? cfgN.curaInstantanea : 12) * Math.max(1, defender.hpBarsCount || 1);
                 const actualHeal = Math.max(0, Math.min(defender.hpMax, defender.hp + healAmt) - defender.hp);
                 defender.hp = Math.min(defender.hpMax, defender.hp + healAmt);
                 defender.guardHoldTime = 0;
@@ -7239,7 +7725,7 @@
                 defender.serenidadeCuraUsada = true;
                 const barSize = defender.hpBarSize || defender.hpMax || 95;
                 const pctBarra = cfgS.curaPctBarra !== undefined ? cfgS.curaPctBarra : 0.10;
-                const minCura = cfgS.curaMinima !== undefined ? cfgS.curaMinima : 10;
+                const minCura = (cfgS.curaMinima !== undefined ? cfgS.curaMinima : 10) * Math.max(1, defender.hpBarsCount || 1);
                 const healAmt = Math.max(minCura, Math.round(barSize * pctBarra));
                 const actualHeal = Math.max(0, Math.min(defender.hpMax, defender.hp + healAmt) - defender.hp);
                 defender.hp = Math.min(defender.hpMax, defender.hp + healAmt);
@@ -7907,6 +8393,9 @@
             return false;
         }
 
+        if (teamKey === "A") {
+            gameState._matchFusionsP1 = (gameState._matchFusionsP1 || 0) + 1;
+        }
         const raca = RACAS[ch.racaId] || RACAS.saiyajin;
         const classe = CLASSES[ch.classeId] || CLASSES.guerreiro;
         const isHuman = Boolean(f1.isHuman || f2.isHuman);
@@ -7927,11 +8416,19 @@
         fused.fusionSequenceLock = false;
         fused.invulnTimer = 0.5;
 
-        const hpBarSize = fused.hpBarSize || fused.hpMax || 100;
-        const combinedHp = Math.min(2 * hpBarSize, (Math.max(1, f1.hp) + Math.max(1, f2.hp)) * 1.10);
+        // v16.2a: fusão = 2x as barras da partida (máx. 5 barras visuais), mantendo o HP total proporcional
+        const fusionBaseBar = fused.hpBarSize || fused.hpMax || 100;
+        const fusionMatchBars = Math.max(1, fused.hpBarsCount || 1);
+        const fusionBars = Math.min(5, 2 * fusionMatchBars);
+        const hpBarSize = (2 * fusionMatchBars * fusionBaseBar) / fusionBars;
+        const fusionHpMax = hpBarSize * fusionBars;
+        const combinedHp = Math.min(fusionHpMax, (Math.max(1, f1.hp) + Math.max(1, f2.hp)) * 1.10);
+        const fusionBarsNow = Math.max(1, Math.ceil(combinedHp / hpBarSize));
         fused.hpBarSize = hpBarSize;
-        fused.hpBarsCount = combinedHp > hpBarSize ? 2 : 1;
-        fused.hpMax = 2 * hpBarSize;
+        fused.hpBarsMax = fusionBars;
+        fused.hpBarScale = (2 * fusionMatchBars) / fusionBars;
+        fused.hpBarsCount = fusionBarsNow;
+        fused.hpMax = fusionHpMax;
         fused.maxHp = fused.hpMax;
         fused.hp = combinedHp;
         fused.hpTrail = combinedHp;
@@ -7944,8 +8441,8 @@
             if (cfgO && Array.isArray(cfgO.formas) && cfgO.formas[recipe.autoTransformForm]) {
                 applyFighterForm(fused, recipe.autoTransformForm, cfgO);
                 fused.hpBarSize = hpBarSize;
-                fused.hpBarsCount = combinedHp > hpBarSize ? 2 : 1;
-                fused.hpMax = 2 * hpBarSize;
+                fused.hpBarsCount = fusionBarsNow;
+                fused.hpMax = fusionHpMax;
                 fused.maxHp = fused.hpMax;
                 fused.hp = Math.min(fused.hpMax, combinedHp);
                 fused.hpTrail = fused.hp;
@@ -8369,6 +8866,7 @@
             triggerMicroCinematic("KO", defender, koWait, 0.28, 0.24);
             addScreenShake(18.0, 0.38);
             if (typeof DA.playSfx === "function") DA.playSfx("ko");
+            if (typeof DA.playAnnouncer === "function") DA.playAnnouncer("ko");
             clearAllInputs();
 
             const playerWon = defTeam === "B";
@@ -8452,6 +8950,8 @@
                 0,
                 ["ko"]
             );
+            recordSessionScore(playerWon ? "A" : "B");
+            recordMatchToProfile(playerWon, "KO");
             recordHpSnapshot();
             notifyUIChange();
             return;
@@ -8704,6 +9204,9 @@
         if (attacker.stats) {
             attacker.stats.maiorCombo = Math.max(attacker.stats.maiorCombo || 0, attacker.comboHitCounter);
         }
+        if (attacker === gameState.player && attacker.comboHitCounter >= 4) {
+            completeTrainingObjective("combo_4");
+        }
 
         const estiloAtk = getEstiloRacial(attacker);
         if (estiloAtk.fervorKiComboBonus > 0 && attacker.comboHitCounter >= 3 && !attacker.knockedOut) {
@@ -8724,6 +9227,7 @@
             attacker.comboHitCounter >= hitsParaQueda) {
             attacker.comboHitCounter = 0;
             launchFighterToGround(victim, attacker);
+            startDragonPursuit(attacker, victim);
             spawnFloatingText(victim.x, victim.y - 88, `QUEDA DE COMBO (${hitsParaQueda} HITS)!`, "#fde047", 17);
             spawnBanner(`QUEDA DE COMBO (${hitsParaQueda} HITS)!`, "#fb923c");
         }
@@ -8914,6 +9418,10 @@
 
                 const dist = Math.hypot(cand.x - hitX, (cand.y + cand.floatOffsetY) - hitY);
                 if (dist <= stepData.raioHit * physScale * (perfil.comboAlcanceMult || 1.0) * bastaoReachMult * final4ReachMult + cand.radius) {
+                    if (tryMeleeClash(fighter, cand)) {
+                        fighter.attackHitIds.add(candKey);
+                        return;
+                    }
                     fighter.attackHitIds.add(candKey);
                     fighter.attackHitDone = true;
                     const focoDmgMult = (fighter.focoTerceiroOlhoTimer > 0) ? 1.12 : 1.0;
@@ -8965,6 +9473,7 @@
                         fighter.pendingMeleeAttempt = false;
                     }
                     if (dealt > 0) registerComboHit(dealt, fighter, cand);
+                    if (dealt > 0 && stepData.id === 4) startDragonPursuit(fighter, cand);
                 }
             }
         }
@@ -9030,6 +9539,7 @@
             }
 
             fireCurvedKiBlast(fighter, resolvedTarget, dirX, dirY);
+            if (fighter === gameState.player) completeTrainingObjective("ki_blast_k");
             if ((fighter.disparoDuploTimer || 0) > 0) {
                 const spreadAng = (Math.random() < 0.5 ? 1 : -1) * 0.12;
                 const dMag = Math.hypot(dirX, dirY) || 1;
@@ -9071,8 +9581,10 @@
             }
 
             fireDeathBeam(fighter, resolvedTarget, dirX, dirY);
+            if (fighter === gameState.player) completeTrainingObjective("ki_blast_k");
         } else if (fighter.raca.tipoK === "elastico") {
             startElasticPunch(fighter, resolvedTarget, dir);
+            if (fighter === gameState.player) completeTrainingObjective("ki_blast_k");
         }
     }
 
@@ -9834,6 +10346,10 @@
             triggerInsufficientKi(fighter, beamCost);
             return;
         }
+        if (fighter === gameState.player) {
+            if (gameState.smartHints) gameState.smartHints.playerUsedSpecial = true;
+            completeTrainingObjective("special_i");
+        }
 
         if (skill.tipo === "cortante") {
             fighter.ki = Math.max(0, fighter.ki - beamCost);
@@ -10095,6 +10611,10 @@
 
     function launchGenkiDama(fighter, target = null, dirInput = null) {
         if (!fighter) return;
+        if (fighter === gameState.player) {
+            if (gameState.smartHints) gameState.smartHints.playerUsedSpecial = true;
+            completeTrainingObjective("ultimate_hold_i");
+        }
         const resolvedTarget = target || getOpponent(fighter);
         const skill = getUltimateSkill(fighter);
         const perfil = getPerfil(fighter);
@@ -10771,16 +11291,17 @@
         gameState.hitstop = Math.max(gameState.hitstop, 0.08);
         addScreenShake(12.0, 0.28);
         spawnShockwave(cx, cy, 18, 165, "#fde047", 0.34);
+        if (typeof DA.playAnnouncer === "function") DA.playAnnouncer("beam_clash");
         spawnImpactSparks(cx, cy, "#ffffff", 28);
-        let clashBanner = "DISPUTA DE PODER!";
+        let clashBanner = daT("combat.beamClash");
         const p1J = getKeyLabelByPlayerSlot(1, "melee", "J");
         const p1I = getKeyLabelByPlayerSlot(1, "special", "I");
         const p2J = getKeyLabelByPlayerSlot(2, "melee", ",");
         const p2I = getKeyLabelByPlayerSlot(2, "special", "Enter");
         if (isFighterHumanControlled(p) && isFighterHumanControlled(e)) {
-            clashBanner = `DISPUTA DE PODER! P1 [${p1J}/${p1I}] vs P2 [${p2J}/${p2I}]!`;
+            clashBanner = daT("combat.beamClashPvp", { p1J, p1I, p2J, p2I });
         } else if (isFighterHumanControlled(p) || isFighterHumanControlled(e)) {
-            clashBanner = `DISPUTA DE PODER! APERTE [${p1J}] OU [${p1I}]!`;
+            clashBanner = daT("combat.beamClashSolo", { p1J, p1I });
         }
         spawnBanner(clashBanner, "#fde047");
     }
@@ -10818,6 +11339,9 @@
         }
 
         bc.winner = winner;
+        if (winner === gameState.player || (winner && winner.team === "A")) {
+            gameState._matchBeamClashesWonP1 = (gameState._matchBeamClashesWonP1 || 0) + 1;
+        }
         const winSkill = getEspecialSkill(winner);
         const loseSkill = getEspecialSkill(loser);
         const winCd = winSkill.cooldown * (getPerfil(winner).especialCooldownMult || 1.0);
@@ -11166,6 +11690,11 @@
             defender.stats.deflects += 1;
             defender.stats.parries += 1;
         }
+        if (defender === gameState.player) {
+            completeTrainingObjective("ki_deflect");
+            completeTrainingObjective("perfect_parry");
+            completeTrainingObjective("guard_hold");
+        }
         pr.resolved = true;
         const deflectLabel = pr.tipo === "rajada_rapida"
             ? `Deflect (${pr.skillName || "Rajada Rápida"})`
@@ -11185,6 +11714,27 @@
             deflectTags
         );
 
+        if (pr.tipo === "ki_blast" && pr.owner && pr.owner !== defender && !pr.reflectedByBarrier) {
+            // v16.2a: Ki Deflect — devolve a esfera ao atirador (2x velocidade, +25% dano)
+            const shooter = pr.owner;
+            const baseSpd = pr.speed || Math.hypot(pr.vx, pr.vy) || CONFIG.KI_BLAST.SPEED;
+            const refSpd = baseSpd * 2.0;
+            const rdx = shooter.x - pr.x;
+            const rdy = (shooter.y + (shooter.floatOffsetY || 0)) - pr.y;
+            const rmag = Math.hypot(rdx, rdy) || 1;
+            pr.owner = defender;
+            pr.target = shooter;
+            pr.vx = (rdx / rmag) * refSpd;
+            pr.vy = (rdy / rmag) * refSpd;
+            pr.speed = refSpd;
+            pr.damage = (pr.damage || CONFIG.combate.danoK) * 1.25;
+            pr.lockPerdido = false;
+            pr.reflectedByBarrier = true;
+            pr.kiDeflected = true;
+            pr.color = "#fde047";
+            pr.coreColor = "#ffffff";
+            pr.life = Math.max(pr.life, 1.4);
+        } else {
         const curAng = Math.atan2(pr.vy, pr.vx);
         const sign = (pr.y < defender.y) ? -1 : (pr.y > defender.y ? 1 : (Math.random() < 0.5 ? -1 : 1));
         const deflectRad = ((60 + Math.random() * 18) * Math.PI) / 180;
@@ -11198,6 +11748,7 @@
         pr.color = "#fde047";
         pr.coreColor = "#ffffff";
         pr.life = Math.min(pr.life, 1.3);
+        }
 
         const hitX = pr.x;
         const hitY = pr.y;
@@ -12152,9 +12703,10 @@
         spawnShockwave(fx, fy, 16, 155, "#38bdf8", 0.30);
         spawnShockwave(fx, fy, 10, 96, "#ffffff", 0.20);
         spawnImpactSparks(fx, fy, "#7dd3fc", 22);
-        spawnFloatingText(fighter.x, fighter.y - 74, "ESCAPE DE COMBO!", "#38bdf8", 16);
+        spawnFloatingText(fighter.x, fighter.y - 74, daT("combat.comboBreaker"), "#38bdf8", 16);
         addScreenShake(7.5, 0.16);
         if (typeof DA.playSfx === "function") DA.playSfx("vanish");
+        if (typeof DA.playAnnouncer === "function") DA.playAnnouncer("combo_breaker");
         logBattleEvent(
             getFighterLogLabel(fighter),
             getFighterLogLabel(primaryAttacker),
@@ -12172,12 +12724,27 @@
         if (fighter.estado === ESTADOS.HITSTUN || (fighter.hitstunTimer || 0) > 0) {
             return attemptComboBreaker(fighter, target);
         }
-        if (fighter.teleportCooldown > 0) return false;
+        if (isInPowerClash(fighter)) return false;
+        // v16.2a: Perseguição Instantânea após arremesso
+        if (tryDragonPursuit(fighter)) return true;
+        // v16.2a: Contra-Teleporte em Cadeia (Z-Vanish Wars)
+        let vanishCounterTarget = null;
+        if (fighter.vanishWarWindowTimer > 0 && (fighter.vanishWarCount || 0) < CONFIG.vanishWarMaxExchanges) {
+            const att = fighter.vanishWarAttacker;
+            if (att && !att.knockedOut && att.estado !== ESTADOS.KO && !fighter.isSlamFalling &&
+                fighter.estado !== ESTADOS.KNOCKBACK && fighter.estado !== ESTADOS.AGARRADO &&
+                fighter.estado !== ESTADOS.CAINDO_ARREMESSO && fighter.estado !== ESTADOS.BEAM_CLASH &&
+                fighter.estado !== ESTADOS.ATORDOADO && fighter.ki >= getTeleportCost(fighter)) {
+                vanishCounterTarget = att;
+            }
+        }
+        const isVanishCounter = Boolean(vanishCounterTarget);
+        if (!isVanishCounter && fighter.teleportCooldown > 0) return false;
         if (fighter.estado === ESTADOS.KNOCKBACK || fighter.estado === ESTADOS.AGARRADO ||
             fighter.estado === ESTADOS.CAINDO_ARREMESSO || fighter.estado === ESTADOS.BEAM_CLASH ||
             fighter.isSlamFalling || fighter.estado === ESTADOS.ATORDOADO) return false;
 
-        const resolvedTarget = target || getOpponent(fighter);
+        const resolvedTarget = vanishCounterTarget || target || getOpponent(fighter);
         const teleportCost = getTeleportCost(fighter);
         if (fighter.ki < teleportCost) {
             triggerInsufficientKi(fighter, teleportCost);
@@ -12316,11 +12883,24 @@
         let newX = fighter.x;
         let newY = fighter.y;
 
-        if (resolvedTarget && distToEnemy <= CONFIG.KI.TELEPORT_BACKSTAB_RANGE && !dir.active) {
+        if (resolvedTarget && (isVanishCounter || (distToEnemy <= CONFIG.KI.TELEPORT_BACKSTAB_RANGE && !dir.active))) {
             const behindDir = -resolvedTarget.facing;
             newX = resolvedTarget.x + behindDir * 92;
             newY = resolvedTarget.y;
             fighter.facing = resolvedTarget.x >= newX ? 1 : -1;
+            if (isVanishCounter) {
+                const nWar = (fighter.vanishWarCount || 0) + 1;
+                fighter.vanishWarCount = nWar;
+                resolvedTarget.vanishWarCount = nWar;
+                fighter.vanishWarWindowTimer = 0;
+                spawnFloatingText(fighter.x, fighter.y - 76, `CONTRA-TELEPORTE! (${nWar}/${CONFIG.vanishWarMaxExchanges})`, "#a5f3fc", 14);
+            } else {
+                fighter.vanishWarCount = 0;
+                resolvedTarget.vanishWarCount = 0;
+            }
+            resolvedTarget.vanishWarWindowTimer = CONFIG.vanishWarWindow;
+            resolvedTarget.vanishWarAttacker = fighter;
+            resolvedTarget.vwAiDecided = false;
         } else if (dir.active) {
             newX = fighter.x + dir.x * CONFIG.KI.TELEPORT_DIST;
             newY = fighter.y + dir.y * CONFIG.KI.TELEPORT_DIST;
@@ -12347,6 +12927,9 @@
         addScreenShake(perfectDodge ? 8.5 : 5.0, 0.15);
         if (typeof DA.playSfx === "function") {
             DA.playSfx(zanzokenCloneObj ? "zanzoken" : "vanish");
+        }
+        if (fighter === gameState.player) {
+            completeTrainingObjective("teleport_l");
         }
 
         if (perfectDodge) {
@@ -12410,6 +12993,7 @@
         if (resolvedTarget && fighter.team && resolvedTarget.team === fighter.team) {
             resolvedTarget = getOpponent(fighter);
         }
+        if (resolvedTarget && tryPowerClashTrigger(fighter, resolvedTarget)) return;
         const startupDur = CONFIG.grabStartup !== undefined
             ? CONFIG.grabStartup
             : ((CONFIG.HEAVY_U && CONFIG.HEAVY_U.GRAB_STARTUP) || 0.11);
@@ -12527,6 +13111,9 @@
         }
         fighter.ki = Math.max(0, fighter.ki - uCost);
         fighter.facing = resolvedTarget.x >= fighter.x ? 1 : -1;
+        if (fighter === gameState.player) {
+            completeTrainingObjective("heavy_u");
+        }
 
         const applyPesadoUGrabEffects = () => {
             if (cfgU.kiGainOnGrab > 0) {
@@ -12918,6 +13505,7 @@
             if (fighter.grabTimer <= 0) {
                 // Usa launchFighterToGround (CAINDO_ARREMESSO com dano por altura e Air Recovery)
                 launchFighterToGround(target, fighter);
+                startDragonPursuit(fighter, target);
 
                 fighter.vx = -fighter.facing * 180;
                 fighter.vy = -220;
@@ -12947,7 +13535,11 @@
             return;
         }
 
+        if (resolvedTarget && tryPowerClashTrigger(fighter, resolvedTarget)) return;
         fighter.ki = Math.max(0, fighter.ki - uCost);
+        if (fighter === gameState.player) {
+            completeTrainingObjective("heavy_u");
+        }
         fighter.estado = ESTADOS.ATACANDO_U_GIRO;
         fighter.heavyAttackTimer = CONFIG.HEAVY_U.SPIN_DURATION;
         fighter.heavyAttackHitDone = false;
@@ -13180,6 +13772,10 @@
             defender.stats.parries += 1;
             defender.stats.danoAbsorvidoGuarda += Math.max(0, Math.round(absorbedDamage));
         }
+        if (defender === gameState.player) {
+            completeTrainingObjective("perfect_parry");
+            completeTrainingObjective("guard_hold");
+        }
         const parryLogTags = isKineticParry ? ["parry", "estiloRacial"] : ["parry"];
         logBattleEvent(
             getFighterLogLabel(defender),
@@ -13214,7 +13810,7 @@
         spawnShockwave(shieldX, shieldY, 14, 130, isKineticParry ? "#22d3ee" : "#fde047", 0.3);
         spawnShockwave(shieldX, shieldY, 8, 82, "#ffffff", 0.22);
         spawnImpactSparks(shieldX, shieldY, isKineticParry ? "#22d3ee" : "#fde047", 24);
-        spawnBanner("PARRY PERFEITO!", "#fde047");
+        spawnBanner(daT("combat.perfectParry"), "#fde047");
         const bonusTxt = defBonus > 0
             ? `PARRY! +${kiBonus} KI +${defBonus} DEF${cls.id === "tatico" ? " (+25% PRÓX.)" : ""}`
             : `PARRY! +${kiBonus} KI`;
@@ -14272,8 +14868,9 @@
                         ? f.regenDelayOverride
                         : baseDelayM;
                     const kiMinRatio = cfgM.kiMinRatio !== undefined ? cfgM.kiMinRatio : 0.30;
-                    const regenRate = cfgM.regenHpPorSeg !== undefined ? cfgM.regenHpPorSeg : 2.0;
-                    const teto = cfgM.tetoHpPorLuta !== undefined ? cfgM.tetoHpPorLuta : 20;
+                    const barsMult = Math.max(1, f.hpBarsCount || 1);
+                    const regenRate = (cfgM.regenHpPorSeg !== undefined ? cfgM.regenHpPorSeg : 2.0) * barsMult;
+                    const teto = (cfgM.tetoHpPorLuta !== undefined ? cfgM.tetoHpPorLuta : 20) * barsMult;
                     const usado = f.regenMajinUsado || 0;
 
                     if (f.tempoSemDano >= delaySemDano &&
@@ -14623,6 +15220,13 @@
 
         if (fighter.stats) {
             fighter.stats.itensColetados = (fighter.stats.itensColetados || 0) + 1;
+        }
+        if (fighter === gameState.player && gameState.training && gameState.training.active) {
+            gameState.training.collectCount = (gameState.training.collectCount || 0) + 1;
+            completeTrainingObjective("collect_item_or_ball");
+            if (gameState.training.collectCount >= 2) {
+                completeTrainingObjective("collect_second");
+            }
         }
 
         let floatText = item.nome.toUpperCase();
@@ -15121,7 +15725,7 @@
                     maxLife: 0.80
                 });
             }
-            spawnFloatingText(cx, cy - 48, "VAZIA!", "#cbd5e1", 15);
+            spawnFloatingText(cx, cy - 48, daT("combat.emptyCrate"), "#cbd5e1", 15);
             logBattleEvent(
                 attacker ? getFighterLogLabel(attacker) : "ARENA",
                 isRock ? "Rocha Falsa" : "Caixa Falsa",
@@ -15330,6 +15934,7 @@
         gameState.endReason = "SHENLONG_7_ESFERAS";
         gameState.koTimer = 0;
         gameState.koMenuReady = true;
+        if (typeof DA.playAnnouncer === "function") DA.playAnnouncer("victory");
         clearAllInputs();
 
         const all = typeof getActiveFighters === "function" ? getActiveFighters() : [p, e].filter(Boolean);
@@ -15396,6 +16001,8 @@
             0,
             ["shenlong", "esfera"]
         );
+        recordSessionScore(isP1Win ? "A" : "B");
+        recordMatchToProfile(isP1Win, "SHENLONG_7_ESFERAS");
         recordHpSnapshot();
         notifyUIChange();
     }
@@ -15416,6 +16023,9 @@
         ws.chosenWish = wish;
         ws.active = false;
         ws.timer = 0;
+        if (teamKey === "A") {
+            gameState._matchWishesP1 = (gameState._matchWishesP1 || 0) + 1;
+        }
 
         if (typeof DA.playSfx === "function") DA.playSfx("wish_select");
 
@@ -15463,7 +16073,7 @@
                 }
             }
             if (revivedAny) syncLegacyAliases();
-            spawnBanner(`${dragonName}: ${revivedAny ? "VIDA & RESSURREIÇÃO!" : "VIDA ETERNA!"}`, "#4ade80");
+            spawnBanner(`${dragonName}: ${daT("combat.wishGranted")}`, "#4ade80");
             logBattleEvent(
                 getFighterLogLabel(summoner),
                 "TIME " + teamKey,
@@ -15497,7 +16107,7 @@
                 spawnImpactSparks(f.x, f.y, "#38bdf8", 24);
                 spawnFloatingText(f.x, f.y - 92, "PODER ILIMITADO! (12s)", "#fde047", 16);
             }
-            spawnBanner(`${dragonName}: PODER ILIMITADO!`, "#fde047");
+            spawnBanner(`${dragonName}: ${daT("combat.wishGranted")}`, "#fde047");
             logBattleEvent(
                 getFighterLogLabel(summoner),
                 "TIME " + teamKey,
@@ -15536,7 +16146,7 @@
                     en.vy = -260;
                 }
             }
-            spawnBanner(`${dragonName}: GOLPE DO DRAGÃO!`, "#f59e0b");
+            spawnBanner(`${dragonName}: ${daT("combat.wishGranted")}`, "#f59e0b");
             logBattleEvent(
                 getFighterLogLabel(summoner),
                 "TIME " + oppTeamKey,
@@ -15832,6 +16442,13 @@
                     }
 
                     if (typeof DA.playSfx === "function") DA.playSfx("esfera_pickup", { stars: ball.stars, stolen: wasStolen });
+                    if (collector === gameState.player && gameState.training && gameState.training.active) {
+                        gameState.training.collectCount = (gameState.training.collectCount || 0) + 1;
+                        completeTrainingObjective("collect_item_or_ball");
+                        if (gameState.training.collectCount >= 2) {
+                            completeTrainingObjective("collect_second");
+                        }
+                    }
                     spawnShockwave(ball.x, ball.y, 12, 82, "#fde047", 0.24);
                     spawnImpactSparks(ball.x, ball.y, "#f59e0b", 18);
                     spawnFloatingText(
@@ -15864,6 +16481,7 @@
                         clearAllInputs();
                         addScreenShake(14.0, 0.55);
                         if (typeof DA.playSfx === "function") DA.playSfx("shenlong_summon");
+                        if (typeof DA.playAnnouncer === "function") DA.playAnnouncer("shenron");
 
                         if (isInstantWin) {
                             const seqDur = cfg.shenlongSeqDuracao || 4.4;
@@ -15900,7 +16518,7 @@
                                 summonerY: collector.y + (collector.floatOffsetY || 0),
                                 aiDecisionDelay: teamHasHuman ? 0 : 1.0
                             };
-                            spawnBanner(`${dragonType} INVOCADO! ESCOLHA UM DESEJO!`, dragonType === "PORUNGA" ? "#34d399" : "#4ade80");
+                            spawnBanner(daT("combat.wishSummon", { dragon: dragonType }), dragonType === "PORUNGA" ? "#34d399" : "#4ade80");
                             spawnFloatingText(collector.x, collector.y - 110, `7/7 ESFERAS! ${dragonType}!`, "#fde047", 18);
                         }
 
@@ -16065,9 +16683,19 @@
             0,
             ["tempo"]
         );
+        if (winnerSlot === 1) {
+            recordSessionScore("A");
+            recordMatchToProfile(true, "TIME_OVER");
+        } else if (winnerSlot === 2) {
+            recordSessionScore("B");
+            recordMatchToProfile(false, "TIME_OVER");
+        }
         recordHpSnapshot();
         spawnBanner("TEMPO ESGOTADO!", "#fde047");
         if (typeof DA.playSfx === "function") DA.playSfx("time_over");
+        if (winnerSlot === 1 || winnerSlot === 2) {
+            if (typeof DA.playAnnouncer === "function") DA.playAnnouncer("victory");
+        }
         notifyUIChange();
     }
 
@@ -16075,6 +16703,322 @@
     // 8. LOOP PRINCIPAL E INICIALIZAÇÃO
     // ==========================================
     let lastTime = 0;
+
+    // ==========================================
+    // v16.2a: DISPUTA DE FORÇA, TROCA DE SOCOS, PERSEGUIÇÃO, Z-VANISH WARS
+    // (toda a lógica fica aqui na simulação; render.js só desenha o estado)
+    // ==========================================
+    function isInPowerClash(f) {
+        const pc = gameState.powerClash;
+        return Boolean(pc && pc.active && f && (pc.f1 === f || pc.f2 === f));
+    }
+
+    function tryPowerClashTrigger(fighter, target) {
+        if (!fighter || !target) return false;
+        const now = gameState.time || 0;
+        fighter.lastHeavyPressTime = now;
+        if ((gameState.powerClash && gameState.powerClash.active) || gameState.matchOver || gameState.beamClash) return false;
+        if (fighter === target || fighter.knockedOut || target.knockedOut || target.estado === ESTADOS.KO) return false;
+        if (fighter.colosso || target.colosso) return false;
+        if (fighter.team && target.team && fighter.team === target.team) return false;
+        const bad = (s) => s === ESTADOS.AGARRADO || s === ESTADOS.CAINDO_ARREMESSO || s === ESTADOS.KNOCKBACK ||
+            s === ESTADOS.HITSTUN || s === ESTADOS.ATORDOADO || s === ESTADOS.BEAM_CLASH;
+        if (bad(fighter.estado) || bad(target.estado)) return false;
+        const tPress = (typeof target.lastHeavyPressTime === "number") ? target.lastHeavyPressTime : -999;
+        if (now - tPress > CONFIG.powerClashWindow) return false;
+        const dist = Math.hypot(target.x - fighter.x, target.y - fighter.y);
+        if (dist > (CONFIG.powerClashRange || 115)) return false;
+        startPowerClash(fighter, target);
+        return true;
+    }
+
+    function startPowerClash(f1, f2) {
+        const dur = CONFIG.powerClashDuration;
+        const s1 = f1.x <= f2.x ? 1 : -1;
+        const midX = (f1.x + f2.x) * 0.5;
+        const midY = Math.min((f1.y + f2.y) * 0.5, CONFIG.ARENA.GROUND_Y - 60);
+        for (const f of [f1, f2]) {
+            f.grabStartupTimer = 0;
+            f.grabStartupTarget = null;
+            f.estado = ESTADOS.LIVRE;
+            f.attackTimer = 0;
+            f.heavyAttackTimer = 0;
+            f.comboPasso = 0;
+            f.comboWindowTimer = 0;
+            f.vx = 0;
+            f.vy = 0;
+            f.invulnTimer = Math.max(f.invulnTimer || 0, dur + 0.05);
+            f.cooldownU = getCooldownU(f);
+        }
+        gameState.powerClash = {
+            active: true, f1, f2,
+            timer: dur, maxTimer: dur,
+            score1: 0, score2: 0,
+            x: midX, y: midY,
+            a1x: midX - s1 * 52, a2x: midX + s1 * 52, ay: midY
+        };
+        f1.facing = s1;
+        f2.facing = -s1;
+        spawnShockwave(midX, midY, 12, 150, "#fde047", 0.30);
+        spawnShockwave(midX, midY, 8, 96, "#ffffff", 0.22);
+        spawnImpactSparks(midX, midY, "#fde047", 22);
+        addScreenShake(9, 0.22);
+        applyHitstop(0.06);
+        spawnBanner(daT("combat.powerClash"), "#fde047");
+        if (typeof DA.playSfx === "function") DA.playSfx("deflect");
+        if (typeof DA.playAnnouncer === "function") DA.playAnnouncer("power_clash");
+        logBattleEvent(getFighterLogLabel(f1), getFighterLogLabel(f2), "Disputa de Força", "[U] vs [U]", 0, 0, ["powerClash"]);
+    }
+
+    function pushPowerClash(f) {
+        const pc = gameState.powerClash;
+        if (!pc || !pc.active || (pc.f1 !== f && pc.f2 !== f)) return false;
+        const kiRatio = clamp((f.ki || 0) / Math.max(1, f.kiMax || 1), 0, 1);
+        let pts = 1 + kiRatio * 0.6;
+        if (getClasse(f).id === "juggernaut") pts *= 1.10;
+        if (pc.f1 === f) pc.score1 += pts; else pc.score2 += pts;
+        spawnImpactSparks(pc.x, pc.y, "#fef08a", 3);
+        return true;
+    }
+
+    function endPowerClash() {
+        const pc = gameState.powerClash;
+        if (pc) {
+            pc.active = false;
+            for (const f of [pc.f1, pc.f2]) {
+                if (f) f.invulnTimer = 0;
+            }
+        }
+        gameState.powerClash = null;
+    }
+
+    function resolvePowerClash() {
+        const pc = gameState.powerClash;
+        if (!pc) return;
+        const { f1, f2 } = pc;
+        let winner;
+        if (Math.abs(pc.score1 - pc.score2) < 0.0001) {
+            const r1 = (f1.ki || 0) / Math.max(1, f1.kiMax || 1);
+            const r2 = (f2.ki || 0) / Math.max(1, f2.kiMax || 1);
+            winner = (r1 === r2) ? (Math.random() < 0.5 ? f1 : f2) : (r1 > r2 ? f1 : f2);
+        } else {
+            winner = pc.score1 > pc.score2 ? f1 : f2;
+        }
+        const loser = winner === f1 ? f2 : f1;
+        endPowerClash();
+
+        const dirX = loser.x >= winner.x ? 1 : -1;
+        launchFighterToGround(loser, winner);
+        loser.invulnTimer = 0;
+        winner.estado = ESTADOS.LIVRE;
+        winner.vx = -dirX * 220;
+        winner.vy = -140;
+        spawnShockwave(loser.x, loser.y, 14, 170, "#f97316", 0.32);
+        spawnImpactSparks(loser.x, loser.y, "#fde047", 26);
+        if (typeof DA.spawnGroundCrater === "function") {
+            DA.spawnGroundCrater(loser.x, CONFIG.ARENA.GROUND_Y, 96);
+        }
+        spawnFloatingText(winner.x, winner.y - 78, daT("combat.powerClashWin"), "#fde047", 16);
+        logBattleEvent(getFighterLogLabel(winner), getFighterLogLabel(loser), "Disputa de Força", "Vencedor arremessou ao solo", 0, 0, ["powerClash"]);
+    }
+
+    function updatePowerClash(dt) {
+        const pc = gameState.powerClash;
+        if (!pc) return;
+        if (!pc.active) { gameState.powerClash = null; return; }
+        const { f1, f2 } = pc;
+        if (gameState.matchOver || !f1 || !f2 || f1.knockedOut || f2.knockedOut ||
+            f1.estado === ESTADOS.KO || f2.estado === ESTADOS.KO) {
+            endPowerClash();
+            return;
+        }
+        pc.timer = Math.max(0, pc.timer - dt);
+        f1.x = pc.a1x; f2.x = pc.a2x;
+        f1.y = pc.ay; f2.y = pc.ay;
+        for (const f of [f1, f2]) {
+            f.vx = 0; f.vy = 0;
+            f.estado = ESTADOS.LIVRE;
+            f.invulnTimer = Math.max(f.invulnTimer || 0, 0.05);
+            if (!isFighterHumanControlled(f)) {
+                f.pcTapAcc = (f.pcTapAcc || 0) + dt * (6 + Math.random() * 3);
+                while (f.pcTapAcc >= 1) {
+                    f.pcTapAcc -= 1;
+                    pushPowerClash(f);
+                }
+            }
+        }
+        if (Math.random() < 0.55) spawnImpactSparks(pc.x, pc.y, Math.random() < 0.5 ? "#fde047" : "#ffffff", 2);
+        if (pc.timer <= 0) resolvePowerClash();
+    }
+
+    function getMeleeStepTiming(f) {
+        const sd = COMBO_STEPS[(f.comboPasso || 0) - 1];
+        if (!sd) return null;
+        const perfil = getPerfil(f);
+        const focoVelMult = (f.focoTerceiroOlhoTimer > 0) ? 1.12 : 1.0;
+        const aguaVelMult = (f.dropAguaTimer > 0) ? 1.18 : 1.0;
+        const instintoVelMult = (f.instintoDestruidorTimer > 0) ? 1.12 : 1.0;
+        const bastaoVelMult = (f.recursoOBuffTimer > 0 && f.recursoOVelComboMult) ? f.recursoOVelComboMult : 1.0;
+        const vel = Math.max(0.1, getClasse(f).velCombo * (perfil.comboVelMult || 1.0) * (f.formaVelComboMult || 1.0) * focoVelMult * aguaVelMult * instintoVelMult * bastaoVelMult);
+        return { start: sd.janelaHitInicio / vel, end: sd.janelaHitFim / vel };
+    }
+
+    function tryMeleeClash(a, b) {
+        if (!a || !b || b.estado !== ESTADOS.ATACANDO_J || a.estado !== ESTADOS.ATACANDO_J) return false;
+        if ((a.meleeClashCooldown || 0) > 0 || (b.meleeClashCooldown || 0) > 0) return false;
+        if (a.team && b.team && a.team === b.team) return false;
+        const tm = getMeleeStepTiming(b);
+        if (!tm) return false;
+        const w = CONFIG.meleeClashWindow || 0.08;
+        if (b.attackElapsed < tm.start - w || b.attackElapsed > tm.end) return false;
+        const bKey = a.slotId || a;
+        if (b.attackHitIds && b.attackHitIds.has(bKey)) return false;
+        if (Math.hypot(a.x - b.x, a.y - b.y) > 150) return false;
+        const dirB = (typeof b.attackDirX === "number" && b.attackDirX !== 0) ? b.attackDirX : b.facing;
+        if ((a.x - b.x) * dirB < -10) return false;
+
+        const mx = (a.x + b.x) * 0.5;
+        const my = (a.y + b.y) * 0.5 + ((a.floatOffsetY || 0) + (b.floatOffsetY || 0)) * 0.5;
+        if (!Array.isArray(gameState.meleeClashes)) gameState.meleeClashes = [];
+        gameState.meleeClashes.push({ x: mx, y: my, timer: CONFIG.meleeClashDuration, maxTimer: CONFIG.meleeClashDuration, sparked: 0 });
+        const sepDir = a.x >= b.x ? 1 : -1;
+        for (const [f, sgn] of [[a, sepDir], [b, -sepDir]]) {
+            f.estado = ESTADOS.LIVRE;
+            f.attackTimer = 0;
+            f.comboPasso = 0;
+            f.comboWindowTimer = 0;
+            f.jBufferTimer = 0;
+            f.pendingMeleeAttempt = false;
+            f.meleeClashCooldown = CONFIG.meleeClashDuration;
+            f.ki = Math.min(f.kiMax, f.ki + CONFIG.meleeClashKiGain);
+            f.vx = sgn * 300;
+            f.vy *= 0.2;
+            f.invulnTimer = Math.max(f.invulnTimer || 0, 0.12);
+        }
+        spawnShockwave(mx, my, 10, 90, "#ffffff", 0.22);
+        addScreenShake(6, 0.15);
+        applyHitstop(0.05);
+        spawnFloatingText(mx, my - 54, "TROCA DE SOCOS! +8 KI", "#fde047", 15);
+        logBattleEvent(getFighterLogLabel(a), getFighterLogLabel(b), "Troca de Socos", "Dano mutuo anulado (+8 Ki cada)", 0, 0, ["meleeClash"]);
+        return true;
+    }
+
+    function startDragonPursuit(attacker, victim) {
+        if (!attacker || !victim || victim.knockedOut) return;
+        attacker.pursuitWindowTimer = CONFIG.dragonPursuitWindow;
+        attacker.pursuitTargetId = victim.slotId || null;
+        attacker.pursuitVictim = victim;
+        attacker.pcAiDecided = false;
+        if (isFighterHumanControlled(attacker)) {
+            spawnFloatingText(attacker.x, attacker.y - 92, "[L] PERSEGUIR!", "#7dd3fc", 13);
+        }
+    }
+
+    function tryDragonPursuit(f) {
+        if (!f || !(f.pursuitWindowTimer > 0)) return false;
+        const v = f.pursuitVictim;
+        if (!v || v.knockedOut || v.estado === ESTADOS.KO) return false;
+        const cost = CONFIG.dragonPursuitKiCost;
+        if (f.ki < cost) return false;
+        const blocked = f.estado === ESTADOS.KNOCKBACK || f.estado === ESTADOS.AGARRADO ||
+            f.estado === ESTADOS.CAINDO_ARREMESSO || f.estado === ESTADOS.BEAM_CLASH ||
+            f.estado === ESTADOS.ATORDOADO || f.estado === ESTADOS.HITSTUN || f.isSlamFalling;
+        if (blocked) return false;
+
+        f.ki = Math.max(0, f.ki - cost);
+        f.pursuitWindowTimer = 0;
+        f.pursuitTargetId = null;
+        f.pursuitVictim = null;
+
+        const oldX = f.x;
+        const oldY = f.y + (f.floatOffsetY || 0);
+        const px = clamp(v.x + (v.vx || 0) * 0.10, CONFIG.ARENA.WALL_MARGIN, CONFIG.ARENA.WIDTH - CONFIG.ARENA.WALL_MARGIN);
+        const py = clamp(v.y + (v.vy || 0) * 0.10 - 78, CONFIG.ARENA.CEILING_MARGIN, CONFIG.ARENA.GROUND_Y - f.radius);
+        spawnAfterimage(f, 0.38, "#7dd3fc");
+        f.estado = ESTADOS.TELEPORTE;
+        f.attackTimer = 0;
+        f.x = px;
+        f.y = py;
+        f.vx = 0;
+        f.vy = 0;
+        f.facing = v.x >= f.x ? 1 : -1;
+        f.invulnTimer = Math.max(f.invulnTimer || 0, 0.18);
+        f.teleportVisualTimer = 0.16;
+        spawnTeleportLines(oldX, oldY, f.x, f.y);
+        spawnShockwave(f.x, f.y, 12, 80, "#7dd3fc", 0.22);
+        if (typeof DA.playSfx === "function") DA.playSfx("vanish");
+        spawnFloatingText(f.x, f.y - 70, "PERSEGUIÇÃO!", "#7dd3fc", 15);
+
+        const dealt = applyDamage(v, f, {
+            rawDamage: 6,
+            guardDamage: CONFIG.danoGuarda.J,
+            damageType: "fisico",
+            sourceKey: "j",
+            comboPasso: 0,
+            actionName: "Perseguição Dragon",
+            isMelee: true,
+            extraTags: ["pursuit"],
+            knockbackX: f.facing * 60,
+            knockbackY: 520,
+            hitstun: 0.28,
+            hitstop: 0.05,
+            forceKnockback: true,
+            shake: 8,
+            impactColor: "#7dd3fc",
+            impactX: v.x,
+            impactY: v.y
+        });
+        if (dealt >= 0) {
+            v.vy = Math.max(v.vy || 0, 700);
+            if (dealt > 0) registerComboHit(dealt, f, v);
+        }
+        f.estado = ESTADOS.LIVRE;
+        return true;
+    }
+
+    function updateV162Mechanics(dt) {
+        updatePowerClash(dt);
+
+        if (Array.isArray(gameState.meleeClashes)) {
+            for (let i = gameState.meleeClashes.length - 1; i >= 0; i--) {
+                const mc = gameState.meleeClashes[i];
+                mc.timer -= dt;
+                const elapsed = mc.maxTimer - mc.timer;
+                while (mc.sparked < 3 && elapsed >= mc.sparked * 0.15) {
+                    mc.sparked += 1;
+                    spawnImpactSparks(mc.x, mc.y, mc.sparked % 2 ? "#fde047" : "#ffffff", 8);
+                    spawnShockwave(mc.x, mc.y, 6, 54 + mc.sparked * 10, "#fef08a", 0.16);
+                }
+                if (mc.timer <= 0) gameState.meleeClashes.splice(i, 1);
+            }
+        }
+
+        const list = typeof getActiveFighters === "function"
+            ? getActiveFighters()
+            : [gameState.player, gameState.enemy].filter(Boolean);
+        for (const f of list) {
+            if (!f) continue;
+            if (f.meleeClashCooldown > 0) f.meleeClashCooldown = Math.max(0, f.meleeClashCooldown - dt);
+            if (f.pursuitWindowTimer > 0) {
+                f.pursuitWindowTimer = Math.max(0, f.pursuitWindowTimer - dt);
+                if (f.pursuitWindowTimer <= 0) { f.pursuitTargetId = null; f.pursuitVictim = null; }
+                else if (!isFighterHumanControlled(f) && !f.pcAiDecided && f.pursuitWindowTimer < CONFIG.dragonPursuitWindow - 0.08) {
+                    f.pcAiDecided = true;
+                    if (Math.random() < 0.45) tryDragonPursuit(f);
+                }
+            }
+            if (f.vanishWarWindowTimer > 0) {
+                f.vanishWarWindowTimer = Math.max(0, f.vanishWarWindowTimer - dt);
+                if (f.vanishWarWindowTimer <= 0) {
+                    f.vanishWarCount = 0;
+                    f.vanishWarAttacker = null;
+                } else if (!isFighterHumanControlled(f) && !f.vwAiDecided && f.vanishWarWindowTimer < CONFIG.vanishWarWindow - 0.06) {
+                    f.vwAiDecided = true;
+                    if (Math.random() < 0.35 && f.vanishWarAttacker) attemptTeleport(f, f.vanishWarAttacker, null);
+                }
+            }
+        }
+    }
 
     function stepSimulation(dt) {
         gameState.simFrame = (gameState.simFrame || 0) + 1;
@@ -16097,7 +17041,8 @@
                 cd.goBannerTimer = 0.85;
                 clearAllInputs();
                 if (typeof DA.playSfx === "function") DA.playSfx("countdown_go");
-                spawnBanner("LUTAR!", "#fde047");
+                if (typeof DA.playAnnouncer === "function") DA.playAnnouncer("fight");
+                spawnBanner(daT("combat.fight"), "#fde047");
             }
             updateEffects(dt);
             safeUpdateCamera(dt);
@@ -16141,6 +17086,8 @@
 
         if (!wishActive) {
             updateCombatAndKi(simDt);
+            updateV162Mechanics(simDt);
+            updateTrainingAndHints(simDt);
         }
 
         const isTimedConfronto =
@@ -16173,6 +17120,7 @@
                 gameState.koTimer += dt;
                 if (gameState.koTimer >= effectiveKoWait) {
                     gameState.koMenuReady = true;
+                    if (typeof DA.playAnnouncer === "function") DA.playAnnouncer("victory");
                     notifyUIChange();
                 }
             }
@@ -16186,6 +17134,7 @@
 
             for (const f of allFighters) {
                 if (!f || f.knockedOut || f.estado === ESTADOS.KO) continue;
+                if (isInPowerClash(f)) continue;
                 if (!isFighterHumanControlled(f)) {
                     const fDiff = f.team === "A" ? p1Diff : p2Diff;
                     updateFighterAI(f, getOpponent(f), simDt, fDiff);
@@ -16196,6 +17145,7 @@
         if (!wishActive) {
             for (const f of allFighters) {
                 if (!f) continue;
+                if (isInPowerClash(f)) continue;
                 const fHuman = isFighterHumanControlled(f);
                 const fDir = (!dragonPauseActive && !fHuman && f.aiDirInput) ? f.aiDirInput : null;
                 updateFighterPhysics(f, getOpponent(f), dragonPauseActive ? false : fHuman, simDt, fDir);
@@ -16217,6 +17167,744 @@
         safeUpdateCamera(dt);
     }
 
+    // ==========================================
+    // SINCRONIZAÇÃO DE COMBATE ONLINE P2P (v17.0a)
+    // ==========================================
+    const ONLINE_CHAR_ALIASES = {
+        goku_saiyajin: "goku_fim",
+        vegeta_saiyajin: "vegeta_z"
+    };
+    const ONLINE_DIFF_MAP = {
+        facil: 1,
+        medio: 2,
+        dificil: 3
+    };
+    const ONLINE_SNAP_DELTA_THRESHOLD = 180;
+    let _onlineListenersBound = false;
+
+    function resolveOnlineCharacter(fighterId, fallbackChar) {
+        const list = Array.isArray(PERSONAGENS) ? PERSONAGENS : [];
+        if (fighterId) {
+            if (typeof DA.getPersonagemById === "function") {
+                const direct = DA.getPersonagemById(fighterId);
+                if (direct) return direct;
+            }
+            const exact = list.find((c) => c && c.id === fighterId);
+            if (exact) return exact;
+            const aliasId = ONLINE_CHAR_ALIASES[fighterId];
+            if (aliasId) {
+                const aliased = list.find((c) => c && c.id === aliasId);
+                if (aliased) return aliased;
+            }
+        }
+        return fallbackChar || list[0] || null;
+    }
+
+    function applyOnlineLobbyToGameState(lobby) {
+        const cfg = lobby || (DA.net && DA.net.lobbyState) || {};
+        const mode = cfg.mode === "2v2_coop_online" ? "2v2_coop_online" : "1v1_online";
+        const hostChar = resolveOnlineCharacter(cfg.hostFighterId, PERSONAGENS[0]);
+        const guestChar = resolveOnlineCharacter(cfg.guestFighterId, PERSONAGENS[4] || PERSONAGENS[1]);
+
+        gameState.onlineMode = mode;
+        gameState.onlineDisconnectNotice = null;
+        gameState.arenaId = cfg.arenaId || gameState.arenaId || "tenkaichi";
+        gameState.hpBarsOverride = clamp(Math.round(Number(cfg.hpBars) || 2), 1, 5);
+        const timerVal = Number(cfg.timer);
+        if (Number.isFinite(timerVal) && timerVal >= 0) {
+            gameState.matchTimeLimit = timerVal;
+            gameState.matchTimerManual = true;
+        }
+        gameState.dropMode = cfg.dropsEnabled === false ? "DESLIGADO" : "NORMAL";
+        const diffNum = typeof cfg.difficulty === "number"
+            ? clamp(Math.round(cfg.difficulty), 1, 3)
+            : (ONLINE_DIFF_MAP[String(cfg.difficulty || "medio").toLowerCase()] || 2);
+        gameState.aiDificuldade = diffNum;
+        gameState.gameMode = "CONFRONTO";
+
+        if (gameState.tournament) gameState.tournament.active = false;
+        if (gameState.story) {
+            gameState.story.active = false;
+            gameState.story.dialogueActive = false;
+        }
+        gameState.storySceneId = null;
+
+        if (hostChar) {
+            gameState.p1Config = {
+                personagem: hostChar,
+                racaId: hostChar.racaId || "saiyajin",
+                classeId: hostChar.classeId || "guerreiro",
+                aiDificuldade: diffNum
+            };
+        }
+        if (guestChar) {
+            gameState.p2Config = {
+                personagem: guestChar,
+                racaId: guestChar.racaId || "saiyajin",
+                classeId: guestChar.classeId || "guerreiro",
+                aiDificuldade: diffNum
+            };
+        }
+
+        if (mode === "2v2_coop_online") {
+            gameState.selectedMode = "MODO_2V2";
+            if (gameState.team2v2) {
+                gameState.team2v2.subMode = "COOP_P1_P2_VS_CPU";
+                gameState.team2v2.p1Team = [hostChar || PERSONAGENS[0], guestChar || PERSONAGENS[1]];
+                if (Array.isArray(cfg.enemyFighterIds) && cfg.enemyFighterIds.length >= 2) {
+                    const e0 = resolveOnlineCharacter(cfg.enemyFighterIds[0], PERSONAGENS[4] || PERSONAGENS[0]);
+                    const e1 = resolveOnlineCharacter(cfg.enemyFighterIds[1], PERSONAGENS[5] || PERSONAGENS[1]);
+                    gameState.team2v2.p2Team = [e0, e1];
+                } else if (!Array.isArray(gameState.team2v2.p2Team) || gameState.team2v2.p2Team.length < 2) {
+                    gameState.team2v2.p2Team = [PERSONAGENS[4] || PERSONAGENS[0], PERSONAGENS[5] || PERSONAGENS[1]];
+                }
+            }
+        } else {
+            gameState.selectedMode = "P1_VS_P2";
+            if (gameState.team2v2) gameState.team2v2.active = false;
+        }
+    }
+
+    function startOnlineMatch(lobbyOverride) {
+        const lobby = lobbyOverride || (DA.net && DA.net.lobbyState) || {};
+        if (!gameState.viewport || !(gameState.viewport.width > 0) || !(gameState.viewport.height > 0)) {
+            safeResizeCanvas();
+        }
+        if (!gameState.scenery || !Array.isArray(gameState.scenery.clouds) || gameState.scenery.clouds.length === 0) {
+            generateScenery();
+        }
+        applyOnlineLobbyToGameState(lobby);
+        gameState.screen = "LUTANDO";
+        gameState.paused = false;
+        if (typeof DA.stopNarration === "function") DA.stopNarration();
+        resetMatch();
+        if (isOnlineHost() && DA.net && typeof DA.net.sendMatchControl === "function") {
+            const startPayload = Object.assign({}, DA.net.lobbyState, lobby);
+            if (gameState.onlineMode === "2v2_coop_online" && gameState.team2v2 && Array.isArray(gameState.team2v2.p2Team) && gameState.team2v2.p2Team.length >= 2) {
+                startPayload.enemyFighterIds = [
+                    gameState.team2v2.p2Team[0] ? gameState.team2v2.p2Team[0].id : null,
+                    gameState.team2v2.p2Team[1] ? gameState.team2v2.p2Team[1].id : null
+                ];
+            }
+            DA.net.sendMatchControl("start_match", startPayload);
+        }
+        notifyUIChange();
+    }
+
+    function flushOnlineGuestInput() {
+        if (!isOnlineGuestCombat() || gameState.screen !== "LUTANDO" || gameState.paused) return;
+        if (DA.net && typeof DA.net.sendInput === "function") {
+            DA.net.sendInput(captureLocalInputForOnlineGuest());
+        }
+    }
+
+    function applyRemoteInputToSlot2(remoteInput) {
+        if (!remoteInput || typeof remoteInput !== "object") return;
+        const ctrl2 = inputControllers[2];
+        if (!ctrl2) return;
+
+        // Direcional remoto -> substitui leitura direcional do slot 2
+        ctrl2.kb.up = false;
+        ctrl2.kb.down = false;
+        ctrl2.kb.left = false;
+        ctrl2.kb.right = false;
+        if (ctrl2.touch) {
+            ctrl2.touch.dirX = 0;
+            ctrl2.touch.dirY = 0;
+            ctrl2.touch.dirActive = false;
+        }
+
+        const mx = Number(remoteInput.moveX) || 0;
+        const my = Number(remoteInput.moveY) || 0;
+        const mag = Math.hypot(mx, my);
+        if (mag > 0.05) {
+            const scale = mag > 1 ? (1 / mag) : 1;
+            ctrl2.gp.dirX = mx * scale;
+            ctrl2.gp.dirY = my * scale;
+            ctrl2.gp.dirActive = true;
+        } else {
+            ctrl2.gp.dirX = 0;
+            ctrl2.gp.dirY = 0;
+            ctrl2.gp.dirActive = false;
+        }
+
+        const mapped = {
+            j: Boolean(remoteInput.j),
+            k: Boolean(remoteInput.k),
+            u: Boolean(remoteInput.u),
+            i: Boolean(remoteInput.i),
+            o: Boolean(remoteInput.o),
+            q: Boolean(remoteInput.q),
+            l: Boolean(remoteInput.l),
+            defend: Boolean(remoteInput.guard),
+            chargeKi: Boolean(remoteInput.charge)
+        };
+
+        const latch = (DA.net && DA.net._remotePressedLatch) ? DA.net._remotePressedLatch : null;
+        for (const act of Object.keys(mapped)) {
+            const wasLatched = Boolean(latch && latch[act]);
+            if (wasLatched) latch[act] = false;
+            const prevDown = Boolean(ctrl2.combined[act]);
+            // Se houve toque rápido (press+release antes do frame do Host), aplica press neste frame e libera no próximo
+            const nextDown = mapped[act] || (!prevDown && wasLatched);
+            ctrl2.kb[act] = nextDown;
+            ctrl2.gp[act] = nextDown;
+            if (!prevDown && nextDown) {
+                ctrl2.combined[act] = true;
+                onFighterActionPress(2, act);
+            } else if (prevDown && !nextDown) {
+                ctrl2.combined[act] = false;
+                onFighterActionRelease(2, act);
+            } else {
+                ctrl2.combined[act] = nextDown;
+            }
+        }
+    }
+
+    function captureLocalInputForOnlineGuest() {
+        const ctrl1 = inputControllers[1];
+        const dir = getDirectionalInput(1);
+        return {
+            moveX: dir.active ? dir.x : 0,
+            moveY: dir.active ? dir.y : 0,
+            j: Boolean(ctrl1 && ctrl1.combined.j),
+            k: Boolean(ctrl1 && ctrl1.combined.k),
+            u: Boolean(ctrl1 && ctrl1.combined.u),
+            i: Boolean(ctrl1 && ctrl1.combined.i),
+            o: Boolean(ctrl1 && ctrl1.combined.o),
+            q: Boolean(ctrl1 && ctrl1.combined.q),
+            l: Boolean(ctrl1 && ctrl1.combined.l),
+            guard: Boolean(ctrl1 && ctrl1.combined.defend),
+            charge: Boolean(ctrl1 && ctrl1.combined.chargeKi)
+        };
+    }
+
+    function buildOnlineSnapshot() {
+        const fightersList = typeof getActiveFighters === "function"
+            ? getActiveFighters()
+            : [gameState.player, gameState.enemy].filter(Boolean);
+        const idxOf = (f) => fightersList.indexOf(f);
+
+        const r1 = (v) => Math.round((Number(v) || 0) * 10) / 10;
+        const r2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
+
+        let winner = null;
+        if (gameState.matchOver) {
+            const teamAAlive = fightersList.some((f) => f && f.team === "A" && !f.knockedOut && f.estado !== ESTADOS.KO);
+            const teamBAlive = fightersList.some((f) => f && f.team === "B" && !f.knockedOut && f.estado !== ESTADOS.KO);
+            if (teamAAlive && !teamBAlive) winner = "A";
+            else if (teamBAlive && !teamAAlive) winner = "B";
+            else winner = gameState.matchResult || "DRAW";
+        }
+
+        const cd = gameState.countdown;
+        return {
+            t: r2(gameState.time),
+            sf: gameState.simFrame || 0,
+            tl: gameState.matchTimeLimit || 0,
+            tr: r2(gameState.matchTimeRemaining),
+            te: r2(gameState.matchTimeElapsed),
+            mo: gameState.matchOver ? 1 : 0,
+            mr: gameState.matchResult || null,
+            wr: gameState.winReason || null,
+            winner,
+            sd: r2(gameState.skyDarken),
+            cd: cd ? {
+                a: cd.active ? 1 : 0,
+                t: r2(cd.timer),
+                m: r2(cd.maxTimer),
+                g: r2(cd.goBannerTimer)
+            } : null,
+            fighters: fightersList.map((f) => ({
+                x: r1(f.x),
+                y: r1(f.y),
+                vx: r1(f.vx),
+                vy: r1(f.vy),
+                fc: f.facing || 1,
+                st: f.estado || ESTADOS.LIVRE,
+                hp: r1(f.hp),
+                hm: f.hpMax || 100,
+                hbs: f.hpBarSize || f.hpMax || 100,
+                hbc: f.hpBarsCount || 1,
+                ki: r1(f.ki),
+                km: f.kiMax || 100,
+                df: r1(f.defesa),
+                dm: f.defesaMax || 100,
+                de: f.defesaExausta ? 1 : 0,
+                ko: f.knockedOut ? 1 : 0,
+                cp: f.comboPasso || 0,
+                cc: f.comboHitCounter || 0,
+                fi: f.formaIndex || 0,
+                fn: f.formaNome || "BASE",
+                ev: r2(f.escalaVisual || 1),
+                ef: r2(f.escalaFisica || 1),
+                hf: r2(f.hitFlashTimer),
+                iv: r2(f.invulnTimer),
+                pt: r2(f.parryTimer),
+                bt: r2(f.barreiraTimer),
+                rb: r2(f.recursoOBuffTimer),
+                pa: r2(f.picoAscensaoTimer),
+                tv: r2(f.teleportVisualTimer),
+                at: r2(f.attackTimer),
+                hc: r2(f.heavyChargeRatio),
+                ic: r2(f.iChargeRatio),
+                ba: r2(f.beamAngle),
+                cu: r2(f.cooldownU),
+                ci: r2(f.cooldownI),
+                co: r2(f.cooldownO),
+                tc: r2(f.teleportCooldown),
+                db: Array.isArray(f.dragonBallsHeld) ? f.dragonBallsHeld.slice() : []
+            })),
+            projectiles: (gameState.projectiles || []).map((pr) => ({
+                tp: pr.tipo || "ki_blast",
+                oi: idxOf(pr.owner),
+                x: r1(pr.x),
+                y: r1(pr.y),
+                vx: r1(pr.vx),
+                vy: r1(pr.vy),
+                r: r1(pr.radius || 12),
+                c: pr.color || "#38bdf8",
+                cc: pr.coreColor || "#ffffff",
+                rb: pr.rebatido ? 1 : 0,
+                sid: pr.skillId || null,
+                sn: pr.skillName || null,
+                l: r2(pr.life),
+                ml: r2(pr.maxLife || 2.5)
+            })),
+            beams: (gameState.beams || []).map((bm) => ({
+                tp: bm.tipo || "feixe",
+                oi: idxOf(bm.owner),
+                x: r1(bm.x),
+                y: r1(bm.y),
+                a: r2(bm.angle),
+                len: Math.round(bm.currentLength || 0),
+                hw: r1(bm.halfWidth || 16),
+                c: bm.color || "#38bdf8",
+                cc: bm.coreColor || "#ffffff",
+                l: r2(bm.life),
+                ml: r2(bm.maxLife || 1.0),
+                sid: bm.skillId || null,
+                sn: bm.skillName || null,
+                fl: bm.isFlame ? 1 : 0
+            })),
+            esferas: {
+                on: gameState.dragonBallMode ? 1 : 0,
+                tA: (gameState.dbTeamBalls && Array.isArray(gameState.dbTeamBalls.A)) ? gameState.dbTeamBalls.A.slice() : [],
+                tB: (gameState.dbTeamBalls && Array.isArray(gameState.dbTeamBalls.B)) ? gameState.dbTeamBalls.B.slice() : [],
+                list: (gameState.dragonBalls || []).map((b) => ({
+                    s: b.stars || 1,
+                    st: b.state || "UNSPAWNED",
+                    x: r1(b.x),
+                    y: r1(b.y),
+                    vx: r1(b.vx),
+                    vy: r1(b.vy),
+                    tt: r2(b.telegraphTimer),
+                    bp: r2(b.bobPhase)
+                }))
+            },
+            drops: (gameState.arenaDrops || []).map((d) => ({
+                id: d && d.item ? d.item.id : null,
+                x: r1(d.x),
+                y: r1(d.y),
+                ph: d.phase || "ACTIVE",
+                pt: r2(d.phaseTimer),
+                mpt: r2(d.maxPhaseTimer || 12),
+                bp: r2(d.bobPhase)
+            })),
+            beamClash: gameState.beamClash ? {
+                f1i: idxOf(gameState.beamClash.f1),
+                f2i: idxOf(gameState.beamClash.f2),
+                p: r2(gameState.beamClash.progress),
+                tl: r2(gameState.beamClash.timeLeft),
+                cx: r1(gameState.beamClash.clashX),
+                cy: r1(gameState.beamClash.clashY),
+                pl: r2(gameState.beamClash.pulse),
+                b1: gameState.beamClash.beam1 ? {
+                    hw: r1(gameState.beamClash.beam1.halfWidth || 18),
+                    c: gameState.beamClash.beam1.color || "#38bdf8",
+                    cc: gameState.beamClash.beam1.coreColor || "#ffffff",
+                    tp: gameState.beamClash.beam1.tipo || "feixe"
+                } : null,
+                b2: gameState.beamClash.beam2 ? {
+                    hw: r1(gameState.beamClash.beam2.halfWidth || 18),
+                    c: gameState.beamClash.beam2.color || "#ec4899",
+                    cc: gameState.beamClash.beam2.coreColor || "#ffffff",
+                    tp: gameState.beamClash.beam2.tipo || "feixe"
+                } : null
+            } : null,
+            powerClash: (gameState.powerClash && gameState.powerClash.active) ? {
+                a: 1,
+                f1i: idxOf(gameState.powerClash.f1),
+                f2i: idxOf(gameState.powerClash.f2),
+                t: r2(gameState.powerClash.timer),
+                mt: r2(gameState.powerClash.maxTimer || 1.2),
+                s1: gameState.powerClash.score1 || 0,
+                s2: gameState.powerClash.score2 || 0
+            } : null
+        };
+    }
+
+    function applyOnlineSnapshot(snap) {
+        if (!snap || typeof snap !== "object") return;
+
+        const fightersList = typeof getActiveFighters === "function"
+            ? getActiveFighters()
+            : [gameState.player, gameState.enemy].filter(Boolean);
+
+        if (typeof snap.t === "number") gameState.time = snap.t;
+        if (typeof snap.sf === "number") gameState.simFrame = snap.sf;
+        if (typeof snap.tl === "number") gameState.matchTimeLimit = snap.tl;
+        if (typeof snap.tr === "number") gameState.matchTimeRemaining = snap.tr;
+        if (typeof snap.te === "number") gameState.matchTimeElapsed = snap.te;
+        if (typeof snap.sd === "number") gameState.skyDarken = snap.sd;
+
+        if (snap.cd && gameState.countdown) {
+            gameState.countdown.active = Boolean(snap.cd.a);
+            gameState.countdown.timer = Number(snap.cd.t) || 0;
+            gameState.countdown.maxTimer = Number(snap.cd.m) || 3.0;
+            gameState.countdown.goBannerTimer = Number(snap.cd.g) || 0;
+        }
+
+        const wasMatchOver = Boolean(gameState.matchOver);
+        gameState.matchOver = Boolean(snap.mo);
+        gameState.matchResult = snap.mr || null;
+        gameState.winReason = snap.wr || null;
+        gameState.winner = snap.winner || null;
+        if (gameState.matchOver && !wasMatchOver) {
+            gameState.koTimer = 0;
+            notifyUIChange();
+        }
+
+        if (Array.isArray(snap.fighters)) {
+            for (let i = 0; i < snap.fighters.length && i < fightersList.length; i++) {
+                const sf = snap.fighters[i];
+                const f = fightersList[i];
+                if (!sf || !f) continue;
+
+                const targetX = Number(sf.x);
+                const targetY = Number(sf.y);
+                if (Number.isFinite(targetX) && Number.isFinite(targetY)) {
+                    const delta = Math.hypot(targetX - (f.x || 0), targetY - (f.y || 0));
+                    f._netTargetX = targetX;
+                    f._netTargetY = targetY;
+                    if (!f._netSyncedOnce || delta >= ONLINE_SNAP_DELTA_THRESHOLD) {
+                        if (f._netSyncedOnce && delta >= ONLINE_SNAP_DELTA_THRESHOLD && typeof spawnTeleportLines === "function") {
+                            spawnTeleportLines(f.x, f.y, (f.raca && f.raca.corAura) || "#38bdf8");
+                            spawnTeleportLines(targetX, targetY, (f.raca && f.raca.corAura) || "#38bdf8");
+                        }
+                        f.x = targetX;
+                        f.y = targetY;
+                        f._netSyncedOnce = true;
+                    }
+                }
+
+                f.vx = Number(sf.vx) || 0;
+                f.vy = Number(sf.vy) || 0;
+                f.facing = sf.fc || f.facing || 1;
+                f.estado = sf.st || ESTADOS.LIVRE;
+
+                if (typeof sf.fi === "number" && sf.fi !== (f.formaIndex || 0)) {
+                    const cfgO = getSkillOConfig(f);
+                    if (cfgO && Array.isArray(cfgO.formas) && cfgO.formas[sf.fi]) {
+                        applyFighterForm(f, sf.fi, cfgO);
+                    } else {
+                        f.formaIndex = sf.fi;
+                        f.formaNome = sf.fn || f.formaNome;
+                    }
+                }
+                if (sf.fn) f.formaNome = sf.fn;
+
+                f.hp = Number(sf.hp) || 0;
+                f.hpMax = Number(sf.hm) || f.hpMax || 100;
+                f.maxHp = f.hpMax;
+                f.hpBarSize = Number(sf.hbs) || f.hpBarSize || f.hpMax;
+                f.hpBarsCount = Number(sf.hbc) || f.hpBarsCount || 1;
+                f.ki = Number(sf.ki) || 0;
+                f.kiMax = Number(sf.km) || f.kiMax || 100;
+                f.defesa = Number(sf.df) || 0;
+                f.defesaMax = Number(sf.dm) || f.defesaMax || 100;
+                f.defesaExausta = Boolean(sf.de);
+                f.knockedOut = Boolean(sf.ko);
+                f.comboPasso = sf.cp || 0;
+                f.comboHitCounter = sf.cc || 0;
+                f.escalaVisual = Number(sf.ev) || 1;
+                f.escalaFisica = Number(sf.ef) || 1;
+                f.hitFlashTimer = Number(sf.hf) || 0;
+                f.invulnTimer = Number(sf.iv) || 0;
+                f.parryTimer = Number(sf.pt) || 0;
+                f.barreiraTimer = Number(sf.bt) || 0;
+                f.recursoOBuffTimer = Number(sf.rb) || 0;
+                f.picoAscensaoTimer = Number(sf.pa) || 0;
+                f.teleportVisualTimer = Number(sf.tv) || 0;
+                f.attackTimer = Number(sf.at) || 0;
+                f.heavyChargeRatio = Number(sf.hc) || 0;
+                f.iChargeRatio = Number(sf.ic) || 0;
+                f.beamAngle = Number(sf.ba) || 0;
+                f.cooldownU = Number(sf.cu) || 0;
+                f.cooldownI = Number(sf.ci) || 0;
+                f.cooldownO = Number(sf.co) || 0;
+                f.teleportCooldown = Number(sf.tc) || 0;
+                if (Array.isArray(sf.db)) {
+                    f.dragonBallsHeld = sf.db.slice();
+                }
+            }
+        }
+
+        if (Array.isArray(snap.projectiles)) {
+            gameState.projectiles = snap.projectiles.map((sp) => {
+                const px = Number(sp.x) || 0;
+                const py = Number(sp.y) || 0;
+                const vx = Number(sp.vx) || 0;
+                const vy = Number(sp.vy) || 0;
+                return {
+                    tipo: sp.tp || "ki_blast",
+                    owner: (sp.oi >= 0 && fightersList[sp.oi]) ? fightersList[sp.oi] : null,
+                    x: px,
+                    y: py,
+                    vx,
+                    vy,
+                    radius: Number(sp.r) || 12,
+                    color: sp.c || "#38bdf8",
+                    coreColor: sp.cc || "#ffffff",
+                    rebatido: Boolean(sp.rb),
+                    skillId: sp.sid || null,
+                    skillName: sp.sn || null,
+                    life: Number(sp.l) || 0.5,
+                    maxLife: Number(sp.ml) || 2.5,
+                    trail: [
+                        { x: px - vx * 0.035, y: py - vy * 0.035 },
+                        { x: px, y: py }
+                    ]
+                };
+            });
+        }
+
+        if (Array.isArray(snap.beams)) {
+            gameState.beams = snap.beams.map((sb) => ({
+                tipo: sb.tp || "feixe",
+                owner: (sb.oi >= 0 && fightersList[sb.oi]) ? fightersList[sb.oi] : null,
+                x: Number(sb.x) || 0,
+                y: Number(sb.y) || 0,
+                angle: Number(sb.a) || 0,
+                currentLength: Number(sb.len) || 0,
+                halfWidth: Number(sb.hw) || 16,
+                color: sb.c || "#38bdf8",
+                coreColor: sb.cc || "#ffffff",
+                life: Number(sb.l) || 0.5,
+                maxLife: Number(sb.ml) || 1.0,
+                skillId: sb.sid || null,
+                skillName: sb.sn || null,
+                isFlame: Boolean(sb.fl)
+            }));
+        }
+
+        if (snap.esferas && typeof snap.esferas === "object") {
+            gameState.dragonBallMode = Boolean(snap.esferas.on);
+            gameState.dbTeamBalls = {
+                A: Array.isArray(snap.esferas.tA) ? snap.esferas.tA.slice() : [],
+                B: Array.isArray(snap.esferas.tB) ? snap.esferas.tB.slice() : []
+            };
+            if (Array.isArray(snap.esferas.list)) {
+                gameState.dragonBalls = snap.esferas.list.map((b) => ({
+                    stars: b.s || 1,
+                    state: b.st || "UNSPAWNED",
+                    x: Number(b.x) || 0,
+                    y: Number(b.y) || 0,
+                    vx: Number(b.vx) || 0,
+                    vy: Number(b.vy) || 0,
+                    telegraphTimer: Number(b.tt) || 0,
+                    bobPhase: Number(b.bp) || 0
+                }));
+            }
+        }
+
+        if (Array.isArray(snap.drops)) {
+            gameState.arenaDrops = snap.drops
+                .map((sd) => {
+                    const item = (sd && sd.id && DROPS_ARENA && DROPS_ARENA[sd.id]) ? DROPS_ARENA[sd.id] : null;
+                    if (!item) return null;
+                    return {
+                        item,
+                        x: Number(sd.x) || 0,
+                        y: Number(sd.y) || 0,
+                        phase: sd.ph || "ACTIVE",
+                        phaseTimer: Number(sd.pt) || 0,
+                        maxPhaseTimer: Number(sd.mpt) || 12,
+                        bobPhase: Number(sd.bp) || 0
+                    };
+                })
+                .filter(Boolean);
+        }
+
+        if (snap.beamClash) {
+            const bc = snap.beamClash;
+            const f1 = (bc.f1i >= 0 && fightersList[bc.f1i]) ? fightersList[bc.f1i] : fightersList[0];
+            const f2 = (bc.f2i >= 0 && fightersList[bc.f2i]) ? fightersList[bc.f2i] : fightersList[1];
+            if (f1 && f2) {
+                gameState.beamClash = {
+                    f1,
+                    f2,
+                    progress: Number(bc.p) || 50,
+                    timeLeft: Number(bc.tl) || 0,
+                    clashX: Number(bc.cx) || 0,
+                    clashY: Number(bc.cy) || 0,
+                    pulse: Number(bc.pl) || 0,
+                    beam1: {
+                        halfWidth: (bc.b1 && bc.b1.hw) || 18,
+                        color: (bc.b1 && bc.b1.c) || "#38bdf8",
+                        coreColor: (bc.b1 && bc.b1.cc) || "#ffffff",
+                        tipo: (bc.b1 && bc.b1.tp) || "feixe"
+                    },
+                    beam2: {
+                        halfWidth: (bc.b2 && bc.b2.hw) || 18,
+                        color: (bc.b2 && bc.b2.c) || "#ec4899",
+                        coreColor: (bc.b2 && bc.b2.cc) || "#ffffff",
+                        tipo: (bc.b2 && bc.b2.tp) || "feixe"
+                    }
+                };
+            }
+        } else {
+            gameState.beamClash = null;
+        }
+
+        if (snap.powerClash && snap.powerClash.a) {
+            const pc = snap.powerClash;
+            const f1 = (pc.f1i >= 0 && fightersList[pc.f1i]) ? fightersList[pc.f1i] : fightersList[0];
+            const f2 = (pc.f2i >= 0 && fightersList[pc.f2i]) ? fightersList[pc.f2i] : fightersList[1];
+            if (f1 && f2) {
+                gameState.powerClash = {
+                    active: true,
+                    f1,
+                    f2,
+                    timer: Number(pc.t) || 0,
+                    maxTimer: Number(pc.mt) || 1.2,
+                    score1: Number(pc.s1) || 0,
+                    score2: Number(pc.s2) || 0
+                };
+            }
+        } else {
+            gameState.powerClash = null;
+        }
+
+        if (Array.isArray(snap.sfxQueue) && snap.sfxQueue.length > 0) {
+            const playFn = typeof DA._rawPlaySfx === "function"
+                ? DA._rawPlaySfx
+                : (typeof DA.playSfx === "function" ? DA.playSfx : null);
+            if (playFn) {
+                for (let i = 0; i < snap.sfxQueue.length; i++) {
+                    const entry = snap.sfxQueue[i];
+                    try {
+                        if (typeof entry === "string") {
+                            playFn(entry);
+                        } else if (entry && typeof entry === "object" && entry.k) {
+                            playFn(entry.k, entry.o || undefined);
+                        }
+                    } catch (err) {
+                        // Isola erro de áudio local no Guest
+                    }
+                }
+            }
+        }
+    }
+
+    function stepOnlineGuestFrame(dt) {
+        if (DA.net && typeof DA.net.sendInput === "function") {
+            DA.net.sendInput(captureLocalInputForOnlineGuest());
+        }
+
+        if (DA.net && DA.net._hasPendingSnapshot && DA.net.latestSnapshot) {
+            DA.net._hasPendingSnapshot = false;
+            applyOnlineSnapshot(DA.net.latestSnapshot);
+        }
+
+        const fightersList = typeof getActiveFighters === "function"
+            ? getActiveFighters()
+            : [gameState.player, gameState.enemy].filter(Boolean);
+        const lerpAlpha = clamp(dt * 18, 0, 1);
+
+        for (let i = 0; i < fightersList.length; i++) {
+            const f = fightersList[i];
+            if (!f) continue;
+            if (typeof f._netTargetX === "number" && typeof f._netTargetY === "number") {
+                const delta = Math.hypot(f._netTargetX - f.x, f._netTargetY - f.y);
+                if (delta >= ONLINE_SNAP_DELTA_THRESHOLD) {
+                    f.x = f._netTargetX;
+                    f.y = f._netTargetY;
+                } else if (delta > 0.1) {
+                    f.x = lerp(f.x, f._netTargetX, lerpAlpha);
+                    f.y = lerp(f.y, f._netTargetY, lerpAlpha);
+                }
+            }
+            f.hpTrail = lerp(f.hpTrail !== undefined ? f.hpTrail : f.hp, f.hp, clamp(4.2 * dt, 0, 1));
+            f.floatOffsetY = Math.sin((gameState.time || 0) * 3.2 + i * 1.3) * 4;
+        }
+
+        if (gameState.matchOver && !gameState.koMenuReady) {
+            gameState.koTimer += dt;
+            if (gameState.koTimer >= KO_WAIT_DURATION) {
+                gameState.koMenuReady = true;
+                if (typeof DA.playAnnouncer === "function") DA.playAnnouncer("victory");
+                notifyUIChange();
+            }
+        }
+
+        if (typeof updateEffects === "function") updateEffects(dt);
+        updateScreenShake(dt);
+        safeUpdateCamera(dt);
+    }
+
+    function handleOnlineDisconnectInCombat(reason) {
+        if (gameState.screen !== "LUTANDO" || !gameState.onlineMode) return;
+        gameState.onlineDisconnectNotice = {
+            active: true,
+            reason: reason || "Conexão perdida com o parceiro."
+        };
+        gameState.paused = true;
+        clearAllInputs();
+        spawnBanner("CONEXÃO ONLINE PERDIDA!", "#f87171");
+        notifyUIChange();
+    }
+
+    function bindOnlineCombatListeners() {
+        if (_onlineListenersBound || !DA.net || typeof DA.net.on !== "function") return;
+        _onlineListenersBound = true;
+
+        DA.net.on("match_control", (action, payload) => {
+            if (action === "start_match") {
+                startOnlineMatch(payload || DA.net.lobbyState);
+            } else if (action === "rematch_request") {
+                if (gameState.screen === "LUTANDO") {
+                    if (isOnlineHost()) {
+                        startOnlineMatch(DA.net.lobbyState);
+                    } else {
+                        startOnlineMatch(payload || DA.net.lobbyState);
+                    }
+                }
+            } else if (action === "return_lobby") {
+                returnToSelection();
+            }
+        });
+
+        DA.net.on("disconnect", (reason) => {
+            handleOnlineDisconnectInCombat(reason);
+        });
+
+        DA.net.on("error", (info) => {
+            const msg = (info && info.error) ? info.error : "Erro de rede P2P.";
+            handleOnlineDisconnectInCombat(msg);
+        });
+
+        if (typeof DA.canvas !== "undefined" && DA.canvas && typeof DA.canvas.addEventListener === "function") {
+            DA.canvas.addEventListener("pointerdown", () => {
+                if (gameState.screen === "LUTANDO" && gameState.onlineDisconnectNotice && gameState.onlineDisconnectNotice.active) {
+                    returnToMenu();
+                }
+            });
+        }
+    }
+
+    bindOnlineCombatListeners();
+
     function gameLoop(timestamp) {
         if (!lastTime) lastTime = timestamp;
         const rawDt = (timestamp - lastTime) / 1000;
@@ -16229,13 +17917,30 @@
         if (gameState.screen === "LUTANDO" && !gameState.paused) {
             if (dialoguePaused) {
                 safeUpdateCamera(Math.min(rawDt, 0.033));
+            } else if (isOnlineGuestCombat()) {
+                const stepDt = Math.min(rawDt, 0.033);
+                stepOnlineGuestFrame(stepDt);
             } else {
                 const isCpuMatch = isAnyCpuVsCpuActive();
                 const steps = (isCpuMatch && [1, 2, 4].includes(gameState.simSpeed)) ? gameState.simSpeed : 1;
                 const stepDt = Math.min(rawDt, 0.033);
+                const hostOnline = isOnlineHostCombat();
                 for (let s = 0; s < steps; s++) {
+                    if (hostOnline && DA.net) {
+                        applyRemoteInputToSlot2(DA.net.remoteInput);
+                    }
                     stepSimulation(stepDt);
+                    if (hostOnline && DA.net && (gameState.simFrame % 2) === 0) {
+                        DA.net.sendSnapshot(buildOnlineSnapshot());
+                    }
                 }
+            }
+        } else if (gameState.screen === "LUTANDO" && gameState.paused && isOnlineGuestCombat() &&
+            !(gameState.onlineDisconnectNotice && gameState.onlineDisconnectNotice.active)) {
+            // Mesmo com overlay de pausa aberto localmente no Guest, mantém o estado sincronizado com o Host
+            if (DA.net && DA.net._hasPendingSnapshot && DA.net.latestSnapshot) {
+                DA.net._hasPendingSnapshot = false;
+                applyOnlineSnapshot(DA.net.latestSnapshot);
             }
         }
 
@@ -16246,6 +17951,16 @@
         updateTouchHudVisuals();
         safeRender();
         requestAnimationFrame(gameLoop);
+    }
+
+    function stepDebugFrame(dt = 1 / 60) {
+        const stepDt = (Number.isFinite(Number(dt)) && Number(dt) > 0) ? Number(dt) : (1 / 60);
+        stepSimulation(stepDt);
+        safeRender();
+        return {
+            simFrame: gameState.simFrame || 0,
+            time: gameState.time || 0
+        };
     }
 
     Object.assign(DA, {
@@ -16372,6 +18087,19 @@
         getDragonBallPhysicsRadius,
         updateCombatAndKi,
         stepSimulation,
+        stepDebugFrame,
+        pushPowerClash,
+        isInPowerClash,
+        startDragonPursuit,
+        completeTrainingObjective,
+        recordSessionScore,
+        recordMatchToProfile,
+        startOnlineMatch,
+        buildOnlineSnapshot,
+        applyOnlineSnapshot,
+        applyRemoteInputToSlot2,
+        captureLocalInputForOnlineGuest,
+        stepOnlineGuestFrame,
         gameLoop
     });
 
