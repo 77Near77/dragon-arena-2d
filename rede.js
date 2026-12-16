@@ -4,7 +4,7 @@
     const DA = (window.DA = window.DA || {});
 
     // ==========================================
-    // MÓDULO DE REDE PEER-TO-PEER WEBRTC (v17.0a)
+    // MÓDULO DE REDE PEER-TO-PEER WEBRTC (v17.0)
     // PeerJS 1.5.4 + Fallback Offline Silencioso
     // ==========================================
     const ROOM_PREFIX = "da2d-room-";
@@ -16,8 +16,8 @@
     function createDefaultLobbyState(mode) {
         return {
             mode: mode === "2v2_coop_online" ? "2v2_coop_online" : "1v1_online",
-            hostFighterId: "goku_saiyajin",
-            guestFighterId: "vegeta_saiyajin",
+            hostFighterId: "goku_fim",
+            guestFighterId: "vegeta_z",
             guestReady: false,
             arenaId: "tenkaichi",
             hpBars: 2,
@@ -516,6 +516,7 @@
         }
         net.resetRemoteInput();
         net.sfxQueue.length = 0;
+        net.lobbyState.guestReady = false;
         net.lastError = reason || "Conexão perdida.";
         if (net.status !== "disconnected" && net.status !== "offline") {
             setStatus("disconnected", { reason: net.lastError });
@@ -565,6 +566,7 @@
             case "ping": {
                 if (typeof msg.pingMs === "number" && Number.isFinite(msg.pingMs)) {
                     net.pingMs = Math.max(0, Math.round(msg.pingMs));
+                    emit("ping", net.pingMs);
                 }
                 sendRaw({ type: "pong", ts: msg.ts });
                 break;
@@ -573,6 +575,7 @@
                 if (typeof msg.ts === "number") {
                     const rtt = Math.max(0, Date.now() - msg.ts);
                     net.pingMs = Math.round(rtt);
+                    emit("ping", net.pingMs);
                 }
                 break;
             }
@@ -649,6 +652,19 @@
             case "match_control": {
                 const action = msg.action ? String(msg.action) : "";
                 if (!action) break;
+                if ((action === "start_match" || action === "rematch_request") && msg.payload && typeof msg.payload === "object") {
+                    const syncKeys = ["mode", "hostFighterId", "guestFighterId", "arenaId", "hpBars", "timer", "dropsEnabled", "difficulty"];
+                    for (const k of syncKeys) {
+                        if (Object.prototype.hasOwnProperty.call(msg.payload, k) && msg.payload[k] !== undefined) {
+                            net.lobbyState[k] = msg.payload[k];
+                        }
+                    }
+                    if (net.lobbyState.mode === "1v1_online" || net.lobbyState.mode === "2v2_coop_online") {
+                        net.mode = net.lobbyState.mode;
+                    }
+                } else if (action === "return_lobby") {
+                    net.lobbyState.guestReady = false;
+                }
                 emit("match_control", action, msg.payload || null);
                 if (typeof net.onMatchControl === "function") {
                     try {

@@ -2,7 +2,7 @@
 
 🌐 [English](README.md) | **Português (BR)**
 
-# 🐉 Dragon Arena 2D — `v16.5`
+# 🐉 Dragon Arena 2D — `v17.0`
 
 **Arena Fighter 2D de voo livre 360° em HTML5 Canvas e JavaScript puro — Open Source, Zero Dependências, Offline (`file://`) & PWA Ready.**
 
@@ -70,6 +70,9 @@ O jogo possui **3 predefinições de teclado** (`SOLO_CLASSICO`, `COMPACTO_TKL` 
 
 ## ⚡ Destaques das Mecânicas
 
+- **Multiplayer Online Peer-to-Peer (`v17.0` — `1v1 Online` & `2v2 Co-op Online`):**
+  - **Lobby Visual Online (`#onlineLobbyModal`):** crie ou entre em salas WebRTC ([`rede.js`](./rede.js) + PeerJS `1.5.4`) com código de 5 letras ou link de convite automático `?room=XXXXX`, jogável direto no GitHub Pages sem servidor dedicado.
+  - **Seleção Simultânea, Regras & Revanche Online:** ping em tempo real (`ms`), filtros de saga e prévia de lutadores sincronizados ao vivo (`lobby_sync`), regras configuráveis pelo Host (Arena, `1–5` Barras de HP, Timer Dinâmico, Drops e Dificuldade CPU no `2v2 Co-op`), botão **"✅ Estou Pronto!"**, **Revanche Online** (`rematch_request`) e **Voltar ao Lobby Online** sem desconectar o PeerJS.
 - **Direção de Arte Anime 2.5D, Cenários Históricos da Campanha & Sprite Sheets (`v16.5`):**
   - **Upgrade Visual Anime 2.5D:** inclinação dinâmica por velocidade e ataque (`computeFighterLeanAngle`), *cel-shading* em 2 tons nos lutadores e arenas em parallax, expressões faciais reativas (`focused`, `effort`, `intense`, `pain`) e auras em múltiplas camadas.
   - **7 Cenários Históricos Fiéis no Modo História (`STORY_SCENES`):** fundos, solos e trilhas dedicados para *Torre de Karin* (`torre_karin`), *Torre Músculo Nevada* (`torre_musculo`), *Órbita do Planeta Vegeta* (`orbita_vegeta`), *Árvore Sagrada* (`arvore_sagrada`), *Planeta Novo Vegeta* (`novo_vegeta`), *Dimensão das Esferas de Cristal* (`dimensao_janemba`) e *Arena Celestial do Outro Mundo* (`arena_outro_mundo`).
@@ -130,6 +133,7 @@ O jogo possui **3 predefinições de teclado** (`SOLO_CLASSICO`, `COMPACTO_TKL` 
 - [x] **`v16.3b` — Perfil Único de Carreira (`PC ↔ Celular`), Selos Estilo Brotato, Finais Tenkaichi & Elenco "E Se...?":** Gerenciador `da_profile_v1` com código compacto `DA-PROFILE-...`, selos `bronze`/`prata`/`ouro`/`rubi`, 9ª aba de história com escolha de lado (`ladoA`/`ladoB`), 6 lutadores bônus `whatIf: true` e Auditor QA em [`dev-lab.html`](./dev-lab.html).
 - [x] **`v16.4` — Trilha Sonora Ambiente (BGM), Locutor de Torneio, Narrador de Sagas & 3 Sliders de Volume:** Catálogos `BGM_TRACKS` e `VOICE_CLIPS` em [`dados.js`](./dados.js), motor de crossfade `0.6s` e *ducking* (~35%) em [`audio.js`](./audio.js), chamadas bilíngues (`PT-BR`/`EN`) no combate e Modo História, silenciamento automático em `2x`/`4x`, persistência `da_audio_v1` e hooks `window.DA_CUSTOM_AUDIO` / `window.DA_CUSTOM_VOICE`.
 - [x] **`v16.5` — Direção de Arte Anime 2.5D, 7 Cenários Históricos (`STORY_SCENES`), Sprite Sheets & Inspetores no Dev Lab:** Inclinação dinâmica, *cel-shading* em 2 tons, expressões faciais reativas e auras em camadas em [`render.js`](./render.js); 7 cenários históricos vinculados por `sceneId` em `STORY_SAGAS`; suporte opcional a `window.DA_CUSTOM_SPRITES` (PixelLab) com fallback vetorial; e **Inspetor Visual de Hitboxes, Frame Stepper (`1/60s`) & Raio-X da IA** (`window.DA.debugOverlay` + `window.DA.stepDebugFrame()`) em [`dev-lab.html`](./dev-lab.html).
+- [x] **`v17.0` — Multiplayer Online (`1v1 Online` & `2v2 Co-op Online`), Link de Convite (`?room=XXXXX`), Revanche Online & Zero 404:** Motor P2P WebRTC em [`rede.js`](./rede.js) com snapshots de 30Hz e *latching* de inputs; Lobby Visual responsivo (`#onlineLobbyModal`) com código de 5 letras, entrada automática via `?room=XXXXX`, ping ao vivo, Revanche Online, retorno ao lobby sem desconexão, favicon SVG inline e carregamento opt-in de áudios externos (`DA_CUSTOM_AUDIO.enabled` / `DA_CUSTOM_VOICE.enabled`) para console 100% limpo.
 
 ---
 
@@ -153,6 +157,7 @@ Para funcionar tanto em **`file://`** (sem bloqueios de CORS de ES Modules) quan
 | [`efeitos.js`](./efeitos.js) | Câmera dinâmica com zoom/shake, partículas prismáticas/Hakai, ondas de choque, crateras, detritos, afterimages, textos flutuantes e banners. |
 | [`fisica.js`](./fisica.js) | Voo livre 360°, colisão com paredes/teto/chão, arremesso por altura, Recuperação Aérea, impacto no solo e física de quique das Esferas do Dragão. |
 | [`ia.js`](./ia.js) | Máquina de decisão da CPU (3 níveis de dificuldade), humores raciais de combate, uso de `[O]`, leitura de clones *Zanzoken*, troca de alvo 2v2, fusões e telemetria `aiDebug`. |
+| [`rede.js`](./rede.js) | Rede Peer-to-Peer WebRTC (PeerJS `1.5.4`): salas de 5 letras, sincronização de lobby, ping ao vivo, inputs do Convidado e snapshots de 30Hz com SFX. |
 | [`combate.js`](./combate.js) | Loop principal (`requestAnimationFrame`), `stepDebugFrame()`, hitbox/hurtbox, combos, *Parry*/Deflect, *Beam Clash*, sistema 2v2/Fusões, Torneios 2.0, Corrida pelas Esferas 2.0 e ponte Multi-Touch. |
 | [`index.html`](./index.html) | Shell principal do jogo: CSS, menus, seleção de elenco, modais de História/Torneio/Controles/Áudio e HUD Multi-Touch. |
 | [`dev-lab.html`](./dev-lab.html) | **Dev Balance & Inspection Lab:** simulador headless 60Hz (`Mulberry32`), Benchmark do elenco, Matriz 13×5, Duelo 1v1, Auditor QA, exportação CSV, **Inspetor Visual de Hitboxes, Frame Stepper & Raio-X da IA**. |
@@ -175,9 +180,9 @@ Este é um projeto **fangame gratuito, educacional e sem fins lucrativos**, dese
 
 ## 🌐 English Summary
 
-**Dragon Arena 2D (`v16.5`)** is a free, open-source 2D 360°-flight arena fighter built with **HTML5 Canvas** and **zero-dependency Vanilla JavaScript**, inspired by *Dragon Ball Z: Budokai Tenkaichi 3* and *Dragon Ball: Sparking! ZERO*.
+**Dragon Arena 2D (`v17.0`)** is a free, open-source 2D 360°-flight arena fighter built with **HTML5 Canvas** and **zero-dependency Vanilla JavaScript**, inspired by *Dragon Ball Z: Budokai Tenkaichi 3* and *Dragon Ball: Sparking! ZERO*.
 
-- **Play Anywhere:** Open [`index.html`](./index.html) directly via `file://` with zero build steps, host on **GitHub Pages**, or install as an **offline-capable PWA** (`manifest.json` + `sw.js`).
+- **Play Anywhere (Local, PWA & Online P2P):** Open [`index.html`](./index.html) directly via `file://` with zero build steps, host on **GitHub Pages**, install as an **offline-capable PWA** (`manifest.json` + `sw.js`), or battle friends online in **1v1 Online / 2v2 Co-op Online** via 5-letter room codes and `?room=XXXXX` invite links ([`rede.js`](./rede.js)).
 - **Core Content:** **86 fighters** across **13 races**, **5 balanced classes**, **143 skills**, **8 arenas**, **branched transformations** (hold `O` + `J/K/U/L`), real-time **2v2** with `[Q]` target lock, **6 Metamoru/Potara mid-match fusions**, **Dragon Ball Rush 2.0** (Bulma's Radar, decoys, 3 Era Rules & 3 Wishes), **Story Mode** (8 Sagas / 45 Episodes), and **5 Tournament 2.0 formats** (8/16/32 entrants).
 - **Inputs:** Solo & Compact 60%/TKL/Numpad keyboard presets with full P1/P2 remapping, Gamepad API, and customizable Multi-Touch mobile controls.
 - **Modular Engine & Modding:** Uses classic IIFE scripts over `window.DA` (preserving `file://` + GitHub Pages compatibility) plus a headless 60Hz balance simulator in [`dev-lab.html`](./dev-lab.html). Forks and total conversions to other anime or original universes are encouraged — see [`MODDING_GUIDE.md`](./MODDING_GUIDE.md) and [`LICENSE`](./LICENSE) (MIT).

@@ -6,7 +6,7 @@
 
 ### High-Speed 2D Aerial Anime Arena Fighter & Modular Open-Source Engine
 
-[![Version](https://img.shields.io/badge/Version-v16.5-ff6b00?style=for-the-badge)](https://github.com/77Near77/dragon-arena-2d)
+[![Version](https://img.shields.io/badge/Version-v17.0-ff6b00?style=for-the-badge)](https://github.com/77Near77/dragon-arena-2d)
 [![Status](https://img.shields.io/badge/Status-Active_Development-2ea44f?style=for-the-badge)](#-public-roadmap--development-status)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero_(Vanilla_JS)-f7df1e?style=for-the-badge)](#architecture)
@@ -64,6 +64,9 @@
   - **7 Faithful Story Mode Historical Scenes (`STORY_SCENES`):** Dedicated backdrops, ground layers, and BGM pairings for *Korin Tower* (`torre_karin`), *Snowy Muscle Tower* (`torre_musculo`), *Planet Vegeta Orbit* (`orbita_vegeta`), *Tree of Might* (`arvore_sagrada`), *New Planet Vegeta* (`novo_vegeta`), *Crystal Dimension* (`dimensao_janemba`), and *Other World Celestial Arena* (`arena_outro_mundo`).
   - **Optional Sprite Sheet Support (`window.DA_CUSTOM_SPRITES` / PixelLab):** Plug in per-fighter sprite sheets with state-mapped animations and automatic fallback to the procedural 2.5D vector engine.
 - **Developer Lab (`dev-lab.html`):** Standalone 60Hz simulation & engineering suite featuring headless batch balance testing, Race × Class matrices, CSV telemetry export, QA Integrity Auditor, plus live **Visual Hitbox Inspector & Frame Stepper** (`1/60s`) and **AI Brain X-Ray** (`aiDebug` live decision tracer).
+- **Serverless Online Multiplayer (`v17.0` — `1v1 Online` & `2v2 Co-op Online`):**
+  - **Visual Online Lobby (`#onlineLobbyModal`):** Create or join WebRTC Peer-to-Peer rooms (`rede.js` + PeerJS `1.5.4`) using a 5-letter room code or one-click `?room=XXXXX` invite links directly on GitHub Pages.
+  - **Live Simultaneous Fighter & Rule Sync:** Real-time `ping` (ms) readout, live fighter previews, Host-controlled rules (Arena, `1–5` HP Bars, Dynamic Timer, Drops, `2v2` CPU Difficulty), Guest `"I'm Ready!"` lock, **Online Rematch** (`rematch_request`), and **Return to Online Lobby** (`return_lobby`) without dropping the P2P session.
 
 ---
 
@@ -116,10 +119,11 @@ Here is what is already live and what I am building next:
   - Dynamic velocity/attack lean, 2-tone cel-shading, dynamic facial expressions (`focused` / `effort` / `intense` / `pain`), and layered cel-shaded auras in [`render.js`](render.js).
   - 7 faithful Story Mode historical scenes (`STORY_SCENES`) wired via `sceneId` on `STORY_SAGAS` episodes, plus optional `window.DA_CUSTOM_SPRITES` (PixelLab-ready) sprite sheet support with automatic vector fallback.
   - Live **Visual Hitbox Inspector & Frame Stepper (`1/60s`)** and **AI Brain X-Ray** (`window.DA.debugOverlay = { hitboxes, aiTracer }` + `window.DA.stepDebugFrame()`) inside [`dev-lab.html`](dev-lab.html).
+- [x] **`v17.0` — Online Multiplayer Lobby (`1v1 Online` & `2v2 Co-op Online`), Invite Links (`?room=XXXXX`) & Online Rematch:**
+  - Serverless WebRTC Peer-to-Peer engine ([`rede.js`](rede.js) + PeerJS `1.5.4`) with Host-authoritative 30Hz snapshots, input latching, and SFX event syncing.
+  - Responsive `#onlineLobbyModal` with 5-letter room codes, automatic `?room=XXXXX` invite link auto-join, live ping (ms), simultaneous Host/Guest fighter & rules sync, **Online Rematch**, **Back to Online Lobby** without disconnecting, inline Dragon Ball SVG favicon, and opt-in external audio (`DA_CUSTOM_AUDIO.enabled` / `DA_CUSTOM_VOICE.enabled`) for zero console 404s.
 
 ### 🔨 Planned Updates (Coming Soon)
-- [ ] **`v17.0` — Online Multiplayer (`1v1` & `2v2 Co-op` via Room Code):**
-  - Serverless Peer-to-Peer (WebRTC) rooms playable directly on GitHub Pages using a 5-letter invite code.
 - [ ] **`v17.2 – v17.5+` — Optional Cloud Save (`Supabase`), Match Analytics & Final Competitive Balance:**
   - Optional multi-device cloud sync, anonymized real-player telemetry, and final competitive tuning powered by `dev-lab.html`.
 
@@ -138,6 +142,7 @@ dragon-arena-2d/
 ├── efeitos.js        # Dynamic multi-fighter camera, screen shake & particle VFX
 ├── fisica.js         # 360° flight physics, height fall damage, Dragon Balls & arena drops
 ├── ia.js             # Class-driven AI state machine, racial moods, reaction profiles & aiDebug tracer
+├── rede.js           # Serverless WebRTC P2P multiplayer (PeerJS rooms, lobby sync, inputs & 30Hz snapshots)
 ├── combate.js        # Main game loop, stepDebugFrame, hitboxes, Combo Breaker & tournaments
 ├── dev-lab.html      # Balance Lab, QA Auditor, Visual Hitbox Inspector, Frame Stepper & AI Brain X-Ray
 ├── manifest.json     # PWA manifest (fullscreen landscape mobile app)

@@ -104,6 +104,7 @@
     let masterVolume = DEFAULT_SFX_VOLUME;
     let narratorEnabled = true;
     let bgmProceduralFallback = false;
+    let externalAudioEnabled = false;
     let muted = false;
     let initialized = false;
     let unlockListenersBound = false;
@@ -154,6 +155,7 @@
                     if (Number.isFinite(Number(parsed.sfxVol))) sfxVolume = clampNum(Number(parsed.sfxVol), 0, 1);
                     if (typeof parsed.narratorEnabled === "boolean") narratorEnabled = parsed.narratorEnabled;
                     if (typeof parsed.bgmProceduralFallback === "boolean") bgmProceduralFallback = parsed.bgmProceduralFallback;
+                    if (typeof parsed.externalAudioEnabled === "boolean") externalAudioEnabled = parsed.externalAudioEnabled;
                     masterVolume = sfxVolume;
                     loadedV1 = true;
                 }
@@ -197,7 +199,8 @@
                 voiceVol: clampNum(voiceVolume, 0, 1),
                 sfxVol: clampNum(sfxVolume, 0, 1),
                 narratorEnabled: Boolean(narratorEnabled),
-                bgmProceduralFallback: Boolean(bgmProceduralFallback)
+                bgmProceduralFallback: Boolean(bgmProceduralFallback),
+                externalAudioEnabled: Boolean(externalAudioEnabled)
             };
             window.localStorage.setItem(STORAGE_AUDIO_V1_KEY, JSON.stringify(payload));
             window.localStorage.setItem(STORAGE_VOL_KEY, String(sfxVolume));
@@ -484,6 +487,66 @@
         return bgmProceduralFallback;
     }
 
+    function isExternalBgmEnabled() {
+        const flag = (typeof window !== "undefined" && window.DA_CUSTOM_AUDIO && window.DA_CUSTOM_AUDIO.enabled === true);
+        return Boolean(externalAudioEnabled || flag);
+    }
+
+    function isExternalVoiceEnabled() {
+        const voiceFlag = (typeof window !== "undefined" && window.DA_CUSTOM_VOICE && window.DA_CUSTOM_VOICE.enabled === true);
+        const audioFlag = (typeof window !== "undefined" && window.DA_CUSTOM_AUDIO && window.DA_CUSTOM_AUDIO.enabled === true);
+        return Boolean(externalAudioEnabled || voiceFlag || audioFlag);
+    }
+
+    function isExternalAudioEnabled() {
+        if (!initialized) initAudio();
+        return Boolean(isExternalBgmEnabled() || isExternalVoiceEnabled());
+    }
+
+    function setExternalAudioEnabled(enabled) {
+        if (!initialized) initAudio();
+        externalAudioEnabled = Boolean(enabled);
+        if (typeof window !== "undefined") {
+            if (externalAudioEnabled) {
+                window.DA_CUSTOM_AUDIO = Object.assign(
+                    (window.DA_CUSTOM_AUDIO && typeof window.DA_CUSTOM_AUDIO === "object") ? window.DA_CUSTOM_AUDIO : {},
+                    { enabled: true }
+                );
+                window.DA_CUSTOM_VOICE = Object.assign(
+                    (window.DA_CUSTOM_VOICE && typeof window.DA_CUSTOM_VOICE === "object") ? window.DA_CUSTOM_VOICE : {},
+                    { enabled: true }
+                );
+                failedAudioUrls.clear();
+            } else {
+                if (window.DA_CUSTOM_AUDIO && typeof window.DA_CUSTOM_AUDIO === "object") {
+                    window.DA_CUSTOM_AUDIO.enabled = false;
+                }
+                if (window.DA_CUSTOM_VOICE && typeof window.DA_CUSTOM_VOICE === "object") {
+                    window.DA_CUSTOM_VOICE.enabled = false;
+                }
+            }
+        }
+        saveSettings();
+        if (!externalAudioEnabled) {
+            if (activeBgmDeck) {
+                fadeOutBgmDeck(activeBgmDeck, 0.15);
+                activeBgmDeck = null;
+            }
+            stopVoice();
+            bgmStatusInfo = {
+                state: bgmProceduralFallback ? "procedural" : "silent",
+                trackKey: currentBgmKey,
+                src: null
+            };
+            if (bgmProceduralFallback && currentBgmKey) {
+                startProceduralBgm(currentBgmKey);
+            }
+        } else if (currentBgmKey) {
+            playBgm(currentBgmKey);
+        }
+        return externalAudioEnabled;
+    }
+
     function getAudioSettings() {
         if (!initialized) initAudio();
         return {
@@ -492,7 +555,8 @@
             voiceVol: voiceVolume,
             sfxVol: sfxVolume,
             narratorEnabled,
-            bgmProceduralFallback
+            bgmProceduralFallback,
+            externalAudioEnabled: isExternalAudioEnabled()
         };
     }
 
@@ -2187,12 +2251,13 @@
                 activeBgmDeck = null;
             }
 
+            const externalOk = isExternalBgmEnabled();
             const canUseHtmlAudio = (typeof window !== "undefined") && (typeof window.Audio === "function");
-            if (!canUseHtmlAudio || failedAudioUrls.has(src)) {
+            if (!externalOk || !canUseHtmlAudio || failedAudioUrls.has(src)) {
                 bgmStatusInfo = {
                     state: bgmProceduralFallback ? "procedural" : "silent",
                     trackKey: key,
-                    src
+                    src: externalOk ? src : null
                 };
                 if (bgmProceduralFallback || safeOpts.forcePreview) {
                     startProceduralBgm(key);
@@ -2410,9 +2475,10 @@
             if (muted || voiceVolume <= 0.0001) return false;
             if (!safeOpts.forcePreview && isSimSpeedAccelerated()) return false;
 
+            const externalOk = isExternalVoiceEnabled();
             const src = resolveVoiceSrc(kind, key);
             const canUseHtmlAudio = (typeof window !== "undefined") && (typeof window.Audio === "function");
-            if (!canUseHtmlAudio || failedAudioUrls.has(src)) {
+            if (!externalOk || !canUseHtmlAudio || failedAudioUrls.has(src)) {
                 if (safeOpts.forcePreview) {
                     playVoicePreviewFallbackChime();
                 }
@@ -2528,6 +2594,8 @@
         isNarratorEnabled,
         setBgmProceduralFallback,
         isBgmProceduralFallbackEnabled,
+        setExternalAudioEnabled,
+        isExternalAudioEnabled,
         getAudioSettings,
         getBgmStatus,
         setMasterVolume,

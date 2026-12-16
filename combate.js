@@ -6805,11 +6805,7 @@
             (gameState.matchOver || gameState.paused || !isBoundInFight)) {
             if (!e.repeat) {
                 if (isOnlineCombatActive()) {
-                    if (isOnlineHostCombat()) {
-                        startOnlineMatch(DA.net ? DA.net.lobbyState : null);
-                    } else if (DA.net && typeof DA.net.sendMatchControl === "function") {
-                        DA.net.sendMatchControl("rematch_request", null);
-                    }
+                    requestOnlineRematch();
                 } else {
                     resetMatch();
                 }
@@ -17265,8 +17261,10 @@
         }
     }
 
-    function startOnlineMatch(lobbyOverride) {
+    function startOnlineMatch(lobbyOverride, opts = {}) {
         const lobby = lobbyOverride || (DA.net && DA.net.lobbyState) || {};
+        const broadcast = opts.broadcast !== false;
+        const controlAction = opts.controlAction || "start_match";
         if (!gameState.viewport || !(gameState.viewport.width > 0) || !(gameState.viewport.height > 0)) {
             safeResizeCanvas();
         }
@@ -17278,7 +17276,7 @@
         gameState.paused = false;
         if (typeof DA.stopNarration === "function") DA.stopNarration();
         resetMatch();
-        if (isOnlineHost() && DA.net && typeof DA.net.sendMatchControl === "function") {
+        if (broadcast && isOnlineHost() && DA.net && typeof DA.net.sendMatchControl === "function") {
             const startPayload = Object.assign({}, DA.net.lobbyState, lobby);
             if (gameState.onlineMode === "2v2_coop_online" && gameState.team2v2 && Array.isArray(gameState.team2v2.p2Team) && gameState.team2v2.p2Team.length >= 2) {
                 startPayload.enemyFighterIds = [
@@ -17286,9 +17284,68 @@
                     gameState.team2v2.p2Team[1] ? gameState.team2v2.p2Team[1].id : null
                 ];
             }
-            DA.net.sendMatchControl("start_match", startPayload);
+            DA.net.sendMatchControl(controlAction, startPayload);
         }
         notifyUIChange();
+    }
+
+    function requestOnlineRematch() {
+        if (!isOnlineConnected()) return false;
+        if (isOnlineHost()) {
+            startOnlineMatch(DA.net.lobbyState, { controlAction: "rematch_request", broadcast: true });
+            return true;
+        }
+        if (DA.net && typeof DA.net.sendMatchControl === "function") {
+            return DA.net.sendMatchControl("rematch_request", null);
+        }
+        return false;
+    }
+
+    function returnToOnlineLobby(opts = {}) {
+        clearAllInputs();
+        gameState.screen = "MENU";
+        if (gameState.tournament) gameState.tournament.active = false;
+        if (gameState.team2v2) {
+            gameState.team2v2.active = false;
+            gameState.team2v2.activeAssist = null;
+        }
+        if (gameState.story) {
+            gameState.story.active = false;
+            gameState.story.dialogueActive = false;
+        }
+        gameState.storySceneId = null;
+        gameState.dragonBallMode = false;
+        gameState.simSpeed = 1;
+        gameState.paused = false;
+        gameState.onlineMode = null;
+        gameState.onlineDisconnectNotice = null;
+        gameState.matchOver = false;
+        gameState.beamClash = null;
+        gameState.powerClash = null;
+        gameState.koTimer = 0;
+        gameState.koMenuReady = false;
+        clearMicroCinematic();
+        if (typeof DA.stopNarration === "function") DA.stopNarration();
+        if (typeof DA.playBgm === "function") DA.playBgm("menu");
+
+        if (DA.net && DA.net.lobbyState) {
+            DA.net.lobbyState.guestReady = false;
+        }
+        if (opts.broadcast !== false && isOnlineConnected() && DA.net && typeof DA.net.sendMatchControl === "function") {
+            DA.net.sendMatchControl("return_lobby", null);
+        }
+        if (isOnlineHost() && DA.net && typeof DA.net.updateLobby === "function") {
+            DA.net.updateLobby({ guestReady: false });
+        }
+
+        notifyUIChange();
+        if (typeof DA.onReturnToOnlineLobby === "function") {
+            try {
+                DA.onReturnToOnlineLobby();
+            } catch (err) {
+                // Ignora erro de callback externo
+            }
+        }
     }
 
     function flushOnlineGuestInput() {
@@ -17871,17 +17928,17 @@
 
         DA.net.on("match_control", (action, payload) => {
             if (action === "start_match") {
-                startOnlineMatch(payload || DA.net.lobbyState);
+                startOnlineMatch(payload || DA.net.lobbyState, { broadcast: false });
             } else if (action === "rematch_request") {
-                if (gameState.screen === "LUTANDO") {
+                if (gameState.screen === "LUTANDO" || gameState.matchOver) {
                     if (isOnlineHost()) {
-                        startOnlineMatch(DA.net.lobbyState);
+                        startOnlineMatch(DA.net.lobbyState, { controlAction: "start_match", broadcast: true });
                     } else {
-                        startOnlineMatch(payload || DA.net.lobbyState);
+                        startOnlineMatch(payload || DA.net.lobbyState, { broadcast: false });
                     }
                 }
             } else if (action === "return_lobby") {
-                returnToSelection();
+                returnToOnlineLobby({ broadcast: false });
             }
         });
 
@@ -18095,6 +18152,8 @@
         recordSessionScore,
         recordMatchToProfile,
         startOnlineMatch,
+        requestOnlineRematch,
+        returnToOnlineLobby,
         buildOnlineSnapshot,
         applyOnlineSnapshot,
         applyRemoteInputToSlot2,

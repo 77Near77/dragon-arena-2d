@@ -2,10 +2,10 @@
 
 🌐 **English** | [Português (BR)](MODDING_GUIDE.pt-BR.md)
 
-# 🛠️ Modding & Total Conversion Guide — Dragon Arena 2D (`v16.5`)
+# 🛠️ Modding & Total Conversion Guide — Dragon Arena 2D (`v17.0`)
 
 [![Engine](https://img.shields.io/badge/Engine-window.DA_(Zero--Build)-f7df1e?style=for-the-badge)](#golden-rule-windowda-without-es-modules-importexport)
-[![Version](https://img.shields.io/badge/Version-v16.5-ff6b00?style=for-the-badge)](#global-combat-balance-constants-config--v165)
+[![Version](https://img.shields.io/badge/Version-v17.0-ff6b00?style=for-the-badge)](#global-combat-balance-constants-config--v170)
 [![Status](https://img.shields.io/badge/Status-Active_Development-2ea44f?style=for-the-badge)](README.md#-public-roadmap--development-status)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
@@ -15,7 +15,7 @@
 
 </div>
 
-> **Note:** Dragon Arena 2D is in **active development** (`v16.5`). Upcoming updates (`v17.0+`) will continue expanding online multiplayer, combat mechanics, visuals, audio, and modding hooks. All JavaScript object keys, array names, and engine enum strings below match the live codebase verbatim.
+> **Note:** Dragon Arena 2D is in **active development** (`v17.0`). Upcoming updates (`v17.2+`) will continue expanding cloud saves, combat mechanics, visuals, audio, and modding hooks. All JavaScript object keys, array names, and engine enum strings below match the live codebase verbatim.
 
 ---
 
@@ -53,13 +53,13 @@ Every `.js` module uses the **IIFE** pattern sharing the single global `window.D
 
 ### Mandatory `<script>` Load Order
 - **In [`index.html`](index.html):**
-  `dados.js` → `audio.js` → `render.js` → `efeitos.js` → `fisica.js` → `ia.js` → `combate.js` → inline UI controller.
+  `dados.js` → `audio.js` → `render.js` → `efeitos.js` → `fisica.js` → `ia.js` → PeerJS CDN → `rede.js` → `combate.js` → inline UI controller.
 - **In [`dev-lab.html`](dev-lab.html) (Headless Batch + Visual Inspector):**
   Defines `window.DA_HEADLESS_LAB = true` and loads scripts in standard order (`dados.js` → `audio.js` → `render.js` → `efeitos.js` → `fisica.js` → `ia.js` → `combate.js`) with a live `<canvas id="gameCanvas">` for Mode 4 (`VISUAL_INSPECTOR`), while Modes 1–3 skip rendering to run headless 60Hz batches at full speed.
 
 > **Tip:** Always guard `document` access with `typeof document !== "undefined"` inside data and logic functions to preserve compatibility with the headless simulator and Node-based tests.
 
-### Global Combat Balance Constants (`CONFIG` — `v16.5`), `TRAINING_CATEGORIES`, `BGM_TRACKS`, `VOICE_CLIPS` & Localization (`IDIOMAS`)
+### Global Combat Balance Constants (`CONFIG` — `v17.0`), `TRAINING_CATEGORIES`, `BGM_TRACKS`, `VOICE_CLIPS` & Localization (`IDIOMAS`)
 In [`dados.js`](dados.js), the `CONFIG` object centralizes core pacing, multi-bar HP, and clash parameters:
 - `hpBarsDefault` (`2`), `hpBarsLongModeDefault` (`3`), `hpBarColors`: default HP bar counts (`1–5`) for standard vs. 2v2/Dragon Ball modes (`timer = 60 + (hpBars - 1) * 30` seconds).
 - `powerClashWindow` (`0.20`), `powerClashDuration` (`1.20`), `powerClashRange` (`115`): `[U]` vs `[U]` **Power Clash** timing window, mash duration, and max trigger distance.
@@ -498,7 +498,14 @@ Because core combat mechanics (360° flight, combos, *Parry*, *Beam Clash*, heig
      - `assets/audio/voice/announcer/{pt-BR|en}/` — `fight.mp3`, `ko.mp3`, `beam_clash.mp3`, `power_clash.mp3`, `combo_breaker.mp3`, `shenron.mp3`, `victory.mp3` (mapped in `DA.VOICE_CLIPS.announcer`).
      - `assets/audio/voice/narrator/{pt-BR|en}/` — `<sagaId>.mp3` (`saga_classico.mp3`, ..., `saga_torneios.mp3`, mapped in `DA.VOICE_CLIPS.narrator`).
    - **Runtime Hooks (`window.DA_CUSTOM_AUDIO` & `window.DA_CUSTOM_VOICE`):**
-     - Override SFX or BGM via `window.DA_CUSTOM_AUDIO = { beam_fire: "sfx/my_beam.mp3", bgm_menu: "music/my_menu.ogg" }`.
-     - Override localized voice lines via `window.DA_CUSTOM_VOICE = { fight: { "pt-BR": "voice/lutar.mp3", "en": "voice/fight.mp3" }, narrator: { saga_classico: "voice/intro.mp3" } }`.
-     - Missing `.mp3`/`.ogg` files fail silently with zero console errors, activating either procedural Web Audio SFX/ambient fallback or clean silence.
-6. **PWA (`manifest.json` & `sw.js`):** update `name`, `short_name`, and `CACHE_NAME` before deploying your fork or conversion to GitHub Pages.
+     - **Zero-404 Opt-In (`v17.0`):** External BGM and voice `.mp3` fetches are disabled by default so the browser console stays free of 404 errors when asset folders are empty. Enable them either via the **"Use External Audio"** checkbox in the Audio panel (`DA.setExternalAudioEnabled(true)`) or by setting:
+       ```js
+       window.DA_CUSTOM_AUDIO = { enabled: true, beam_fire: "sfx/my_beam.mp3", bgm_menu: "music/my_menu.ogg" };
+       window.DA_CUSTOM_VOICE = { enabled: true, fight: { "pt-BR": "voice/lutar.mp3", "en": "voice/fight.mp3" }, narrator: { saga_classico: "voice/intro.mp3" } };
+       ```
+     - Missing `.mp3`/`.ogg` files fall back cleanly to procedural Web Audio SFX/ambient synth or silence.
+6. **Online P2P Networking API (`window.DA.net` in [`rede.js`](rede.js) — `v17.0`):**
+   - **Room Lifecycle:** `DA.net.createRoom(mode)` (`"1v1_online"` or `"2v2_coop_online"`, returns 5-char code), `DA.net.joinRoom(code)`, `DA.net.disconnect()`, `DA.net.generateRoomCode()`.
+   - **State & Events:** `DA.net.status` (`"offline" | "creating" | "waiting" | "connecting" | "connected" | "disconnected" | "error"`), `DA.net.role` (`"host" | "guest" | null`), `DA.net.roomCode`, `DA.net.pingMs`, `DA.net.lobbyState`. Subscribe via `DA.net.on(eventName, fn)` (`"status"`, `"lobby_sync"`, `"ping"`, `"input"`, `"state"`, `"match_control"`, `"disconnect"`, `"error"`).
+   - **Synchronization & Match Flow:** `DA.net.updateLobby(partial)`, `DA.net.sendInput(inputObj)`, `DA.net.sendSnapshot(snapshotObj)`, `DA.net.queueSfx(sfxKey, opts)`, `DA.net.sendMatchControl(action, payload)` (`"start_match"`, `"rematch_request"`, `"return_lobby"`), plus combat helpers `DA.startOnlineMatch()`, `DA.requestOnlineRematch()`, and `DA.returnToOnlineLobby()`.
+7. **PWA (`manifest.json` & `sw.js`):** update `name`, `short_name`, and `CACHE_NAME` before deploying your fork or conversion to GitHub Pages.

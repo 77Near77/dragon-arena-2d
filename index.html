@@ -9,7 +9,8 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#f59e0b">
     <link rel="manifest" href="manifest.json">
-    <title>Dragon Arena 2D — v16.4</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='35%25' cy='30%25' r='68%25'%3E%3Cstop offset='0%25' stop-color='%23fef08a'/%3E%3Cstop offset='45%25' stop-color='%23f97316'/%3E%3Cstop offset='100%25' stop-color='%23c2410c'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='29' fill='url(%23g)' stroke='%23fde047' stroke-width='2.5'/%3E%3Cellipse cx='22' cy='18' rx='9' ry='4.5' transform='rotate(-25 22 18)' fill='rgba(255,255,255,0.45)'/%3E%3Cg fill='%23b91c1c'%3E%3Cpolygon points='23,19 24.5,23 28.5,23 25.3,25.4 26.5,29.4 23,27 19.5,29.4 20.7,25.4 17.5,23 21.5,23'/%3E%3Cpolygon points='41,19 42.5,23 46.5,23 43.3,25.4 44.5,29.4 41,27 37.5,29.4 38.7,25.4 35.5,23 39.5,23'/%3E%3Cpolygon points='23,36 24.5,40 28.5,40 25.3,42.4 26.5,46.4 23,44 19.5,46.4 20.7,42.4 17.5,40 21.5,40'/%3E%3Cpolygon points='41,36 42.5,40 46.5,40 43.3,42.4 44.5,46.4 41,44 37.5,46.4 38.7,42.4 35.5,40 39.5,40'/%3E%3C/g%3E%3C/svg%3E">
+    <title>Dragon Arena 2D — v17.0</title>
     <style>
         /* Reset e tela cheia responsiva sem barras de rolagem */
         * {
@@ -4817,6 +4818,418 @@
             gap: 8px;
             align-items: center;
         }
+
+        /* ==========================================
+           v17.0b: LOBBY ONLINE P2P RESPONSIVO
+           ========================================== */
+        .online-mini-btn {
+            background: rgba(16, 185, 129, 0.22);
+            border-color: rgba(52, 211, 153, 0.65);
+            color: #d1fae5;
+        }
+
+        .online-mini-btn:hover {
+            border-color: #fde047;
+            background: rgba(56, 189, 248, 0.28);
+            color: #ffffff;
+        }
+
+        .online-util-btn {
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.26), rgba(16, 185, 129, 0.24));
+            border-color: rgba(56, 189, 248, 0.65);
+            color: #e0f2fe;
+        }
+
+        .hub-choice-card.online-hub-card {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(16, 185, 129, 0.16));
+            border-color: rgba(56, 189, 248, 0.62);
+        }
+
+        .online-lobby-box {
+            width: min(940px, 96vw);
+            max-width: calc(100vw - 16px);
+            max-height: 92dvh;
+        }
+
+        .online-lobby-banner {
+            padding: 9px 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.35;
+        }
+
+        .online-lobby-banner.warn {
+            background: rgba(245, 158, 11, 0.16);
+            border: 1px solid rgba(251, 191, 36, 0.55);
+            color: #fef3c7;
+        }
+
+        .online-lobby-banner.error {
+            background: rgba(239, 68, 68, 0.18);
+            border: 1px solid rgba(248, 113, 113, 0.62);
+            color: #fecaca;
+        }
+
+        .online-entry-grid,
+        .online-room-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            width: 100%;
+        }
+
+        .online-card {
+            background: rgba(15, 23, 42, 0.86);
+            border: 1.5px solid rgba(148, 163, 184, 0.28);
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .online-card.host-accent {
+            border-color: rgba(56, 189, 248, 0.55);
+        }
+
+        .online-card.guest-accent {
+            border-color: rgba(236, 72, 153, 0.5);
+        }
+
+        .online-card h4 {
+            font-size: 14px;
+            font-weight: 900;
+            color: #fde047;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+        }
+
+        .online-card-desc {
+            font-size: 12px;
+            color: #cbd5e1;
+            line-height: 1.4;
+        }
+
+        .online-mode-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .online-mode-pill {
+            flex: 1 1 130px;
+            padding: 8px 10px;
+            border-radius: 9px;
+            border: 1.5px solid rgba(148, 163, 184, 0.34);
+            background: rgba(30, 41, 59, 0.85);
+            color: #e2e8f0;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            text-align: center;
+            transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+        }
+
+        .online-mode-pill.active {
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.34), rgba(56, 189, 248, 0.22));
+            border-color: #fde047;
+            color: #ffffff;
+        }
+
+        .online-join-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: stretch;
+        }
+
+        .online-code-input {
+            flex: 1 1 130px;
+            min-width: 0;
+            background: rgba(2, 6, 23, 0.9);
+            border: 1.5px solid rgba(125, 211, 252, 0.48);
+            border-radius: 9px;
+            padding: 9px 12px;
+            color: #fde047;
+            font-family: Consolas, monospace;
+            font-size: 18px;
+            font-weight: 900;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            text-align: center;
+            outline: none;
+        }
+
+        .online-code-input:focus {
+            border-color: #fde047;
+            box-shadow: 0 0 12px rgba(250, 204, 21, 0.25);
+        }
+
+        .online-room-topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(56, 189, 248, 0.42);
+            border-radius: 12px;
+            padding: 10px 12px;
+        }
+
+        .online-code-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .online-code-badge {
+            font-family: Consolas, monospace;
+            font-size: clamp(18px, 2.8vw, 25px);
+            font-weight: 900;
+            letter-spacing: 4px;
+            color: #fde047;
+            background: rgba(2, 6, 23, 0.92);
+            border: 1.5px solid rgba(250, 204, 21, 0.55);
+            border-radius: 9px;
+            padding: 4px 12px;
+        }
+
+        .online-status-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .online-pill-badge {
+            font-size: 11px;
+            font-weight: 800;
+            padding: 4px 9px;
+            border-radius: 999px;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            background: rgba(30, 41, 59, 0.9);
+            color: #e2e8f0;
+            white-space: nowrap;
+        }
+
+        .online-pill-badge.connected {
+            border-color: rgba(74, 222, 128, 0.65);
+            background: rgba(22, 163, 74, 0.24);
+            color: #bbf7d0;
+        }
+
+        .online-pill-badge.waiting {
+            border-color: rgba(250, 204, 21, 0.6);
+            background: rgba(234, 179, 8, 0.2);
+            color: #fef08a;
+        }
+
+        .online-pill-badge.error {
+            border-color: rgba(248, 113, 113, 0.65);
+            background: rgba(220, 38, 38, 0.24);
+            color: #fecaca;
+        }
+
+        .online-panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .online-fighter-preview {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(2, 6, 23, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            border-radius: 10px;
+            padding: 8px 10px;
+        }
+
+        .online-fighter-avatar {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            border: 2px solid rgba(250, 204, 21, 0.55);
+            background: rgba(15, 23, 42, 0.9);
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .online-fighter-meta {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .online-fighter-name {
+            font-size: 14px;
+            font-weight: 900;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .online-fighter-sub {
+            font-size: 11px;
+            color: #93c5fd;
+            font-weight: 700;
+        }
+
+        .online-fighter-skills {
+            font-size: 10.5px;
+            color: #cbd5e1;
+        }
+
+        .online-form-row {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .online-form-row label {
+            font-size: 10.5px;
+            font-weight: 800;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .online-select {
+            width: 100%;
+            min-width: 0;
+            background: rgba(2, 6, 23, 0.9);
+            border: 1px solid rgba(125, 211, 252, 0.36);
+            border-radius: 8px;
+            padding: 7px 9px;
+            color: #f8fafc;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            outline: none;
+        }
+
+        .online-select:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .online-picker-row {
+            display: grid;
+            grid-template-columns: 115px minmax(0, 1fr) auto;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .online-rules-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            background: rgba(2, 6, 23, 0.56);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 10px;
+            padding: 9px;
+        }
+
+        .online-rules-title {
+            grid-column: 1 / -1;
+            font-size: 11px;
+            font-weight: 900;
+            color: #7dd3fc;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .online-ready-btn {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1.5px solid rgba(74, 222, 128, 0.65);
+            background: rgba(22, 163, 74, 0.28);
+            color: #dcfce7;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 900;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: transform 0.12s ease, background 0.14s ease, border-color 0.14s ease;
+        }
+
+        .online-ready-btn.is-ready {
+            border-color: #fde047;
+            background: rgba(234, 179, 8, 0.26);
+            color: #fef08a;
+        }
+
+        .online-ready-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .online-start-btn {
+            font-size: 13px;
+            padding: 9px 18px;
+        }
+
+        .online-start-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            filter: grayscale(0.5);
+            transform: none;
+        }
+
+        .stats-btn.online-rematch-btn {
+            border-color: rgba(74, 222, 128, 0.65);
+            background: rgba(22, 163, 74, 0.24);
+            color: #dcfce7;
+        }
+
+        .stats-btn.online-lobby-btn {
+            border-color: rgba(56, 189, 248, 0.65);
+            background: rgba(14, 165, 233, 0.22);
+            color: #e0f2fe;
+        }
+
+        @media (max-width: 640px) {
+            .online-entry-grid,
+            .online-room-grid {
+                grid-template-columns: 1fr;
+            }
+            .online-picker-row {
+                grid-template-columns: 1fr;
+            }
+            .online-rules-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-height: 500px) {
+            .online-lobby-box {
+                max-height: 96dvh;
+            }
+            .online-lobby-box .da-modal-head,
+            .online-lobby-box .da-modal-foot {
+                padding: 8px 12px;
+            }
+            .online-lobby-box .da-modal-scroll {
+                padding: 9px 12px;
+                gap: 8px;
+            }
+            .online-card {
+                padding: 9px;
+                gap: 7px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -4827,7 +5240,7 @@
          ========================================== -->
     <div id="menuOverlay" class="screen-overlay active">
         <div class="menu-title-wrap">
-            <div class="menu-badge" data-i18n="menu.badge">Tenkaichi Budokai • v16.4</div>
+            <div class="menu-badge" data-i18n="menu.badge">TENKAICHI BUDOKAI • V17.0</div>
             <h1 class="menu-title">DRAGON ARENA 2D</h1>
             <div class="menu-subtitle" data-i18n="menu.subtitle">Combate Aéreo de Alta Velocidade</div>
         </div>
@@ -4840,13 +5253,16 @@
                 </div>
                 <div class="pillar-sub" data-i18n="menu.pillar.story.sub">45 episódios canônicos, filmes e Finais Tenkaichi</div>
             </button>
-            <button type="button" class="arcade-option pillar-card pillar-battle" data-mode="BATALHA_HUB">
+            <div class="arcade-option pillar-card pillar-battle" data-mode="BATALHA_HUB" role="button" tabindex="0">
                 <div class="pillar-top">
                     <span class="pillar-title"><span class="cursor">&gt;</span> <span data-i18n="menu.pillar.battle">⚔️ Batalha</span></span>
                     <span class="opt-tag" data-i18n="menu.pillar.battle.tag">VERSUS</span>
                 </div>
-                <div class="pillar-sub" data-i18n="menu.pillar.battle.sub">1v1 vs CPU • Local 2P • 2v2 Simultâneo • Esferas 2.0</div>
-            </button>
+                <div class="pillar-sub-row">
+                    <span class="pillar-sub" data-i18n="menu.pillar.battle.sub">1v1 vs CPU • Local 2P • 2v2 Simultâneo • Esferas 2.0 • Online P2P</span>
+                    <button id="menuBattleOnlineBtn" class="pillar-mini-btn online-mini-btn" type="button" data-i18n="menu.onlineBtn">🌐 Jogar Online</button>
+                </div>
+            </div>
             <button type="button" class="arcade-option pillar-card pillar-tournament" data-mode="TORNEIO">
                 <div class="pillar-top">
                     <span class="pillar-title"><span class="cursor">&gt;</span> <span data-i18n="menu.pillar.tournament">🏆 Torneios 2.0</span></span>
@@ -4867,6 +5283,7 @@
         </div>
 
         <div class="menu-utility-bar">
+            <button id="menuOnlineBtn" class="utility-btn online-util-btn" type="button" data-i18n="menu.onlineBtn">🌐 Jogar Online</button>
             <button id="menuStatsBtn" class="utility-btn" type="button" data-i18n="menu.util.stats">📊 Meu Perfil &amp; Estatísticas</button>
             <button id="menuControlsBtn" class="utility-btn" type="button" data-i18n="menu.util.controls">⌨️ Controles</button>
             <button id="menuAudioBtn" class="utility-btn" type="button" data-i18n="menu.util.audio">🔊 Áudio &amp; Música</button>
@@ -5227,6 +5644,10 @@
                     <input id="pauseAmbientFallbackToggle" type="checkbox">
                     <span data-i18n="audio.ambientSynthToggle">Sintetizador Ambiente (fallback sem MP3)</span>
                 </label>
+                <label class="audio-toggle-row">
+                    <input id="pauseExternalAudioToggle" type="checkbox">
+                    <span data-i18n="audio.externalAudioToggle">Usar Áudios Externos (MP3 em assets/audio/)</span>
+                </label>
                 <div class="audio-test-row">
                     <button id="pauseTestBgmBtn" class="audio-test-btn" type="button" data-i18n="audio.testBgm">🔊 Testar BGM</button>
                     <button id="pauseTestVoiceBtn" class="audio-test-btn" type="button" data-i18n="audio.testVoice">🎙️ Testar Locutor</button>
@@ -5461,6 +5882,8 @@
 
             <div class="stats-footer">
                 <div class="stats-export-actions">
+                    <button id="statsOnlineRematchBtn" class="stats-btn online-rematch-btn" type="button" style="display:none;" data-i18n="online.rematchBtn">🔄 Revanche Online</button>
+                    <button id="statsOnlineLobbyBtn" class="stats-btn online-lobby-btn" type="button" style="display:none;" data-i18n="online.returnLobbyBtn">🚪 Voltar ao Lobby Online</button>
                     <button id="generateVictoryCardBtn" class="stats-btn victory-card-btn" type="button" data-i18n="stats.victoryCardBtn">📸 Gerar Card da Vitória</button>
                     <button id="copyCsvRowBtn" class="stats-btn" data-i18n="stats.copyCsvRow">Copiar Linha CSV</button>
                     <button id="copyCsvHeaderBtn" class="stats-btn" data-i18n="stats.copyCsvHead">Copiar CSV c/ Cabeçalho</button>
@@ -5726,6 +6149,10 @@
                         <span class="hub-choice-title" data-i18n="battleHub.db.title">🐉 Corrida pelas Esferas 2.0</span>
                         <span class="hub-choice-desc" data-i18n="battleHub.db.desc">Radar da Bulma, caixas destrutíveis e invocação de Shenlong ou Porunga para 3 desejos!</span>
                     </button>
+                    <button type="button" class="hub-choice-card online-hub-card" data-battle-choice="ONLINE_LOBBY">
+                        <span class="hub-choice-title" data-i18n="battleHub.online.title">🌐 Jogar Online (1v1 &amp; 2v2 Co-op)</span>
+                        <span class="hub-choice-desc" data-i18n="battleHub.online.desc">Crie uma sala com código de 5 letras ou entre via link de convite (?room=XXXXX) em Peer-to-Peer WebRTC.</span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -5844,6 +6271,10 @@
                         <input id="menuAmbientFallbackToggle" type="checkbox">
                         <span data-i18n="audio.ambientSynthToggle">Sintetizador Ambiente (fallback sem MP3)</span>
                     </label>
+                    <label class="audio-toggle-row">
+                        <input id="menuExternalAudioToggle" type="checkbox">
+                        <span data-i18n="audio.externalAudioToggle">Usar Áudios Externos (MP3 em assets/audio/)</span>
+                    </label>
                     <div class="audio-test-row">
                         <button id="menuTestBgmBtn" class="audio-test-btn" type="button" data-i18n="audio.testBgm">🔊 Testar BGM</button>
                         <button id="menuTestVoiceBtn" class="audio-test-btn" type="button" data-i18n="audio.testVoice">🎙️ Testar Locutor</button>
@@ -5867,6 +6298,167 @@
             <div class="da-modal-foot" style="justify-content:space-between;">
                 <span style="font-size:11.5px;color:#94a3b8;">800×450 PNG • 77near77.github.io/dragon-arena-2d/</span>
                 <a id="downloadVictoryCardLink" class="btn-fight" style="text-decoration:none;font-size:13px;padding:8px 18px;" download="dragon-arena-victory-card.png" data-i18n="vcard.download">⬇️ Baixar PNG</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Lobby Visual Online (#onlineLobbyModal - v17.0b) -->
+    <div id="onlineLobbyModal" class="da-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="onlineLobbyModalTitle">
+        <div class="da-modal-box online-lobby-box">
+            <div class="da-modal-head">
+                <h3 id="onlineLobbyModalTitle" data-i18n="online.title">🌐 Lobby Online (P2P WebRTC)</h3>
+                <button id="closeOnlineLobbyBtn" class="stats-btn close-btn" type="button" data-i18n="common.close">Fechar</button>
+            </div>
+            <div class="da-modal-scroll">
+                <div id="onlineUnavailableBanner" class="online-lobby-banner warn" style="display:none;" data-i18n="online.unavailable">PeerJS indisponível (verifique conexão com a internet para jogar online).</div>
+                <div id="onlineErrorBanner" class="online-lobby-banner error" style="display:none;"></div>
+
+                <!-- Tela 1: Criar ou Entrar na Sala -->
+                <div id="onlineLobbyStep1" class="online-entry-grid">
+                    <div class="online-card host-accent">
+                        <h4 data-i18n="online.createTitle">⚡ Criar Nova Sala</h4>
+                        <p class="online-card-desc" data-i18n="online.createDesc">Escolha o modo, gere um código de 5 letras e envie o link de convite para seu amigo.</p>
+                        <div class="online-mode-pills">
+                            <button type="button" class="online-mode-pill active" data-online-create-mode="1v1_online" data-i18n="online.mode1v1">⚔️ 1v1 Online</button>
+                            <button type="button" class="online-mode-pill" data-online-create-mode="2v2_coop_online" data-i18n="online.mode2v2">👥 2v2 Co-op Online</button>
+                        </div>
+                        <button id="onlineCreateRoomBtn" class="btn-fight" type="button" style="width:100%;" data-i18n="online.createBtn">⚡ Criar Sala Online</button>
+                    </div>
+                    <div class="online-card guest-accent">
+                        <h4 data-i18n="online.joinTitle">🔗 Entrar em uma Sala</h4>
+                        <p class="online-card-desc" data-i18n="online.joinDesc">Digite o código de 5 caracteres enviado pelo anfitrião ou abra um link ?room=XXXXX.</p>
+                        <div class="online-join-row">
+                            <input id="onlineJoinCodeInput" class="online-code-input" type="text" maxlength="5" autocomplete="off" spellcheck="false" data-i18n-placeholder="online.codePlaceholder" placeholder="CÓDIGO (5 LETRAS)" aria-label="Código da sala online">
+                            <button id="onlineJoinRoomBtn" class="btn-fight" type="button" data-i18n="online.joinBtn">🔗 Entrar na Sala</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tela 2: Sala de Espera & Seleção Simultânea -->
+                <div id="onlineLobbyStep2" style="display:none;flex-direction:column;gap:12px;">
+                    <div class="online-room-topbar">
+                        <div class="online-code-group">
+                            <span style="font-size:11px;font-weight:800;color:#94a3b8;text-transform:uppercase;" data-i18n="online.roomCodeLabel">Código da Sala</span>
+                            <span id="onlineRoomCodeDisplay" class="online-code-badge">-----</span>
+                            <span id="onlineRoomModeBadge" class="select-mode-pill">1v1 Online</span>
+                            <button id="onlineCopyInviteBtn" class="btn-secondary" type="button" data-i18n="online.copyInviteBtn">📋 Copiar Link de Convite</button>
+                            <span id="onlineCopyFeedback" class="copy-feedback" data-i18n="online.inviteCopied">Link copiado!</span>
+                        </div>
+                        <div class="online-status-group">
+                            <span id="onlineStatusBadge" class="online-pill-badge waiting">Offline</span>
+                            <span id="onlinePingBadge" class="online-pill-badge">📶 -- ms</span>
+                        </div>
+                    </div>
+
+                    <div class="online-room-grid">
+                        <!-- Painel Host (P1) -->
+                        <div id="onlineHostPanel" class="online-card host-accent">
+                            <div class="online-panel-head">
+                                <h4 data-i18n="online.hostPanel">👑 Host (P1)</h4>
+                                <span id="onlineHostRoleBadge" class="online-pill-badge" style="display:none;" data-i18n="online.youTag">VOCÊ</span>
+                            </div>
+                            <div class="online-fighter-preview">
+                                <img id="onlineHostAvatar" class="online-fighter-avatar" alt="Host Fighter">
+                                <div class="online-fighter-meta">
+                                    <div id="onlineHostFighterName" class="online-fighter-name">Goku (Fim)</div>
+                                    <div id="onlineHostFighterSub" class="online-fighter-sub">Saiyajin • Guerreiro</div>
+                                    <div id="onlineHostFighterSkills" class="online-fighter-skills"></div>
+                                </div>
+                            </div>
+                            <div class="online-form-row">
+                                <label data-i18n="online.fighterLabel">Lutador</label>
+                                <div class="online-picker-row">
+                                    <select id="onlineHostSagaFilter" class="online-select" aria-label="Filtro Saga Host"></select>
+                                    <select id="onlineHostFighterSelect" class="online-select" aria-label="Lutador Host"></select>
+                                    <button id="onlineHostRandomBtn" class="btn-secondary" type="button" data-i18n="online.randomBtn">🎲 Aleatório</button>
+                                </div>
+                            </div>
+                            <div class="online-rules-grid">
+                                <div class="online-rules-title" data-i18n="online.rulesTitle">⚙️ Regras da Partida (Somente Host)</div>
+                                <div class="online-form-row">
+                                    <label for="onlineRuleMode" data-i18n="online.ruleMode">Modo</label>
+                                    <select id="onlineRuleMode" class="online-select">
+                                        <option value="1v1_online">1v1 Online</option>
+                                        <option value="2v2_coop_online">2v2 Co-op Online</option>
+                                    </select>
+                                </div>
+                                <div class="online-form-row">
+                                    <label for="onlineRuleArena" data-i18n="online.ruleArena">Arena</label>
+                                    <select id="onlineRuleArena" class="online-select"></select>
+                                </div>
+                                <div class="online-form-row">
+                                    <label for="onlineRuleHpBars" data-i18n="online.ruleHpBars">Barras HP</label>
+                                    <select id="onlineRuleHpBars" class="online-select">
+                                        <option value="1">1</option>
+                                        <option value="2">2</option>
+                                        <option value="3">3</option>
+                                        <option value="4">4</option>
+                                        <option value="5">5</option>
+                                    </select>
+                                </div>
+                                <div class="online-form-row">
+                                    <label for="onlineRuleTimer" data-i18n="online.ruleTimer">Timer</label>
+                                    <select id="onlineRuleTimer" class="online-select">
+                                        <option value="60">60s</option>
+                                        <option value="90">90s</option>
+                                        <option value="120">120s</option>
+                                        <option value="150">150s</option>
+                                        <option value="180">180s</option>
+                                        <option value="0">Infinito</option>
+                                    </select>
+                                </div>
+                                <div class="online-form-row">
+                                    <label for="onlineRuleDrops" data-i18n="online.ruleDrops">Drops</label>
+                                    <select id="onlineRuleDrops" class="online-select">
+                                        <option value="true">ON</option>
+                                        <option value="false">OFF</option>
+                                    </select>
+                                </div>
+                                <div class="online-form-row" id="onlineRuleDiffWrap">
+                                    <label for="onlineRuleDifficulty" data-i18n="online.ruleDiff">Dificuldade CPU (2v2)</label>
+                                    <select id="onlineRuleDifficulty" class="online-select">
+                                        <option value="facil">Fácil</option>
+                                        <option value="medio">Médio</option>
+                                        <option value="dificil">Difícil</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Painel Convidado (P2) -->
+                        <div id="onlineGuestPanel" class="online-card guest-accent">
+                            <div class="online-panel-head">
+                                <h4 data-i18n="online.guestPanel">🎮 Convidado (P2)</h4>
+                                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                                    <span id="onlineGuestRoleBadge" class="online-pill-badge" style="display:none;" data-i18n="online.youTag">VOCÊ</span>
+                                    <span id="onlineGuestReadyBadge" class="online-pill-badge waiting">⏳ Aguardando Convidado...</span>
+                                </div>
+                            </div>
+                            <div class="online-fighter-preview">
+                                <img id="onlineGuestAvatar" class="online-fighter-avatar" alt="Guest Fighter">
+                                <div class="online-fighter-meta">
+                                    <div id="onlineGuestFighterName" class="online-fighter-name">Vegeta (Z)</div>
+                                    <div id="onlineGuestFighterSub" class="online-fighter-sub">Saiyajin • Duelista</div>
+                                    <div id="onlineGuestFighterSkills" class="online-fighter-skills"></div>
+                                </div>
+                            </div>
+                            <div class="online-form-row">
+                                <label data-i18n="online.fighterLabel">Lutador</label>
+                                <div class="online-picker-row">
+                                    <select id="onlineGuestSagaFilter" class="online-select" aria-label="Filtro Saga Convidado"></select>
+                                    <select id="onlineGuestFighterSelect" class="online-select" aria-label="Lutador Convidado"></select>
+                                    <button id="onlineGuestRandomBtn" class="btn-secondary" type="button" data-i18n="online.randomBtn">🎲 Aleatório</button>
+                                </div>
+                            </div>
+                            <button id="onlineGuestReadyBtn" class="online-ready-btn" type="button" data-i18n="online.readyBtn">✅ Estou Pronto!</button>
+                            <div id="onlineGuestWaitHint" class="online-card-desc" style="text-align:center;display:none;" data-i18n="online.waitingHostStart">Aguardando o Host iniciar a batalha...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="onlineLobbyFooter" class="da-modal-foot" style="justify-content:space-between;display:none;flex-wrap:wrap;">
+                <button id="onlineLeaveRoomBtn" class="btn-secondary" type="button" data-i18n="online.leaveBtn">🚪 Sair da Sala</button>
+                <button id="onlineStartMatchBtn" class="btn-fight online-start-btn" type="button" disabled data-i18n="online.startBtn">⚔️ INICIAR BATALHA ONLINE!</button>
             </div>
         </div>
     </div>
@@ -6223,6 +6815,8 @@
             const menuControlsBtn = document.getElementById("menuControlsBtn");
             const menuStatsBtn = document.getElementById("menuStatsBtn");
             const menuAudioBtn = document.getElementById("menuAudioBtn");
+            const menuOnlineBtn = document.getElementById("menuOnlineBtn");
+            const menuBattleOnlineBtn = document.getElementById("menuBattleOnlineBtn");
             const menuSpectatorBtn = document.getElementById("menuSpectatorBtn");
             const selectControlsBtn = document.getElementById("selectControlsBtn");
             const openRulesDrawerBtn = document.getElementById("openRulesDrawerBtn");
@@ -6285,6 +6879,7 @@
             const menuSfxValue = document.getElementById("menuSfxValue");
             const menuNarratorToggle = document.getElementById("menuNarratorToggle");
             const menuAmbientFallbackToggle = document.getElementById("menuAmbientFallbackToggle");
+            const menuExternalAudioToggle = document.getElementById("menuExternalAudioToggle");
             const menuTestBgmBtn = document.getElementById("menuTestBgmBtn");
             const menuTestVoiceBtn = document.getElementById("menuTestVoiceBtn");
             const menuAudioStatusNote = document.getElementById("menuAudioStatusNote");
@@ -6401,6 +6996,7 @@
             const pauseSfxValue = document.getElementById("pauseSfxValue");
             const pauseNarratorToggle = document.getElementById("pauseNarratorToggle");
             const pauseAmbientFallbackToggle = document.getElementById("pauseAmbientFallbackToggle");
+            const pauseExternalAudioToggle = document.getElementById("pauseExternalAudioToggle");
             const pauseTestBgmBtn = document.getElementById("pauseTestBgmBtn");
             const pauseTestVoiceBtn = document.getElementById("pauseTestVoiceBtn");
             const pauseAudioStatusNote = document.getElementById("pauseAudioStatusNote");
@@ -6412,6 +7008,55 @@
             const customAudioTestBtn = document.getElementById("customAudioTestBtn");
             const customAudioClearBtn = document.getElementById("customAudioClearBtn");
             const customAudioStatus = document.getElementById("customAudioStatus");
+            const statsOnlineRematchBtn = document.getElementById("statsOnlineRematchBtn");
+            const statsOnlineLobbyBtn = document.getElementById("statsOnlineLobbyBtn");
+            const onlineLobbyModal = document.getElementById("onlineLobbyModal");
+            const closeOnlineLobbyBtn = document.getElementById("closeOnlineLobbyBtn");
+            const onlineUnavailableBanner = document.getElementById("onlineUnavailableBanner");
+            const onlineErrorBanner = document.getElementById("onlineErrorBanner");
+            const onlineLobbyStep1 = document.getElementById("onlineLobbyStep1");
+            const onlineLobbyStep2 = document.getElementById("onlineLobbyStep2");
+            const onlineLobbyFooter = document.getElementById("onlineLobbyFooter");
+            const onlineCreateModePills = Array.from(document.querySelectorAll("[data-online-create-mode]"));
+            const onlineCreateRoomBtn = document.getElementById("onlineCreateRoomBtn");
+            const onlineJoinCodeInput = document.getElementById("onlineJoinCodeInput");
+            const onlineJoinRoomBtn = document.getElementById("onlineJoinRoomBtn");
+            const onlineRoomCodeDisplay = document.getElementById("onlineRoomCodeDisplay");
+            const onlineRoomModeBadge = document.getElementById("onlineRoomModeBadge");
+            const onlineCopyInviteBtn = document.getElementById("onlineCopyInviteBtn");
+            const onlineCopyFeedback = document.getElementById("onlineCopyFeedback");
+            const onlineStatusBadge = document.getElementById("onlineStatusBadge");
+            const onlinePingBadge = document.getElementById("onlinePingBadge");
+            const onlineHostRoleBadge = document.getElementById("onlineHostRoleBadge");
+            const onlineGuestRoleBadge = document.getElementById("onlineGuestRoleBadge");
+            const onlineGuestReadyBadge = document.getElementById("onlineGuestReadyBadge");
+            const onlineHostAvatar = document.getElementById("onlineHostAvatar");
+            const onlineHostFighterName = document.getElementById("onlineHostFighterName");
+            const onlineHostFighterSub = document.getElementById("onlineHostFighterSub");
+            const onlineHostFighterSkills = document.getElementById("onlineHostFighterSkills");
+            const onlineHostSagaFilter = document.getElementById("onlineHostSagaFilter");
+            const onlineHostFighterSelect = document.getElementById("onlineHostFighterSelect");
+            const onlineHostRandomBtn = document.getElementById("onlineHostRandomBtn");
+            const onlineGuestAvatar = document.getElementById("onlineGuestAvatar");
+            const onlineGuestFighterName = document.getElementById("onlineGuestFighterName");
+            const onlineGuestFighterSub = document.getElementById("onlineGuestFighterSub");
+            const onlineGuestFighterSkills = document.getElementById("onlineGuestFighterSkills");
+            const onlineGuestSagaFilter = document.getElementById("onlineGuestSagaFilter");
+            const onlineGuestFighterSelect = document.getElementById("onlineGuestFighterSelect");
+            const onlineGuestRandomBtn = document.getElementById("onlineGuestRandomBtn");
+            const onlineGuestReadyBtn = document.getElementById("onlineGuestReadyBtn");
+            const onlineGuestWaitHint = document.getElementById("onlineGuestWaitHint");
+            const onlineRuleMode = document.getElementById("onlineRuleMode");
+            const onlineRuleArena = document.getElementById("onlineRuleArena");
+            const onlineRuleHpBars = document.getElementById("onlineRuleHpBars");
+            const onlineRuleTimer = document.getElementById("onlineRuleTimer");
+            const onlineRuleDrops = document.getElementById("onlineRuleDrops");
+            const onlineRuleDifficulty = document.getElementById("onlineRuleDifficulty");
+            const onlineRuleDiffWrap = document.getElementById("onlineRuleDiffWrap");
+            const onlineLeaveRoomBtn = document.getElementById("onlineLeaveRoomBtn");
+            const onlineStartMatchBtn = document.getElementById("onlineStartMatchBtn");
+            let selectedOnlineCreateMode = "1v1_online";
+            let onlineLobbyErrorMsg = "";
 
             function playUiSfx(type) {
                 if (typeof DA.playSfx === "function") {
@@ -6456,7 +7101,8 @@
                         voiceVol: typeof DA.getVoiceVolume === "function" ? DA.getVoiceVolume() : 0.85,
                         sfxVol: typeof DA.getSfxVolume === "function" ? DA.getSfxVolume() : 0.80,
                         narratorEnabled: typeof DA.isNarratorEnabled === "function" ? DA.isNarratorEnabled() : true,
-                        bgmProceduralFallback: typeof DA.isBgmProceduralFallbackEnabled === "function" ? DA.isBgmProceduralFallbackEnabled() : false
+                        bgmProceduralFallback: typeof DA.isBgmProceduralFallbackEnabled === "function" ? DA.isBgmProceduralFallbackEnabled() : false,
+                        externalAudioEnabled: typeof DA.isExternalAudioEnabled === "function" ? DA.isExternalAudioEnabled() : false
                     };
                 const isMute = Boolean(cfg.muted);
                 const bgmPct = Math.round((cfg.bgmVol ?? 0.45) * 100);
@@ -6485,6 +7131,8 @@
                 if (menuNarratorToggle) menuNarratorToggle.checked = Boolean(cfg.narratorEnabled);
                 if (pauseAmbientFallbackToggle) pauseAmbientFallbackToggle.checked = Boolean(cfg.bgmProceduralFallback);
                 if (menuAmbientFallbackToggle) menuAmbientFallbackToggle.checked = Boolean(cfg.bgmProceduralFallback);
+                if (pauseExternalAudioToggle) pauseExternalAudioToggle.checked = Boolean(cfg.externalAudioEnabled);
+                if (menuExternalAudioToggle) menuExternalAudioToggle.checked = Boolean(cfg.externalAudioEnabled);
 
                 const muteLabel = isMute ? daT("audio.mutedBtn") : daT("audio.muteBtn");
                 if (pauseMuteBtn) {
@@ -6502,6 +7150,8 @@
                     noteText = daT("audio.statusBgmReady", { track: bgmStatus.trackKey || "menu" });
                 } else if (bgmStatus.state === "procedural") {
                     noteText = daT("audio.statusBgmFallback");
+                } else if (!cfg.externalAudioEnabled) {
+                    noteText = daT("audio.statusExternalDisabled");
                 } else if (bgmStatus.state === "silent") {
                     noteText = daT("audio.statusBgmSilent");
                 }
@@ -8359,6 +9009,7 @@
                     if (battleModeModal) battleModeModal.classList.remove("active");
                     if (profileModal) profileModal.classList.remove("active");
                     if (audioModal) audioModal.classList.remove("active");
+                    if (onlineLobbyModal) onlineLobbyModal.classList.remove("active");
                 }
                 renderTrainingChecklist();
                 syncSessionScoreUI();
@@ -8383,7 +9034,9 @@
                 if (controlsRowsDefault) controlsRowsDefault.style.display = isP2Local ? "none" : "block";
                 if (controlsRowsP2) controlsRowsP2.style.display = isP2Local ? "block" : "none";
                 if (pauseSelectBtn) {
-                    pauseSelectBtn.textContent = isStoryActive ? daT("pause.storyMap") : daT("pause.select");
+                    pauseSelectBtn.textContent = gameState.onlineMode
+                        ? daT("online.returnLobbyBtn")
+                        : (isStoryActive ? daT("pause.storyMap") : daT("pause.select"));
                 }
                 if (pauseSubHint) {
                     if (isTouchCapableDevice()) {
@@ -8434,9 +9087,24 @@
                     koModalCard.classList.remove("victory", "defeat", "spectator");
 
                     const isTorneio = !isStoryActive && gameState.selectedMode === "TORNEIO";
-                    if (koRematchBtn) koRematchBtn.style.display = isTorneio ? "none" : "block";
+                    const isOnlineKo = Boolean(gameState.onlineMode);
+                    if (koRematchBtn) {
+                        koRematchBtn.style.display = isTorneio ? "none" : "block";
+                        koRematchBtn.textContent = isOnlineKo ? daT("online.rematchBtn") : daT("ko.rematch");
+                    }
                     if (koBracketBtn) koBracketBtn.style.display = isTorneio ? "block" : "none";
-                    if (koSelectBtn) koSelectBtn.style.display = isStoryActive ? "none" : "block";
+                    if (koSelectBtn) {
+                        koSelectBtn.style.display = isStoryActive ? "none" : "block";
+                        koSelectBtn.textContent = isOnlineKo ? daT("online.returnLobbyBtn") : daT("ko.select");
+                    }
+                    if (statsOnlineRematchBtn) {
+                        statsOnlineRematchBtn.style.display = isOnlineKo ? "inline-flex" : "none";
+                        statsOnlineRematchBtn.textContent = daT("online.rematchBtn");
+                        statsOnlineRematchBtn.disabled = false;
+                    }
+                    if (statsOnlineLobbyBtn) {
+                        statsOnlineLobbyBtn.style.display = isOnlineKo ? "inline-flex" : "none";
+                    }
 
                     if (isStoryActive) {
                         if (koNextMatchBtn) koNextMatchBtn.style.display = "none";
@@ -8891,6 +9559,15 @@
 
             function openStatsModal() {
                 statsModal.classList.add("active");
+                const isOnlineStats = Boolean(gameState.onlineMode);
+                if (statsOnlineRematchBtn) {
+                    statsOnlineRematchBtn.style.display = isOnlineStats ? "inline-flex" : "none";
+                    statsOnlineRematchBtn.textContent = daT("online.rematchBtn");
+                    statsOnlineRematchBtn.disabled = false;
+                }
+                if (statsOnlineLobbyBtn) {
+                    statsOnlineLobbyBtn.style.display = isOnlineStats ? "inline-flex" : "none";
+                }
                 setStatsTab(currentStatsTab);
                 renderStatsModalContent();
             }
@@ -9338,6 +10015,16 @@
                 });
             }
 
+            if (pauseExternalAudioToggle) {
+                pauseExternalAudioToggle.addEventListener("change", () => {
+                    if (typeof DA.setExternalAudioEnabled === "function") {
+                        DA.setExternalAudioEnabled(pauseExternalAudioToggle.checked);
+                        syncAudioUI();
+                    }
+                    pauseExternalAudioToggle.blur();
+                });
+            }
+
             if (pauseTestBgmBtn) {
                 pauseTestBgmBtn.addEventListener("click", () => {
                     const trackKey = (gameState.screen === "LUTANDO" && gameState.arenaId) ? gameState.arenaId : "menu";
@@ -9431,7 +10118,9 @@
             // Eventos de Pausa e Pós-K.O.
             document.getElementById("pauseResumeBtn").addEventListener("click", () => DA.togglePause());
             document.getElementById("pauseSelectBtn").addEventListener("click", () => {
-                if (gameState.story && gameState.story.active) {
+                if (gameState.onlineMode && typeof DA.returnToOnlineLobby === "function") {
+                    DA.returnToOnlineLobby({ broadcast: true });
+                } else if (gameState.story && gameState.story.active) {
                     selectedStorySagaId = gameState.story.sagaId || selectedStorySagaId;
                     gameState.paused = false;
                     gameState.dragonBallMode = false;
@@ -9749,7 +10438,11 @@
                     const choice = btn.dataset.battleChoice || "P1_VS_CPU";
                     if (battleModeModal) battleModeModal.classList.remove("active");
                     playUiSfx("ui_confirm");
-                    openSelectionForMode(choice);
+                    if (choice === "ONLINE_LOBBY") {
+                        openOnlineLobbyModal(false);
+                    } else {
+                        openSelectionForMode(choice);
+                    }
                 });
             });
 
@@ -10046,6 +10739,15 @@
                 });
             }
 
+            if (menuExternalAudioToggle) {
+                menuExternalAudioToggle.addEventListener("change", () => {
+                    if (typeof DA.setExternalAudioEnabled === "function") {
+                        DA.setExternalAudioEnabled(menuExternalAudioToggle.checked);
+                        syncAudioUI();
+                    }
+                });
+            }
+
             if (menuTestBgmBtn) {
                 menuTestBgmBtn.addEventListener("click", (ev) => {
                     ev.stopPropagation();
@@ -10082,6 +10784,576 @@
                     ev.stopPropagation();
                     playUiSfx("ui_confirm");
                     openSelectionForMode("CPU_VS_CPU");
+                });
+            }
+
+            // ==========================================
+            // LOBBY VISUAL ONLINE (v17.0b)
+            // ==========================================
+            function buildOnlineInviteUrl(code) {
+                const clean = String(code || "").trim().toUpperCase();
+                if (window.location && window.location.origin && window.location.origin !== "null") {
+                    return window.location.origin + window.location.pathname + "?room=" + encodeURIComponent(clean);
+                }
+                const base = (window.location && window.location.href ? window.location.href : "index.html").split("?")[0].split("#")[0];
+                return base + "?room=" + encodeURIComponent(clean);
+            }
+
+            function getOnlineNetStatusLabel(status) {
+                const key = "online.status." + (status || "offline");
+                return daT(key);
+            }
+
+            function getOnlineSagaFilterOptions() {
+                return [
+                    { key: "TODOS", label: daT("select.saga.all") },
+                    { key: "CLASSICO", label: daT("select.saga.classic") },
+                    { key: "SAIYAJIN", label: daT("select.saga.saiyan") },
+                    { key: "FREEZA", label: daT("select.saga.frieza") },
+                    { key: "CELL", label: daT("select.saga.cell") },
+                    { key: "BUU", label: daT("select.saga.buu") },
+                    { key: "SUPER", label: daT("select.saga.super") },
+                    { key: "GT", label: daT("select.saga.gt") },
+                    { key: "FILMES", label: daT("select.saga.movies") },
+                    { key: "WHATIF", label: daT("select.saga.whatif") }
+                ];
+            }
+
+            function populateOnlineStaticSelects() {
+                const sagaOpts = getOnlineSagaFilterOptions();
+                [onlineHostSagaFilter, onlineGuestSagaFilter].forEach((sel) => {
+                    if (!sel) return;
+                    const prev = sel.value || "TODOS";
+                    sel.innerHTML = sagaOpts.map((o) => `<option value="${escapeHtml(o.key)}">${escapeHtml(o.label)}</option>`).join("");
+                    sel.value = sagaOpts.some((o) => o.key === prev) ? prev : "TODOS";
+                });
+
+                if (onlineRuleMode) {
+                    const prevMode = onlineRuleMode.value || "1v1_online";
+                    onlineRuleMode.innerHTML =
+                        `<option value="1v1_online">${escapeHtml(daT("online.mode1v1"))}</option>` +
+                        `<option value="2v2_coop_online">${escapeHtml(daT("online.mode2v2"))}</option>`;
+                    onlineRuleMode.value = prevMode === "2v2_coop_online" ? "2v2_coop_online" : "1v1_online";
+                }
+
+                if (onlineRuleArena && DA.ARENAS) {
+                    const prevArena = onlineRuleArena.value || "tenkaichi";
+                    const entries = Object.values(DA.ARENAS);
+                    onlineRuleArena.innerHTML = entries.map((ar) => {
+                        const label = typeof DA.getArenaName === "function" ? DA.getArenaName(ar.id) : ar.nome;
+                        return `<option value="${escapeHtml(ar.id)}">${escapeHtml(label)}</option>`;
+                    }).join("");
+                    if (DA.ARENAS[prevArena]) onlineRuleArena.value = prevArena;
+                }
+
+                if (onlineRuleTimer) {
+                    const prevTimer = onlineRuleTimer.value || "90";
+                    onlineRuleTimer.innerHTML =
+                        `<option value="60">60s</option>` +
+                        `<option value="90">90s</option>` +
+                        `<option value="120">120s</option>` +
+                        `<option value="150">150s</option>` +
+                        `<option value="180">180s</option>` +
+                        `<option value="0">${escapeHtml(daT("common.infinite"))}</option>`;
+                    onlineRuleTimer.value = prevTimer;
+                }
+
+                if (onlineRuleDrops) {
+                    const prevDrops = onlineRuleDrops.value || "true";
+                    onlineRuleDrops.innerHTML =
+                        `<option value="true">${escapeHtml(daT("common.on"))}</option>` +
+                        `<option value="false">${escapeHtml(daT("common.off"))}</option>`;
+                    onlineRuleDrops.value = prevDrops === "false" ? "false" : "true";
+                }
+
+                if (onlineRuleDifficulty) {
+                    const prevDiff = onlineRuleDifficulty.value || "medio";
+                    onlineRuleDifficulty.innerHTML =
+                        `<option value="facil">${escapeHtml(daT("common.easy"))}</option>` +
+                        `<option value="medio">${escapeHtml(daT("common.medium"))}</option>` +
+                        `<option value="dificil">${escapeHtml(daT("common.hard"))}</option>`;
+                    onlineRuleDifficulty.value = ["facil", "medio", "dificil"].includes(prevDiff) ? prevDiff : "medio";
+                }
+            }
+
+            function getFilteredOnlineFighters(sagaFilter) {
+                const list = Array.isArray(PERSONAGENS) ? PERSONAGENS : [];
+                return list.filter((ch) => {
+                    if (!ch) return false;
+                    if (ch.whatIf && typeof DA.isFighterUnlocked === "function" && !DA.isFighterUnlocked(ch.id)) {
+                        return false;
+                    }
+                    return matchesSagaFilter(ch, sagaFilter || "TODOS");
+                });
+            }
+
+            function populateOnlineFighterSelect(selectEl, sagaFilter, selectedId) {
+                if (!selectEl) return;
+                let pool = getFilteredOnlineFighters(sagaFilter);
+                if (pool.length === 0 && Array.isArray(PERSONAGENS)) {
+                    pool = PERSONAGENS.filter((ch) => ch && (!ch.whatIf || (typeof DA.isFighterUnlocked === "function" && DA.isFighterUnlocked(ch.id))));
+                }
+                const targetChar = selectedId
+                    ? (PERSONAGENS.find((c) => c && c.id === selectedId) || null)
+                    : null;
+                if (targetChar && !pool.some((c) => c.id === targetChar.id)) {
+                    pool = [targetChar].concat(pool);
+                }
+                selectEl.innerHTML = pool.map((ch) => {
+                    const raca = RACAS[ch.racaId];
+                    const raceLabel = raca ? (typeof DA.getRaceName === "function" ? DA.getRaceName(raca) : raca.nome) : "";
+                    return `<option value="${escapeHtml(ch.id)}">${escapeHtml(ch.nome)}${raceLabel ? " — " + escapeHtml(raceLabel) : ""}</option>`;
+                }).join("");
+                if (targetChar) {
+                    selectEl.value = targetChar.id;
+                } else if (pool[0]) {
+                    selectEl.value = pool[0].id;
+                }
+            }
+
+            function renderOnlineFighterPreview(prefix, fighterId) {
+                const ch = (typeof DA.getPersonagemById === "function" ? DA.getPersonagemById(fighterId) : null) ||
+                    PERSONAGENS.find((c) => c && c.id === fighterId) ||
+                    PERSONAGENS[0];
+                if (!ch) return;
+                const raca = RACAS[ch.racaId] || RACAS.saiyajin;
+                const cls = CLASSES[ch.classeId] || CLASSES.guerreiro;
+                const raceName = typeof DA.getRaceName === "function" ? DA.getRaceName(raca) : (raca ? raca.nome : "");
+                const className = typeof DA.getClassName === "function" ? DA.getClassName(cls) : (cls ? cls.nome : "");
+                const spec = HABILIDADES[ch.especialId];
+                const ult = HABILIDADES[ch.ultimateId];
+
+                const avatarEl = prefix === "host" ? onlineHostAvatar : onlineGuestAvatar;
+                const nameEl = prefix === "host" ? onlineHostFighterName : onlineGuestFighterName;
+                const subEl = prefix === "host" ? onlineHostFighterSub : onlineGuestFighterSub;
+                const skillsEl = prefix === "host" ? onlineHostFighterSkills : onlineGuestFighterSkills;
+
+                if (avatarEl && typeof DA.generateFighterAvatarDataURL === "function") {
+                    const url = DA.generateFighterAvatarDataURL(ch);
+                    if (url) avatarEl.src = url;
+                }
+                if (nameEl) nameEl.textContent = ch.nome;
+                if (subEl) subEl.textContent = `${raceName} • ${className}`;
+                if (skillsEl) {
+                    const specTxt = spec ? spec.nome : "-";
+                    const ultTxt = ult ? ult.nome : "-";
+                    skillsEl.textContent = `[I] ${specTxt} • ${ultTxt}`;
+                }
+            }
+
+            function renderOnlineLobby() {
+                if (!onlineLobbyModal) return;
+                const net = DA.net || null;
+                const peerOk = Boolean(net && net.available);
+                if (onlineUnavailableBanner) {
+                    onlineUnavailableBanner.style.display = peerOk ? "none" : "block";
+                }
+                if (onlineCreateRoomBtn) onlineCreateRoomBtn.disabled = !peerOk;
+                if (onlineJoinRoomBtn) onlineJoinRoomBtn.disabled = !peerOk;
+
+                const status = net ? net.status : "offline";
+                const role = net ? net.role : null;
+                const roomCode = net ? (net.roomCode || "") : "";
+                const lobby = (net && net.lobbyState) ? net.lobbyState : {
+                    mode: selectedOnlineCreateMode,
+                    hostFighterId: "goku_fim",
+                    guestFighterId: "vegeta_z",
+                    guestReady: false,
+                    arenaId: "tenkaichi",
+                    hpBars: 2,
+                    timer: 90,
+                    dropsEnabled: true,
+                    difficulty: "medio"
+                };
+
+                const errText = onlineLobbyErrorMsg || (net && (status === "error" || status === "disconnected") ? (net.lastError || "") : "");
+                if (onlineErrorBanner) {
+                    onlineErrorBanner.textContent = errText;
+                    onlineErrorBanner.style.display = errText ? "block" : "none";
+                }
+
+                onlineCreateModePills.forEach((pill) => {
+                    pill.classList.toggle("active", pill.dataset.onlineCreateMode === selectedOnlineCreateMode);
+                });
+
+                const inRoom = Boolean(net && role && status !== "offline" && roomCode);
+                if (onlineLobbyStep1) onlineLobbyStep1.style.display = inRoom ? "none" : "grid";
+                if (onlineLobbyStep2) onlineLobbyStep2.style.display = inRoom ? "flex" : "none";
+                if (onlineLobbyFooter) onlineLobbyFooter.style.display = inRoom ? "flex" : "none";
+
+                if (!inRoom) return;
+
+                if (onlineRoomCodeDisplay) onlineRoomCodeDisplay.textContent = roomCode;
+                if (onlineRoomModeBadge) {
+                    onlineRoomModeBadge.textContent = lobby.mode === "2v2_coop_online"
+                        ? daT("online.mode2v2")
+                        : daT("online.mode1v1");
+                }
+                if (onlineStatusBadge) {
+                    onlineStatusBadge.textContent = getOnlineNetStatusLabel(status);
+                    onlineStatusBadge.classList.remove("connected", "waiting", "error");
+                    if (status === "connected") onlineStatusBadge.classList.add("connected");
+                    else if (status === "error" || status === "disconnected") onlineStatusBadge.classList.add("error");
+                    else onlineStatusBadge.classList.add("waiting");
+                }
+                if (onlinePingBadge) {
+                    const pingVal = (status === "connected" && net && Number.isFinite(net.pingMs)) ? `${Math.max(0, Math.round(net.pingMs))} ms` : "-- ms";
+                    onlinePingBadge.textContent = `📶 ${pingVal}`;
+                }
+
+                if (onlineHostRoleBadge) onlineHostRoleBadge.style.display = role === "host" ? "inline-block" : "none";
+                if (onlineGuestRoleBadge) onlineGuestRoleBadge.style.display = role === "guest" ? "inline-block" : "none";
+
+                if (onlineGuestReadyBadge) {
+                    onlineGuestReadyBadge.classList.remove("connected", "waiting", "error");
+                    if (status !== "connected") {
+                        onlineGuestReadyBadge.textContent = daT("online.waitingGuestBadge");
+                        onlineGuestReadyBadge.classList.add("waiting");
+                    } else if (lobby.guestReady) {
+                        onlineGuestReadyBadge.textContent = daT("online.readyBadge");
+                        onlineGuestReadyBadge.classList.add("connected");
+                    } else {
+                        onlineGuestReadyBadge.textContent = daT("online.pickingBadge");
+                        onlineGuestReadyBadge.classList.add("waiting");
+                    }
+                }
+
+                const isHost = role === "host";
+                const isGuestConnected = role === "guest" && status === "connected";
+
+                populateOnlineFighterSelect(onlineHostFighterSelect, onlineHostSagaFilter ? onlineHostSagaFilter.value : "TODOS", lobby.hostFighterId);
+                populateOnlineFighterSelect(onlineGuestFighterSelect, onlineGuestSagaFilter ? onlineGuestSagaFilter.value : "TODOS", lobby.guestFighterId);
+                renderOnlineFighterPreview("host", lobby.hostFighterId);
+                renderOnlineFighterPreview("guest", lobby.guestFighterId);
+
+                if (onlineHostSagaFilter) onlineHostSagaFilter.disabled = !isHost;
+                if (onlineHostFighterSelect) onlineHostFighterSelect.disabled = !isHost;
+                if (onlineHostRandomBtn) onlineHostRandomBtn.disabled = !isHost;
+
+                if (onlineGuestSagaFilter) onlineGuestSagaFilter.disabled = !isGuestConnected;
+                if (onlineGuestFighterSelect) onlineGuestFighterSelect.disabled = !isGuestConnected;
+                if (onlineGuestRandomBtn) onlineGuestRandomBtn.disabled = !isGuestConnected;
+
+                if (onlineRuleMode) {
+                    onlineRuleMode.value = lobby.mode === "2v2_coop_online" ? "2v2_coop_online" : "1v1_online";
+                    onlineRuleMode.disabled = !isHost;
+                }
+                if (onlineRuleArena) {
+                    if (DA.ARENAS && DA.ARENAS[lobby.arenaId]) onlineRuleArena.value = lobby.arenaId;
+                    onlineRuleArena.disabled = !isHost;
+                }
+                if (onlineRuleHpBars) {
+                    onlineRuleHpBars.value = String(Math.max(1, Math.min(5, Number(lobby.hpBars) || 2)));
+                    onlineRuleHpBars.disabled = !isHost;
+                }
+                if (onlineRuleTimer) {
+                    const tVal = Number(lobby.timer);
+                    onlineRuleTimer.value = Number.isFinite(tVal) ? String(tVal) : "90";
+                    onlineRuleTimer.disabled = !isHost;
+                }
+                if (onlineRuleDrops) {
+                    onlineRuleDrops.value = lobby.dropsEnabled === false ? "false" : "true";
+                    onlineRuleDrops.disabled = !isHost;
+                }
+                if (onlineRuleDifficulty) {
+                    onlineRuleDifficulty.value = ["facil", "medio", "dificil"].includes(lobby.difficulty) ? lobby.difficulty : "medio";
+                    onlineRuleDifficulty.disabled = !isHost;
+                }
+                if (onlineRuleDiffWrap) {
+                    onlineRuleDiffWrap.style.opacity = lobby.mode === "2v2_coop_online" ? "1" : "0.62";
+                }
+
+                if (onlineGuestReadyBtn) {
+                    onlineGuestReadyBtn.style.display = role === "guest" ? "block" : "none";
+                    onlineGuestReadyBtn.disabled = !isGuestConnected;
+                    onlineGuestReadyBtn.classList.toggle("is-ready", Boolean(lobby.guestReady));
+                    onlineGuestReadyBtn.textContent = lobby.guestReady ? daT("online.unreadyBtn") : daT("online.readyBtn");
+                }
+                if (onlineGuestWaitHint) {
+                    onlineGuestWaitHint.style.display = (role === "guest" && status === "connected") ? "block" : "none";
+                }
+                if (onlineStartMatchBtn) {
+                    onlineStartMatchBtn.style.display = isHost ? "inline-flex" : "none";
+                    onlineStartMatchBtn.disabled = !(isHost && status === "connected" && Boolean(lobby.guestReady));
+                }
+            }
+
+            function openOnlineLobbyModal(keepError = false) {
+                if (!onlineLobbyModal) return;
+                if (!keepError) onlineLobbyErrorMsg = "";
+                populateOnlineStaticSelects();
+                renderOnlineLobby();
+                onlineLobbyModal.classList.add("active");
+            }
+
+            function closeOnlineLobbyModal() {
+                if (onlineLobbyModal) onlineLobbyModal.classList.remove("active");
+            }
+
+            if (menuOnlineBtn) {
+                menuOnlineBtn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    playUiSfx("ui_confirm");
+                    openOnlineLobbyModal(false);
+                });
+            }
+            if (menuBattleOnlineBtn) {
+                menuBattleOnlineBtn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    playUiSfx("ui_confirm");
+                    openOnlineLobbyModal(false);
+                });
+            }
+            if (closeOnlineLobbyBtn) {
+                closeOnlineLobbyBtn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    closeOnlineLobbyModal();
+                });
+            }
+            if (onlineLobbyModal) {
+                onlineLobbyModal.addEventListener("click", (ev) => {
+                    if (ev.target === onlineLobbyModal) closeOnlineLobbyModal();
+                });
+            }
+            onlineCreateModePills.forEach((pill) => {
+                pill.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    selectedOnlineCreateMode = pill.dataset.onlineCreateMode === "2v2_coop_online" ? "2v2_coop_online" : "1v1_online";
+                    playUiSfx("ui_move");
+                    renderOnlineLobby();
+                });
+            });
+            if (onlineCreateRoomBtn) {
+                onlineCreateRoomBtn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    onlineLobbyErrorMsg = "";
+                    if (!DA.net || !DA.net.available) {
+                        onlineLobbyErrorMsg = daT("online.unavailable");
+                        renderOnlineLobby();
+                        return;
+                    }
+                    playUiSfx("ui_confirm");
+                    DA.net.createRoom(selectedOnlineCreateMode);
+                    renderOnlineLobby();
+                });
+            }
+            if (onlineJoinCodeInput) {
+                onlineJoinCodeInput.addEventListener("input", () => {
+                    onlineJoinCodeInput.value = String(onlineJoinCodeInput.value || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5);
+                });
+                onlineJoinCodeInput.addEventListener("keydown", (ev) => {
+                    if (ev.key === "Enter" && onlineJoinRoomBtn) {
+                        ev.preventDefault();
+                        onlineJoinRoomBtn.click();
+                    }
+                });
+            }
+            if (onlineJoinRoomBtn) {
+                onlineJoinRoomBtn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    onlineLobbyErrorMsg = "";
+                    if (!DA.net || !DA.net.available) {
+                        onlineLobbyErrorMsg = daT("online.unavailable");
+                        renderOnlineLobby();
+                        return;
+                    }
+                    const code = String(onlineJoinCodeInput ? onlineJoinCodeInput.value : "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+                    if (code.length !== 5) {
+                        onlineLobbyErrorMsg = daT("online.invalidCode");
+                        renderOnlineLobby();
+                        return;
+                    }
+                    playUiSfx("ui_confirm");
+                    DA.net.joinRoom(code);
+                    renderOnlineLobby();
+                });
+            }
+            if (onlineCopyInviteBtn) {
+                onlineCopyInviteBtn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    if (!DA.net || !DA.net.roomCode) return;
+                    playUiSfx("ui_move");
+                    copyTextWithFallback(buildOnlineInviteUrl(DA.net.roomCode), onlineCopyFeedback);
+                });
+            }
+            if (onlineHostSagaFilter) {
+                onlineHostSagaFilter.addEventListener("change", () => {
+                    if (!DA.net || DA.net.role !== "host") return;
+                    const pool = getFilteredOnlineFighters(onlineHostSagaFilter.value);
+                    const curId = DA.net.lobbyState ? DA.net.lobbyState.hostFighterId : null;
+                    if (pool.length > 0 && !pool.some((c) => c.id === curId)) {
+                        DA.net.updateLobby({ hostFighterId: pool[0].id });
+                    } else {
+                        renderOnlineLobby();
+                    }
+                });
+            }
+            if (onlineHostFighterSelect) {
+                onlineHostFighterSelect.addEventListener("change", () => {
+                    if (!DA.net || DA.net.role !== "host") return;
+                    playUiSfx("ui_move");
+                    DA.net.updateLobby({ hostFighterId: onlineHostFighterSelect.value });
+                });
+            }
+            if (onlineHostRandomBtn) {
+                onlineHostRandomBtn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    if (!DA.net || DA.net.role !== "host") return;
+                    const pool = getFilteredOnlineFighters(onlineHostSagaFilter ? onlineHostSagaFilter.value : "TODOS");
+                    if (!pool.length) return;
+                    const pick = pool[Math.floor(Math.random() * pool.length)];
+                    playUiSfx("ui_move");
+                    DA.net.updateLobby({ hostFighterId: pick.id });
+                });
+            }
+            if (onlineGuestSagaFilter) {
+                onlineGuestSagaFilter.addEventListener("change", () => {
+                    if (!DA.net || DA.net.role !== "guest") return;
+                    const pool = getFilteredOnlineFighters(onlineGuestSagaFilter.value);
+                    const curId = DA.net.lobbyState ? DA.net.lobbyState.guestFighterId : null;
+                    if (pool.length > 0 && !pool.some((c) => c.id === curId)) {
+                        DA.net.updateLobby({ guestFighterId: pool[0].id, guestReady: false });
+                    } else {
+                        renderOnlineLobby();
+                    }
+                });
+            }
+            if (onlineGuestFighterSelect) {
+                onlineGuestFighterSelect.addEventListener("change", () => {
+                    if (!DA.net || DA.net.role !== "guest" || DA.net.status !== "connected") return;
+                    playUiSfx("ui_move");
+                    DA.net.updateLobby({ guestFighterId: onlineGuestFighterSelect.value, guestReady: false });
+                });
+            }
+            if (onlineGuestRandomBtn) {
+                onlineGuestRandomBtn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    if (!DA.net || DA.net.role !== "guest" || DA.net.status !== "connected") return;
+                    const pool = getFilteredOnlineFighters(onlineGuestSagaFilter ? onlineGuestSagaFilter.value : "TODOS");
+                    if (!pool.length) return;
+                    const pick = pool[Math.floor(Math.random() * pool.length)];
+                    playUiSfx("ui_move");
+                    DA.net.updateLobby({ guestFighterId: pick.id, guestReady: false });
+                });
+            }
+            if (onlineGuestReadyBtn) {
+                onlineGuestReadyBtn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    if (!DA.net || DA.net.role !== "guest" || DA.net.status !== "connected") return;
+                    playUiSfx("ui_confirm");
+                    const nextReady = !(DA.net.lobbyState && DA.net.lobbyState.guestReady);
+                    DA.net.updateLobby({ guestReady: nextReady });
+                });
+            }
+            if (onlineRuleMode) {
+                onlineRuleMode.addEventListener("change", () => {
+                    if (!DA.net || DA.net.role !== "host") return;
+                    DA.net.updateLobby({ mode: onlineRuleMode.value === "2v2_coop_online" ? "2v2_coop_online" : "1v1_online" });
+                });
+            }
+            if (onlineRuleArena) {
+                onlineRuleArena.addEventListener("change", () => {
+                    if (!DA.net || DA.net.role !== "host") return;
+                    DA.net.updateLobby({ arenaId: onlineRuleArena.value });
+                });
+            }
+            if (onlineRuleHpBars) {
+                onlineRuleHpBars.addEventListener("change", () => {
+                    if (!DA.net || DA.net.role !== "host") return;
+                    const bars = Math.max(1, Math.min(5, Number(onlineRuleHpBars.value) || 2));
+                    const dynTimer = typeof DA.computeMatchTimerForBars === "function"
+                        ? DA.computeMatchTimerForBars(bars)
+                        : (60 + (bars - 1) * 30);
+                    DA.net.updateLobby({ hpBars: bars, timer: dynTimer });
+                });
+            }
+            if (onlineRuleTimer) {
+                onlineRuleTimer.addEventListener("change", () => {
+                    if (!DA.net || DA.net.role !== "host") return;
+                    const t = Number(onlineRuleTimer.value);
+                    DA.net.updateLobby({ timer: Number.isFinite(t) && t >= 0 ? t : 90 });
+                });
+            }
+            if (onlineRuleDrops) {
+                onlineRuleDrops.addEventListener("change", () => {
+                    if (!DA.net || DA.net.role !== "host") return;
+                    DA.net.updateLobby({ dropsEnabled: onlineRuleDrops.value !== "false" });
+                });
+            }
+            if (onlineRuleDifficulty) {
+                onlineRuleDifficulty.addEventListener("change", () => {
+                    if (!DA.net || DA.net.role !== "host") return;
+                    DA.net.updateLobby({ difficulty: onlineRuleDifficulty.value });
+                });
+            }
+            if (onlineLeaveRoomBtn) {
+                onlineLeaveRoomBtn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    playUiSfx("ui_move");
+                    onlineLobbyErrorMsg = "";
+                    if (DA.net && typeof DA.net.disconnect === "function") {
+                        DA.net.disconnect();
+                    }
+                    renderOnlineLobby();
+                });
+            }
+            if (onlineStartMatchBtn) {
+                onlineStartMatchBtn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    if (!DA.net || DA.net.role !== "host" || DA.net.status !== "connected") return;
+                    if (!DA.net.lobbyState || !DA.net.lobbyState.guestReady) return;
+                    playUiSfx("ui_confirm");
+                    closeOnlineLobbyModal();
+                    if (typeof DA.startOnlineMatch === "function") {
+                        DA.startOnlineMatch(DA.net.lobbyState);
+                    }
+                });
+            }
+
+            if (DA.net && typeof DA.net.on === "function") {
+                DA.net.on("status", () => renderOnlineLobby());
+                DA.net.on("lobby_sync", () => renderOnlineLobby());
+                DA.net.on("ping", () => {
+                    if (onlineLobbyModal && onlineLobbyModal.classList.contains("active")) {
+                        renderOnlineLobby();
+                    }
+                });
+                DA.net.on("disconnect", (reason) => {
+                    onlineLobbyErrorMsg = reason || "";
+                    renderOnlineLobby();
+                });
+                DA.net.on("error", (info) => {
+                    onlineLobbyErrorMsg = (info && info.error) ? info.error : "";
+                    renderOnlineLobby();
+                });
+            }
+
+            DA.onReturnToOnlineLobby = () => {
+                closeStatsModal();
+                openOnlineLobbyModal(true);
+            };
+
+            if (statsOnlineRematchBtn) {
+                statsOnlineRematchBtn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    playUiSfx("ui_confirm");
+                    if (typeof DA.requestOnlineRematch === "function") {
+                        DA.requestOnlineRematch();
+                        if (DA.net && DA.net.role === "guest") {
+                            statsOnlineRematchBtn.textContent = daT("online.rematchPending");
+                            statsOnlineRematchBtn.disabled = true;
+                        }
+                    }
+                });
+            }
+            if (statsOnlineLobbyBtn) {
+                statsOnlineLobbyBtn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    playUiSfx("ui_move");
+                    closeStatsModal();
+                    if (typeof DA.returnToOnlineLobby === "function") {
+                        DA.returnToOnlineLobby({ broadcast: true });
+                    }
                 });
             }
 
@@ -10137,6 +11409,10 @@
                 if (profileModal && profileModal.classList.contains("active")) {
                     renderProfileModal();
                 }
+                if (onlineLobbyModal && onlineLobbyModal.classList.contains("active")) {
+                    populateOnlineStaticSelects();
+                    renderOnlineLobby();
+                }
                 if (gameState.screen === "SELECAO") {
                     buildRosterGrid();
                     refreshSelectionPanel();
@@ -10164,8 +11440,23 @@
                 copyTextWithFallback(DA.exportMatchJSON());
             });
 
-            document.getElementById("koRematchBtn").addEventListener("click", () => DA.resetMatch());
-            document.getElementById("koSelectBtn").addEventListener("click", () => DA.returnToSelection());
+            document.getElementById("koRematchBtn").addEventListener("click", () => {
+                if (gameState.onlineMode && typeof DA.requestOnlineRematch === "function") {
+                    DA.requestOnlineRematch();
+                    if (DA.net && DA.net.role === "guest" && koRematchBtn) {
+                        koRematchBtn.textContent = daT("online.rematchPending");
+                    }
+                } else {
+                    DA.resetMatch();
+                }
+            });
+            document.getElementById("koSelectBtn").addEventListener("click", () => {
+                if (gameState.onlineMode && typeof DA.returnToOnlineLobby === "function") {
+                    DA.returnToOnlineLobby({ broadcast: true });
+                } else {
+                    DA.returnToSelection();
+                }
+            });
             document.getElementById("koMenuBtn").addEventListener("click", () => DA.returnToMenu());
 
             if (koStoryNextBtn) {
@@ -10314,6 +11605,27 @@
             // Navegação por teclado no Menu Inicial e Seleção
             window.addEventListener("keydown", (e) => {
                 if (controlsModal && controlsModal.classList.contains("active")) return;
+                if (onlineLobbyModal && onlineLobbyModal.classList.contains("active")) {
+                    if (e.code === "Escape") {
+                        e.preventDefault();
+                        closeOnlineLobbyModal();
+                    }
+                    return;
+                }
+                if (battleModeModal && battleModeModal.classList.contains("active")) {
+                    if (e.code === "Escape") {
+                        e.preventDefault();
+                        battleModeModal.classList.remove("active");
+                    }
+                    return;
+                }
+                if (audioModal && audioModal.classList.contains("active")) {
+                    if (e.code === "Escape") {
+                        e.preventDefault();
+                        audioModal.classList.remove("active");
+                    }
+                    return;
+                }
                 if (profileModal && profileModal.classList.contains("active")) {
                     if (e.code === "Escape") {
                         e.preventDefault();
@@ -10783,6 +12095,27 @@
             syncOrientationNotice();
             syncUI();
             requestAnimationFrame(animatePreviews);
+
+            // Auto-abrir e conectar ao Lobby Online quando aberto com ?room=XXXXX
+            try {
+                if (typeof window !== "undefined" && window.location && typeof window.URLSearchParams === "function") {
+                    const params = new window.URLSearchParams(window.location.search || "");
+                    const rawRoom = params.get("room");
+                    if (rawRoom) {
+                        const cleanRoom = String(rawRoom).trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+                        if (cleanRoom.length === 5) {
+                            if (onlineJoinCodeInput) onlineJoinCodeInput.value = cleanRoom;
+                            openOnlineLobbyModal(false);
+                            if (DA.net && DA.net.available && typeof DA.net.joinRoom === "function") {
+                                DA.net.joinRoom(cleanRoom);
+                                renderOnlineLobby();
+                            }
+                        }
+                    }
+                }
+            } catch (err) {
+                // Ignora erro de URLSearchParams em ambientes restritos
+            }
         })();
     </script>
 </body>

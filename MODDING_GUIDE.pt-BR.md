@@ -4,7 +4,7 @@
 
 </div>
 
-# 🛠️ Guia de Modding & Expansão — Dragon Arena 2D (`v16.5`)
+# 🛠️ Guia de Modding & Expansão — Dragon Arena 2D (`v17.0`)
 
 Este guia mostra passo a passo como adicionar **novas raças**, **técnicas**, **lutadores**, **transformações/recursos**, **visuais no Canvas** e até converter o motor para **outro anime ou universo original**.
 
@@ -33,13 +33,13 @@ Todos os módulos `.js` usam o padrão **IIFE** compartilhando o namespace globa
 
 ### Ordem obrigatória dos `<script>`
 - **Em [`index.html`](./index.html):**
-  `dados.js` → `audio.js` → `render.js` → `efeitos.js` → `fisica.js` → `ia.js` → `combate.js` → controlador inline da UI.
+  `dados.js` → `audio.js` → `render.js` → `efeitos.js` → `fisica.js` → `ia.js` → PeerJS CDN → `rede.js` → `combate.js` → controlador inline da UI.
 - **Em [`dev-lab.html`](./dev-lab.html) (Batch Headless + Inspetor Visual):**
   Define `window.DA_HEADLESS_LAB = true` e carrega os scripts na ordem padrão (`dados.js` → `audio.js` → `render.js` → `efeitos.js` → `fisica.js` → `ia.js` → `combate.js`) com um `<canvas id="gameCanvas">` ao vivo para o Modo 4 (`VISUAL_INSPECTOR`), enquanto os Modos 1–3 pulam a renderização para rodar lotes headless em 60Hz na velocidade máxima.
 
 > **Dica:** nunca acesse `document` sem checar `typeof document !== "undefined"` dentro de funções de lógica/dados, para manter compatibilidade com o simulador headless e testes em Node.
 
-### Constantes de Equilíbrio (`CONFIG` — `v16.5`), `TRAINING_CATEGORIES`, `BGM_TRACKS`, `VOICE_CLIPS` & Internacionalização (`IDIOMAS`)
+### Constantes de Equilíbrio (`CONFIG` — `v17.0`), `TRAINING_CATEGORIES`, `BGM_TRACKS`, `VOICE_CLIPS` & Internacionalização (`IDIOMAS`)
 Em [`dados.js`](./dados.js), o objeto `CONFIG` centraliza os parâmetros globais de ritmo, barras de vida e choques de combate:
 - `hpBarsDefault` (`2`), `hpBarsLongModeDefault` (`3`), `hpBarColors`: quantidade padrão de barras de vida (`1–5`) para partidas normais vs. 2v2/Esferas (`timer = 60 + (hpBars - 1) * 30` segundos).
 - `powerClashWindow` (`0.20`), `powerClashDuration` (`1.20`), `powerClashRange` (`115`): janela de ativação, duração do duelo de botões e distância máxima da **Disputa de Força** `[U]` vs `[U]`.
@@ -478,7 +478,14 @@ Como toda a mecânica (voo 360°, combos, *Parry*, *Beam Clash*, queda por altur
      - `assets/audio/voice/announcer/{pt-BR|en}/` — `fight.mp3`, `ko.mp3`, `beam_clash.mp3`, `power_clash.mp3`, `combo_breaker.mp3`, `shenron.mp3`, `victory.mp3` (mapeados em `DA.VOICE_CLIPS.announcer`).
      - `assets/audio/voice/narrator/{pt-BR|en}/` — `<sagaId>.mp3` (`saga_classico.mp3`, ..., `saga_torneios.mp3`, mapeados em `DA.VOICE_CLIPS.narrator`).
    - **Hooks de Modding (`window.DA_CUSTOM_AUDIO` e `window.DA_CUSTOM_VOICE`):**
-     - Sobrescreva SFX ou BGM com `window.DA_CUSTOM_AUDIO = { beam_fire: "sfx/meu_golpe.mp3", bgm_menu: "music/meu_menu.ogg" }`.
-     - Sobrescreva falas bilíngues com `window.DA_CUSTOM_VOICE = { fight: { "pt-BR": "voz/lutar.mp3", "en": "voz/fight.mp3" }, narrator: { saga_classico: "voz/intro.mp3" } }`.
-     - Arquivos `.mp3`/`.ogg` ausentes são tratados silenciosamente sem erros no console, ativando o fallback procedural Web Audio ou silêncio limpo.
-6. **PWA (`manifest.json` e `sw.js`):** atualize `name`, `short_name` e `CACHE_NAME` ao publicar sua variação no GitHub Pages.
+     - **Opt-In Zero 404 (`v17.0`):** A busca por arquivos externos `.mp3` de BGM e voz fica desativada por padrão para manter o console sem erros 404 enquanto as pastas estiverem vazias. Ative pelo checkbox **"Usar Áudios Externos"** no painel de Áudio (`DA.setExternalAudioEnabled(true)`) ou definindo:
+       ```js
+       window.DA_CUSTOM_AUDIO = { enabled: true, beam_fire: "sfx/meu_golpe.mp3", bgm_menu: "music/meu_menu.ogg" };
+       window.DA_CUSTOM_VOICE = { enabled: true, fight: { "pt-BR": "voz/lutar.mp3", "en": "voz/fight.mp3" }, narrator: { saga_classico: "voz/intro.mp3" } };
+       ```
+     - Arquivos `.mp3`/`.ogg` ausentes recorrem ao fallback procedural Web Audio ou silêncio limpo.
+6. **API de Rede Online P2P (`window.DA.net` em [`rede.js`](./rede.js) — `v17.0`):**
+   - **Ciclo da Sala:** `DA.net.createRoom(mode)` (`"1v1_online"` ou `"2v2_coop_online"`, retorna código de 5 letras), `DA.net.joinRoom(code)`, `DA.net.disconnect()`, `DA.net.generateRoomCode()`.
+   - **Estado & Eventos:** `DA.net.status` (`"offline" | "creating" | "waiting" | "connecting" | "connected" | "disconnected" | "error"`), `DA.net.role` (`"host" | "guest" | null`), `DA.net.roomCode`, `DA.net.pingMs`, `DA.net.lobbyState`. Inscreva-se via `DA.net.on(eventName, fn)` (`"status"`, `"lobby_sync"`, `"ping"`, `"input"`, `"state"`, `"match_control"`, `"disconnect"`, `"error"`).
+   - **Sincronização & Partida:** `DA.net.updateLobby(partial)`, `DA.net.sendInput(inputObj)`, `DA.net.sendSnapshot(snapshotObj)`, `DA.net.queueSfx(sfxKey, opts)`, `DA.net.sendMatchControl(action, payload)` (`"start_match"`, `"rematch_request"`, `"return_lobby"`), além dos helpers de combate `DA.startOnlineMatch()`, `DA.requestOnlineRematch()` e `DA.returnToOnlineLobby()`.
+7. **PWA (`manifest.json` e `sw.js`):** atualize `name`, `short_name` e `CACHE_NAME` ao publicar sua variação no GitHub Pages.
