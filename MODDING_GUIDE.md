@@ -2,10 +2,10 @@
 
 🌐 **English** | [Português (BR)](MODDING_GUIDE.pt-BR.md)
 
-# 🛠️ Modding & Total Conversion Guide — Dragon Arena 2D (`v17.0`)
+# 🛠️ Modding & Total Conversion Guide — Dragon Arena 2D (`v17.2`)
 
 [![Engine](https://img.shields.io/badge/Engine-window.DA_(Zero--Build)-f7df1e?style=for-the-badge)](#golden-rule-windowda-without-es-modules-importexport)
-[![Version](https://img.shields.io/badge/Version-v17.0-ff6b00?style=for-the-badge)](#global-combat-balance-constants-config--v170)
+[![Version](https://img.shields.io/badge/Version-v17.2-ff6b00?style=for-the-badge)](#global-combat-balance-constants-config--v172)
 [![Status](https://img.shields.io/badge/Status-Active_Development-2ea44f?style=for-the-badge)](README.md#-public-roadmap--development-status)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
@@ -15,7 +15,7 @@
 
 </div>
 
-> **Note:** Dragon Arena 2D is in **active development** (`v17.0`). Upcoming updates (`v17.2+`) will continue expanding cloud saves, combat mechanics, visuals, audio, and modding hooks. All JavaScript object keys, array names, and engine enum strings below match the live codebase verbatim.
+> **Note:** Dragon Arena 2D is in **active development** (`v17.2`). Upcoming updates (`v17.5+`) will continue expanding competitive balance, combat mechanics, visuals, audio, and modding hooks. All JavaScript object keys, array names, and engine enum strings below match the live codebase verbatim.
 
 ---
 
@@ -53,13 +53,13 @@ Every `.js` module uses the **IIFE** pattern sharing the single global `window.D
 
 ### Mandatory `<script>` Load Order
 - **In [`index.html`](index.html):**
-  `dados.js` → `audio.js` → `render.js` → `efeitos.js` → `fisica.js` → `ia.js` → PeerJS CDN → `rede.js` → `combate.js` → inline UI controller.
+  `dados.js` → `audio.js` → `render.js` → `efeitos.js` → `fisica.js` → `ia.js` → PeerJS CDN → `rede.js` → `nuvem.js` → `combate.js` → inline UI controller.
 - **In [`dev-lab.html`](dev-lab.html) (Headless Batch + Visual Inspector):**
   Defines `window.DA_HEADLESS_LAB = true` and loads scripts in standard order (`dados.js` → `audio.js` → `render.js` → `efeitos.js` → `fisica.js` → `ia.js` → `combate.js`) with a live `<canvas id="gameCanvas">` for Mode 4 (`VISUAL_INSPECTOR`), while Modes 1–3 skip rendering to run headless 60Hz batches at full speed.
 
 > **Tip:** Always guard `document` access with `typeof document !== "undefined"` inside data and logic functions to preserve compatibility with the headless simulator and Node-based tests.
 
-### Global Combat Balance Constants (`CONFIG` — `v17.0`), `TRAINING_CATEGORIES`, `BGM_TRACKS`, `VOICE_CLIPS` & Localization (`IDIOMAS`)
+### Global Combat Balance Constants (`CONFIG` — `v17.2`), `TRAINING_CATEGORIES`, `BGM_TRACKS`, `VOICE_CLIPS` & Localization (`IDIOMAS`)
 In [`dados.js`](dados.js), the `CONFIG` object centralizes core pacing, multi-bar HP, and clash parameters:
 - `hpBarsDefault` (`2`), `hpBarsLongModeDefault` (`3`), `hpBarColors`: default HP bar counts (`1–5`) for standard vs. 2v2/Dragon Ball modes (`timer = 60 + (hpBars - 1) * 30` seconds).
 - `powerClashWindow` (`0.20`), `powerClashDuration` (`1.20`), `powerClashRange` (`115`): `[U]` vs `[U]` **Power Clash** timing window, mash duration, and max trigger distance.
@@ -508,4 +508,8 @@ Because core combat mechanics (360° flight, combos, *Parry*, *Beam Clash*, heig
    - **Room Lifecycle:** `DA.net.createRoom(mode)` (`"1v1_online"` or `"2v2_coop_online"`, returns 5-char code), `DA.net.joinRoom(code)`, `DA.net.disconnect()`, `DA.net.generateRoomCode()`.
    - **State & Events:** `DA.net.status` (`"offline" | "creating" | "waiting" | "connecting" | "connected" | "disconnected" | "error"`), `DA.net.role` (`"host" | "guest" | null`), `DA.net.roomCode`, `DA.net.pingMs`, `DA.net.lobbyState`. Subscribe via `DA.net.on(eventName, fn)` (`"status"`, `"lobby_sync"`, `"ping"`, `"input"`, `"state"`, `"match_control"`, `"disconnect"`, `"error"`).
    - **Synchronization & Match Flow:** `DA.net.updateLobby(partial)`, `DA.net.sendInput(inputObj)`, `DA.net.sendSnapshot(snapshotObj)`, `DA.net.queueSfx(sfxKey, opts)`, `DA.net.sendMatchControl(action, payload)` (`"start_match"`, `"rematch_request"`, `"return_lobby"`), plus combat helpers `DA.startOnlineMatch()`, `DA.requestOnlineRematch()`, and `DA.returnToOnlineLobby()`.
-7. **PWA (`manifest.json` & `sw.js`):** update `name`, `short_name`, and `CACHE_NAME` before deploying your fork or conversion to GitHub Pages.
+7. **Optional Supabase Cloud Sync & Match Analytics (`window.DA_CLOUD_CONFIG` & `window.DA.cloud` in [`nuvem.js`](nuvem.js) — `v17.2`):**
+   - **Database Setup:** Paste [`supabase/schema.sql`](supabase/schema.sql) into the Supabase SQL Editor to create `public.player_profiles` (strict per-user RLS) and `public.match_analytics` (controlled public insert, admin-only reads).
+   - **Configuration (`dados.js` or `localStorage['da_cloud_cfg_v1']`):** Set `window.DA_CLOUD_CONFIG = { url: "https://YOUR-PROJECT.supabase.co", anonKey: "YOUR_PUBLISHABLE_ANON_KEY", telemetryEnabled: true }`. Leaving `url` or `anonKey` empty preserves silent offline Guest Mode with zero console errors.
+   - **Public API (`window.DA.cloud`):** `isConfigured()`, `isSignedIn()`, `getSession()`, `signUp(email, password)`, `signIn(email, password)`, `signOut()`, `syncProfile(localProfile)`, `logMatchAnalytics(payload)`, `mergeProfiles(localProfile, remoteProfile)`, and `mergeStoryProgress(localStory, remoteStory)`. Session state is persisted in `localStorage['da_cloud_session_v1']` without ever removing `da_profile_v1`.
+8. **PWA (`manifest.json` & `sw.js`):** update `name`, `short_name`, and `CACHE_NAME` before deploying your fork or conversion to GitHub Pages.

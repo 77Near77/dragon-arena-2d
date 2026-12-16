@@ -6,7 +6,7 @@
 
 ### High-Speed 2D Aerial Anime Arena Fighter & Modular Open-Source Engine
 
-[![Version](https://img.shields.io/badge/Version-v17.0-ff6b00?style=for-the-badge)](https://github.com/77Near77/dragon-arena-2d)
+[![Version](https://img.shields.io/badge/Version-v17.2-ff6b00?style=for-the-badge)](https://github.com/77Near77/dragon-arena-2d)
 [![Status](https://img.shields.io/badge/Status-Active_Development-2ea44f?style=for-the-badge)](#-public-roadmap--development-status)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero_(Vanilla_JS)-f7df1e?style=for-the-badge)](#architecture)
@@ -67,6 +67,9 @@
 - **Serverless Online Multiplayer (`v17.0` — `1v1 Online` & `2v2 Co-op Online`):**
   - **Visual Online Lobby (`#onlineLobbyModal`):** Create or join WebRTC Peer-to-Peer rooms (`rede.js` + PeerJS `1.5.4`) using a 5-letter room code or one-click `?room=XXXXX` invite links directly on GitHub Pages.
   - **Live Simultaneous Fighter & Rule Sync:** Real-time `ping` (ms) readout, live fighter previews, Host-controlled rules (Arena, `1–5` HP Bars, Dynamic Timer, Drops, `2v2` CPU Difficulty), Guest `"I'm Ready!"` lock, **Online Rematch** (`rematch_request`), and **Return to Online Lobby** (`return_lobby`) without dropping the P2P session.
+- **Optional Supabase Cloud Sync & Anonymized Match Analytics (`v17.2`):**
+  - **100% Guest Mode Preserved:** Plays immediately offline and over `file://` without login or console errors when `DA_CLOUD_CONFIG` keys are empty.
+  - **Cross-Device Sync (`PC ↔ Mobile`):** Optional e-mail/password account inside `#profileModal` using native `fetch()` (`nuvem.js`) to safely merge Career Profiles (`da_profile_v1` seals, What-If unlocks, records) and Story progress with `public.player_profiles`, plus anonymized post-match telemetry to `public.match_analytics` (`supabase/schema.sql`).
 
 ---
 
@@ -122,10 +125,12 @@ Here is what is already live and what I am building next:
 - [x] **`v17.0` — Online Multiplayer Lobby (`1v1 Online` & `2v2 Co-op Online`), Invite Links (`?room=XXXXX`) & Online Rematch:**
   - Serverless WebRTC Peer-to-Peer engine ([`rede.js`](rede.js) + PeerJS `1.5.4`) with Host-authoritative 30Hz snapshots, input latching, and SFX event syncing.
   - Responsive `#onlineLobbyModal` with 5-letter room codes, automatic `?room=XXXXX` invite link auto-join, live ping (ms), simultaneous Host/Guest fighter & rules sync, **Online Rematch**, **Back to Online Lobby** without disconnecting, inline Dragon Ball SVG favicon, and opt-in external audio (`DA_CUSTOM_AUDIO.enabled` / `DA_CUSTOM_VOICE.enabled`) for zero console 404s.
+- [x] **`v17.2` — Optional Supabase Cloud Save (`PC ↔ Mobile`) & Anonymized Match Analytics:**
+  - Zero-SDK native `fetch()` integration ([`nuvem.js`](nuvem.js) + [`supabase/schema.sql`](supabase/schema.sql)) with strict RLS policies, automatic monotonic profile/story merging (`da_profile_v1`), optional auth card in `#profileModal`, anonymized post-match telemetry (`match_analytics`), and silent Guest Mode when unconfigured or offline.
 
 ### 🔨 Planned Updates (Coming Soon)
-- [ ] **`v17.2 – v17.5+` — Optional Cloud Save (`Supabase`), Match Analytics & Final Competitive Balance:**
-  - Optional multi-device cloud sync, anonymized real-player telemetry, and final competitive tuning powered by `dev-lab.html`.
+- [ ] **`v17.5+` — Final Competitive Balance:**
+  - Final competitive tuning powered by `match_analytics` and `dev-lab.html`.
 
 ---
 
@@ -143,6 +148,9 @@ dragon-arena-2d/
 ├── fisica.js         # 360° flight physics, height fall damage, Dragon Balls & arena drops
 ├── ia.js             # Class-driven AI state machine, racial moods, reaction profiles & aiDebug tracer
 ├── rede.js           # Serverless WebRTC P2P multiplayer (PeerJS rooms, lobby sync, inputs & 30Hz snapshots)
+├── nuvem.js          # Optional Supabase REST/Auth client (cross-device profile merge & match analytics)
+├── supabase/
+│   └── schema.sql    # Ready-to-run PostgreSQL tables & RLS policies for Supabase SQL Editor
 ├── combate.js        # Main game loop, stepDebugFrame, hitboxes, Combo Breaker & tournaments
 ├── dev-lab.html      # Balance Lab, QA Auditor, Visual Hitbox Inspector, Frame Stepper & AI Brain X-Ray
 ├── manifest.json     # PWA manifest (fullscreen landscape mobile app)

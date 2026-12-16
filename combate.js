@@ -722,7 +722,8 @@
         const lostZeroBars = Boolean(p1 && p1.hp > ((p1.hpMax || barSize) - barSize * 0.02));
 
         let modeKey = gameState.selectedMode || "P1_VS_CPU";
-        if (isStory) modeKey = "HISTORIA";
+        if (gameState.onlineMode) modeKey = gameState.onlineMode;
+        else if (isStory) modeKey = "HISTORIA";
         else if (gameState.dragonBallMode) modeKey = "ESFERAS";
 
         gameState._profileRecorded = true;
@@ -763,6 +764,47 @@
                 } catch (err) {
                     // Ignora erro de callback UI
                 }
+            }
+        }
+
+        if (DA.cloud) {
+            try {
+                const p2 = gameState.enemy;
+                const p2St = (p2 && p2.stats) ? p2.stats : {};
+                const p2Id = (p2 && p2.personagem && p2.personagem.id) ||
+                    (gameState.p2Config && gameState.p2Config.personagem && gameState.p2Config.personagem.id) ||
+                    "vegeta_z";
+                const isStandalonePwa = typeof window !== "undefined" &&
+                    ((typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches) ||
+                    (typeof navigator !== "undefined" && Boolean(navigator.standalone)));
+                const isTouchMob = typeof DA.detectTouchDevice === "function" ? DA.detectTouchDevice() : false;
+                const diffLabel = gameState.onlineMode === "1v1_online"
+                    ? "online"
+                    : (usedDiff === 1 ? "facil" : (usedDiff === 3 ? "dificil" : "medio"));
+
+                if (typeof DA.cloud.logMatchAnalytics === "function") {
+                    DA.cloud.logMatchAnalytics({
+                        versao: (CONFIG && CONFIG.VERSAO) || "v17.2",
+                        modo: gameState.onlineMode || modeKey,
+                        dificuldade: diffLabel,
+                        arena_id: gameState.arenaId || "tenkaichi",
+                        hp_bars: barsCount,
+                        lutador_p1: charId,
+                        lutador_p2: p2Id,
+                        vencedor: playerWon ? "P1" : "P2",
+                        duracao_s: Number(Math.max(0, Number(gameState.matchTimeElapsed || 0)).toFixed(1)),
+                        dano_p1: Math.round(totalDmg || 0),
+                        dano_p2: Math.round(p2St.danoTotal || 0),
+                        defesas_perfeitas: Math.round((st.parries || 0) + (p2St.parries || 0)),
+                        escapes_combo: Math.round((st.comboBreakers || 0) + (p2St.comboBreakers || 0)),
+                        plataforma: (isStandalonePwa || isTouchMob) ? "mobile_pwa" : "desktop"
+                    });
+                }
+                if (typeof DA.cloud.isSignedIn === "function" && DA.cloud.isSignedIn() && typeof DA.cloud.syncProfile === "function") {
+                    DA.cloud.syncProfile(res && res.profile ? res.profile : null);
+                }
+            } catch (err) {
+                // Silencia qualquer erro na camada de nuvem opcional
             }
         }
         return res;
@@ -12648,6 +12690,9 @@
 
         fighter.ki = Math.max(0, fighter.ki - kiCost);
         fighter.comboBreakerCd = cd;
+        if (fighter.stats) {
+            fighter.stats.comboBreakers = (fighter.stats.comboBreakers || 0) + 1;
+        }
         fighter.hitstunTimer = 0;
         fighter.comboHitsTaken = 0;
         fighter.estado = ESTADOS.LIVRE;

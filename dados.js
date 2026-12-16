@@ -4405,7 +4405,7 @@
     ];
 
     const CONFIG = {
-        VERSAO: "v17.0",
+        VERSAO: "v17.2",
         // --- v16.2a: Barras de Vida Múltiplas + Timer Dinâmico ---
         hpBarsDefault: 2,         // 1 a 5 barras; timer = 60 + (hpBars - 1) * 30 s
         hpBarsLongModeDefault: 3, // 2v2 / Esferas do Dragão: 3 barras / 120 s
@@ -10896,6 +10896,7 @@
             bloqueios: 0,
             parries: 0,
             deflects: 0,
+            comboBreakers: 0,
             quebrasGuardaSofridas: 0,
             esquivasPerfeitas: 0,
             recuperacoesAereas: 0,
@@ -12513,8 +12514,8 @@
 
     const IDIOMAS = {
         "pt-BR": {
-            "app.title": "Dragon Arena 2D — v17.0",
-            "menu.badge": "TENKAICHI BUDOKAI • V17.0",
+            "app.title": "Dragon Arena 2D — v17.2",
+            "menu.badge": "TENKAICHI BUDOKAI • V17.2",
             "menu.subtitle": "Combate Aéreo de Alta Velocidade",
             "menu.pillar.story": "📖 Modo História",
             "menu.pillar.story.tag": "9 ABAS",
@@ -12959,11 +12960,32 @@
             "online.status.error": "Erro de conexão",
             "online.unavailable": "PeerJS indisponível (verifique conexão com a internet para jogar online).",
             "online.invalidCode": "Informe um código válido de 5 caracteres.",
-            "online.rematchPending": "Solicitando revanche ao parceiro..."
+            "online.rematchPending": "Solicitando revanche ao parceiro...",
+            "cloud.sectionTitle": "☁️ Nuvem Multi-Dispositivo (Opcional)",
+            "cloud.syncTitle": "Sincronização na Nuvem",
+            "cloud.guestBadge": "Modo Visitante (Offline)",
+            "cloud.connectedBadge": "☁️ Conectado",
+            "cloud.guestHint": "Modo Visitante Local Ativo — use o Código de Perfil acima ou configure suas chaves Supabase em dados.js para sincronizar automaticamente entre PC e celular.",
+            "cloud.emailPlaceholder": "Seu e-mail",
+            "cloud.passwordPlaceholder": "Sua senha (mín. 6 caracteres)",
+            "cloud.signInBtn": "Entrar",
+            "cloud.signUpBtn": "Criar Conta",
+            "cloud.signOutBtn": "🚪 Sair",
+            "cloud.syncNowBtn": "🔄 Sincronizar Agora",
+            "cloud.connectedAs": "Conectado como: {email}",
+            "cloud.lastSync": "Última sincronização: {time}",
+            "cloud.neverSynced": "Ainda não sincronizado",
+            "cloud.statusSyncing": "Sincronizando com a nuvem...",
+            "cloud.statusSynced": "Perfil sincronizado com sucesso!",
+            "cloud.statusSignedIn": "Login realizado com sucesso!",
+            "cloud.statusSignedUp": "Conta criada! Verifique seu e-mail se a confirmação estiver ativada.",
+            "cloud.statusSignedOut": "Sessão encerrada. Seu progresso local continua salvo.",
+            "cloud.errInvalidCreds": "Informe um e-mail válido e senha com pelo menos 6 caracteres.",
+            "cloud.errGeneric": "Não foi possível conectar à nuvem. Modo local mantido."
         },
         "en": {
-            "app.title": "Dragon Arena 2D — v17.0",
-            "menu.badge": "TENKAICHI BUDOKAI • V17.0",
+            "app.title": "Dragon Arena 2D — v17.2",
+            "menu.badge": "TENKAICHI BUDOKAI • V17.2",
             "menu.subtitle": "High-Speed Aerial Anime Arena Fighter",
             "menu.pillar.story": "📖 Story Mode",
             "menu.pillar.story.tag": "9 TABS",
@@ -13408,7 +13430,28 @@
             "online.status.error": "Connection error",
             "online.unavailable": "PeerJS unavailable (check internet connection to play online).",
             "online.invalidCode": "Enter a valid 5-character room code.",
-            "online.rematchPending": "Requesting rematch from partner..."
+            "online.rematchPending": "Requesting rematch from partner...",
+            "cloud.sectionTitle": "☁️ Cross-Device Cloud (Optional)",
+            "cloud.syncTitle": "Cloud Sync",
+            "cloud.guestBadge": "Guest Mode (Offline)",
+            "cloud.connectedBadge": "☁️ Connected",
+            "cloud.guestHint": "Local Guest Mode Active — use the Profile Code above or configure your Supabase keys in dados.js to auto-sync between PC and mobile.",
+            "cloud.emailPlaceholder": "Your email",
+            "cloud.passwordPlaceholder": "Your password (min. 6 chars)",
+            "cloud.signInBtn": "Sign In",
+            "cloud.signUpBtn": "Create Account",
+            "cloud.signOutBtn": "🚪 Sign Out",
+            "cloud.syncNowBtn": "🔄 Sync Now",
+            "cloud.connectedAs": "Signed in as: {email}",
+            "cloud.lastSync": "Last sync: {time}",
+            "cloud.neverSynced": "Not synced yet",
+            "cloud.statusSyncing": "Syncing with cloud...",
+            "cloud.statusSynced": "Profile synced successfully!",
+            "cloud.statusSignedIn": "Signed in successfully!",
+            "cloud.statusSignedUp": "Account created! Check your email if confirmation is enabled.",
+            "cloud.statusSignedOut": "Signed out. Your local progress remains safely saved.",
+            "cloud.errInvalidCreds": "Enter a valid email and password with at least 6 characters.",
+            "cloud.errGeneric": "Could not reach the cloud. Local mode preserved."
         }
     };
 
@@ -13929,12 +13972,47 @@
         }
     }
 
+    const CLOUD_CONFIG_STORAGE_KEY = "da_cloud_cfg_v1";
+    const baseCloudCfg = (typeof window !== "undefined" && window.DA_CLOUD_CONFIG && typeof window.DA_CLOUD_CONFIG === "object")
+        ? window.DA_CLOUD_CONFIG
+        : { url: "", anonKey: "", telemetryEnabled: true };
+    const resolvedCloudCfg = {
+        url: typeof baseCloudCfg.url === "string" ? baseCloudCfg.url.trim() : "",
+        anonKey: typeof baseCloudCfg.anonKey === "string" ? baseCloudCfg.anonKey.trim() : "",
+        telemetryEnabled: baseCloudCfg.telemetryEnabled !== false
+    };
+    try {
+        if (typeof window !== "undefined" && window.localStorage) {
+            const rawCloudCfg = window.localStorage.getItem(CLOUD_CONFIG_STORAGE_KEY);
+            if (rawCloudCfg) {
+                const parsedCloud = JSON.parse(rawCloudCfg);
+                if (parsedCloud && typeof parsedCloud === "object") {
+                    if (typeof parsedCloud.url === "string" && parsedCloud.url.trim()) {
+                        resolvedCloudCfg.url = parsedCloud.url.trim();
+                    }
+                    if (typeof parsedCloud.anonKey === "string" && parsedCloud.anonKey.trim()) {
+                        resolvedCloudCfg.anonKey = parsedCloud.anonKey.trim();
+                    }
+                    if (typeof parsedCloud.telemetryEnabled === "boolean") {
+                        resolvedCloudCfg.telemetryEnabled = parsedCloud.telemetryEnabled;
+                    }
+                }
+            }
+        }
+    } catch (err) {
+        // Ignora indisponibilidade de localStorage
+    }
+    if (typeof window !== "undefined") {
+        window.DA_CLOUD_CONFIG = resolvedCloudCfg;
+    }
+
     loadCareerProfile();
 
     // ==========================================
     // 6. EXPOSIÇÃO NO NAMESPACE GLOBAL
     // ==========================================
     Object.assign(DA, {
+        CLOUD_CONFIG_STORAGE_KEY,
         ESTADOS,
         ESTADO_LABEL,
         HABILIDADES,
