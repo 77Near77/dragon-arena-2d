@@ -4093,6 +4093,17 @@
         }
         applyStoryEpisodeRulesToMatch();
         initMatchCountdown();
+        if (controlsPanel && controlsPanel.classList) {
+            controlsPanel.classList.add("hidden");
+            controlsPanel.classList.remove("manual-open");
+        }
+        if (controlsToggleHint && controlsToggleHint.classList) {
+            const hasTouchDevice = Boolean(
+                (typeof window !== "undefined" && (("ontouchstart" in window) || ((navigator.maxTouchPoints || 0) > 0))) ||
+                (typeof DA.isTouchControlsActive === "function" && DA.isTouchControlsActive())
+            );
+            controlsToggleHint.classList.toggle("visible", !hasTouchDevice);
+        }
         recordHpSnapshot();
         if (gameState.screen === "LUTANDO") {
             const sceneBgm = (gameState.storySceneId && DA.STORY_SCENES && DA.STORY_SCENES[gameState.storySceneId] && DA.STORY_SCENES[gameState.storySceneId].trackBgm)
@@ -6859,6 +6870,7 @@
             if (e.code === "F1") e.preventDefault();
             if (!e.repeat && controlsPanel && controlsToggleHint) {
                 const isHidden = controlsPanel.classList.toggle("hidden");
+                controlsPanel.classList.toggle("manual-open", !isHidden);
                 controlsToggleHint.classList.toggle("visible", isHidden);
             }
             return;
@@ -7274,9 +7286,42 @@
         if (!els || !els.overlay) return;
 
         const touchEnabled = typeof DA.isTouchControlsActive === "function" ? DA.isTouchControlsActive() : false;
+        const isTouchDevice = Boolean(
+            (typeof window !== "undefined" && (("ontouchstart" in window) || ((navigator.maxTouchPoints || 0) > 0))) ||
+            touchEnabled
+        );
         const p = getHumanFighterBySlot(1);
         const dialoguePaused = Boolean(gameState.story && gameState.story.active && gameState.story.dialogueActive);
         const shenlongActive = Boolean(gameState.dragonBallMode && gameState.shenlongSequence && gameState.shenlongSequence.active);
+
+        if (typeof document !== "undefined" && typeof document.getElementById === "function") {
+            const storyTouchBar = document.getElementById("storyTouchHintBar");
+            const countdownTouchBar = document.getElementById("countdownTouchBar");
+            const showStoryTouch = Boolean(
+                isTouchDevice &&
+                gameState.screen === "LUTANDO" &&
+                !gameState.paused &&
+                !gameState.matchOver &&
+                dialoguePaused
+            );
+            const showCountdownTouch = Boolean(
+                isTouchDevice &&
+                gameState.screen === "LUTANDO" &&
+                !gameState.paused &&
+                !gameState.matchOver &&
+                !dialoguePaused &&
+                gameState.countdown &&
+                gameState.countdown.active &&
+                !isOnlineGuestCombat()
+            );
+            if (storyTouchBar && storyTouchBar.classList) {
+                storyTouchBar.classList.toggle("active", showStoryTouch);
+            }
+            if (countdownTouchBar && countdownTouchBar.classList) {
+                countdownTouchBar.classList.toggle("active", showCountdownTouch);
+            }
+        }
+
         const shouldShow = Boolean(
             touchEnabled &&
             gameState.screen === "LUTANDO" &&
@@ -7310,14 +7355,17 @@
         const ctrl = inputControllers[1];
         const cfgO = getSkillOConfig(p);
         const activeFighters = typeof getActiveFighters === "function" ? getActiveFighters() : [p];
-        const fusions = typeof DA.getAvailableFusions === "function" ? DA.getAvailableFusions(p) : [];
+        const enemiesList = typeof getEnemiesOf === "function" ? getEnemiesOf(p) : [];
         const showQ = Boolean(
             activeFighters.length >= 3 ||
+            enemiesList.length >= 2 ||
             (gameState.team2v2 && gameState.team2v2.active) ||
-            (Array.isArray(fusions) && fusions.length > 0)
+            gameState.selectedMode === "MODO_2V2" ||
+            gameState.onlineMode === "2v2_coop_online"
         );
         if (els.buttons.q && els.buttons.q.el) {
             els.buttons.q.el.style.display = showQ ? "flex" : "none";
+            els.buttons.q.el.hidden = !showQ;
         }
 
         // Progresso circular de carga para U, I, L e O
@@ -17084,6 +17132,7 @@
                 if (typeof DA.playSfx === "function") DA.playSfx("countdown_go");
                 if (typeof DA.playAnnouncer === "function") DA.playAnnouncer("fight");
                 spawnBanner(daT("combat.fight"), "#fde047");
+                notifyUIChange();
             }
             updateEffects(dt);
             safeUpdateCamera(dt);
@@ -18142,6 +18191,7 @@
         startStoryEpisode,
         advanceStoryDialogue,
         skipStoryDialogue,
+        skipMatchCountdown,
         returnToMenu,
         returnToSelection,
         togglePause,

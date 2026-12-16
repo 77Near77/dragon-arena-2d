@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "dragon-arena-";
-const CACHE_NAME = "dragon-arena-v17.2";
+const CACHE_NAME = "dragon-arena-v17.0c";
 const ASSETS = [
     "./",
     "./index.html",

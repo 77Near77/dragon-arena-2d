@@ -1559,10 +1559,39 @@
             pointer-events: auto;
         }
 
+        #controlsPanel.manual-open:not(.hidden) {
+            display: block;
+            pointer-events: auto;
+            z-index: 60;
+        }
+
         #controlsPanel.hidden {
+            display: none !important;
             opacity: 0;
             transform: translateY(14px);
             pointer-events: none;
+        }
+
+        .controls-panel-close-btn {
+            min-height: 34px;
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: 1.5px solid #f87171;
+            background: rgba(220, 38, 38, 0.28);
+            color: #fecaca;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: background 0.14s ease, border-color 0.14s ease;
+        }
+
+        .controls-panel-close-btn:hover {
+            background: rgba(220, 38, 38, 0.45);
+            border-color: #fca5a5;
+            color: #ffffff;
         }
 
         #controlsPanel .panel-header {
@@ -3120,7 +3149,7 @@
             display: none;
             align-items: center;
             justify-content: center;
-            padding: 18px;
+            padding: max(20px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
             z-index: 65;
         }
 
@@ -3130,15 +3159,18 @@
 
         .controls-modal-card {
             width: min(940px, 96vw);
-            max-height: 92vh;
+            max-height: 90dvh;
             display: flex;
             flex-direction: column;
             gap: 12px;
             background: rgba(8, 14, 30, 0.96);
             border: 1.5px solid rgba(56, 189, 248, 0.58);
             border-radius: 16px;
-            padding: 18px 20px;
+            padding: 22px 20px 18px;
             box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
         }
 
         .controls-modal-header {
@@ -3367,8 +3399,31 @@
 
         body.da-touch-fighting #controlsPanel.in-fight,
         body.da-touch-fighting #controlsToggleHint.in-fight,
-        body.da-touch-fighting #skillDock.in-fight {
+        body.da-touch-fighting #skillDock.in-fight,
+        body.da-touch-fighting #simSpeedControl,
+        body.da-is-touch #controlsToggleHint,
+        body.da-is-touch #skillDock,
+        body.da-is-touch #simSpeedControl,
+        body.da-touch-ui #controlsToggleHint,
+        body.da-touch-ui #skillDock,
+        body.da-touch-ui #simSpeedControl {
             display: none !important;
+        }
+
+        body.da-is-touch #controlsPanel:not(.manual-open),
+        body.da-touch-ui #controlsPanel:not(.manual-open) {
+            display: none !important;
+        }
+
+        body.da-is-touch #controlsPanel.manual-open:not(.hidden),
+        body.da-touch-ui #controlsPanel.manual-open:not(.hidden) {
+            left: 50%;
+            bottom: 50%;
+            transform: translate(-50%, 50%);
+            width: min(560px, 92vw);
+            max-height: 82dvh;
+            overflow-y: auto;
+            z-index: 62;
         }
 
         body.da-touch-fighting #audioMuteFab {
@@ -3832,9 +3887,15 @@
         }
 
         @media (max-height: 620px) {
+            #controlsModal {
+                align-items: flex-start;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+            }
             .controls-modal-card {
                 overflow-y: auto;
                 touch-action: pan-y;
+                padding-top: 22px;
             }
         }
 
@@ -3842,8 +3903,53 @@
            v16.2b: MENU 4 PILARES, TOUCH UX, GAVETA DE REGRAS, TREINO, PLACAR & CARD
            ========================================== */
         body.da-touch-ui .menu-footer-hint,
-        body.da-touch-ui .da-kb-only {
+        body.da-touch-ui .da-kb-only,
+        body.da-is-touch .menu-footer-hint,
+        body.da-is-touch .da-kb-only {
             display: none !important;
+        }
+
+        /* Barras táteis para Diálogos do Modo História e Contagem 3-2-1 */
+        .touch-prompt-bar {
+            position: fixed;
+            left: 50%;
+            bottom: max(18px, env(safe-area-inset-bottom));
+            transform: translateX(-50%);
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            width: min(560px, 92vw);
+            background: rgba(6, 11, 24, 0.94);
+            border: 1.5px solid rgba(125, 211, 252, 0.58);
+            border-radius: 999px;
+            padding: 8px 14px;
+            color: #e0f2fe;
+            font-size: 13px;
+            font-weight: 800;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+            z-index: 28;
+            cursor: pointer;
+            pointer-events: auto;
+            touch-action: manipulation;
+        }
+
+        .touch-prompt-bar.active {
+            display: flex;
+        }
+
+        .touch-skip-btn {
+            flex: 0 0 auto;
+            padding: 6px 14px;
+            border-radius: 999px;
+            border: 1.5px solid rgba(250, 204, 21, 0.7);
+            background: rgba(245, 158, 11, 0.25);
+            color: #fef08a;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 900;
+            cursor: pointer;
+            white-space: nowrap;
         }
 
         body.da-screen-selecao #audioMuteFab {
@@ -4735,7 +4841,7 @@
 
         .profile-kpi-grid {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(154px, 1fr));
             gap: 8px;
         }
 
@@ -4749,18 +4855,25 @@
             background: rgba(30, 41, 59, 0.72);
             border: 1px solid rgba(148, 163, 184, 0.24);
             border-radius: 9px;
-            padding: 8px 10px;
+            padding: 9px 11px;
+            min-width: 0;
             display: flex;
             flex-direction: column;
-            gap: 2px;
+            gap: 4px;
         }
 
         .profile-kpi-label {
-            font-size: 10px;
+            font-size: 9.5px;
+            line-height: 1.25;
             text-transform: uppercase;
-            letter-spacing: 0.4px;
+            letter-spacing: 0.35px;
             color: #94a3b8;
             font-weight: 700;
+            overflow-wrap: break-word;
+        }
+
+        #profileModal .da-modal-scroll {
+            padding-bottom: max(36px, calc(22px + env(safe-area-inset-bottom)));
         }
 
         .profile-kpi-value {
@@ -5323,7 +5436,6 @@
         </div>
 
         <div class="menu-utility-bar">
-            <button id="menuOnlineBtn" class="utility-btn online-util-btn" type="button" data-i18n="menu.onlineBtn">🌐 Jogar Online</button>
             <button id="menuStatsBtn" class="utility-btn" type="button" data-i18n="menu.util.stats">📊 Meu Perfil &amp; Estatísticas</button>
             <button id="menuControlsBtn" class="utility-btn" type="button" data-i18n="menu.util.controls">⌨️ Controles</button>
             <button id="menuAudioBtn" class="utility-btn" type="button" data-i18n="menu.util.audio">🔊 Áudio &amp; Música</button>
@@ -5331,7 +5443,6 @@
             <button id="menuLangBtn" class="utility-btn lang-toggle-btn" type="button" title="Alternar Idioma / Switch Language">🇧🇷 PT-BR</button>
         </div>
 
-        <div class="touch-active-badge" id="menuTouchBadge" data-i18n="menu.touchBadge">📱 Modo Touch Ativo</div>
         <div class="menu-footer-hint" data-i18n="menu.footerHint">
             Use W/A/S/D ou Setas + Enter ou clique na opção
         </div>
@@ -5410,7 +5521,6 @@
             <div id="p1Panel" class="fighter-preview-panel active-slot">
                 <div class="slot-header">
                     <span id="p1SlotTag" class="slot-tag p1">P1 • JOGADOR</span>
-                    <button id="editP1Btn" class="slot-edit-btn">Editar P1</button>
                 </div>
                 <div class="preview-canvas-wrap">
                     <canvas id="p1PreviewCanvas" width="240" height="158"></canvas>
@@ -5457,7 +5567,6 @@
             <div id="p2Panel" class="fighter-preview-panel">
                 <div class="slot-header">
                     <span id="p2SlotTag" class="slot-tag p2">P2 • CPU</span>
-                    <button id="editP2Btn" class="slot-edit-btn">Editar P2</button>
                 </div>
                 <div id="p2NormalContent" style="display:flex;flex-direction:column;gap:8px;flex:1;">
                     <div class="preview-canvas-wrap">
@@ -6014,7 +6123,7 @@
             <div class="controls-modal-footer">
                 <button id="controlsResetBtn" class="story-save-btn danger" type="button">Restaurar Padrão</button>
                 <div style="display:flex;align-items:center;gap:10px;">
-                    <span style="font-size:11px;color:#94a3b8;">Esc fecha o painel</span>
+                    <span class="da-kb-only" style="font-size:11px;color:#94a3b8;">Esc fecha o painel</span>
                     <button id="controlsSaveCloseBtn" class="modal-btn primary" type="button">Salvar e Fechar</button>
                 </div>
             </div>
@@ -6022,9 +6131,9 @@
     </div>
 
     <!-- Legenda de controles (ocultável com H e visível só durante a luta) -->
-    <div id="controlsPanel">
+    <div id="controlsPanel" class="hidden">
         <div class="panel-header">
-            Dragon Arena 2D — v16.4
+            Dragon Arena 2D — v17.0
             <span id="controlsPanelToggleLabel">[H] / [F1] Ocultar</span>
         </div>
         <div id="controlsRowsDefault"></div>
@@ -6034,7 +6143,10 @@
         </div>
         <div class="panel-actions-bar">
             <span style="font-size:10px;color:#94a3b8;">Teclas customizáveis (60%/TKL/100%)</span>
-            <button id="panelControlsBtn" class="controls-open-btn compact" type="button">⌨️ Configurar Controles (P1 / P2)</button>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <button id="panelControlsBtn" class="controls-open-btn compact" type="button">⌨️ Configurar Controles (P1 / P2)</button>
+                <button id="controlsPanelCloseBtn" class="controls-panel-close-btn" type="button">✕ FECHAR</button>
+            </div>
         </div>
     </div>
     <div id="controlsToggleHint">Pressione <kbd>H</kbd> / <kbd>F1</kbd> para ver os controles</div>
@@ -6163,6 +6275,14 @@
         <div id="trainingObjList" class="training-obj-list"></div>
     </div>
     <div id="smartHintToast" aria-live="polite"></div>
+    <div id="storyTouchHintBar" class="touch-prompt-bar" role="button" tabindex="0">
+        <span id="storyTouchHintText">👆 Toque para continuar</span>
+        <button id="storyTouchSkipBtn" class="touch-skip-btn" type="button">⏭️ Pular</button>
+    </div>
+    <div id="countdownTouchBar" class="touch-prompt-bar" role="button" tabindex="0">
+        <span id="countdownTouchText">👆 Toque para continuar</span>
+        <button id="countdownTouchSkipBtn" class="touch-skip-btn" type="button">⏭️ Pular</button>
+    </div>
 
     <!-- Modal Hub de Batalha (1v1 / 2v2 / Esferas 2.0) -->
     <div id="battleModeModal" class="da-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="battleModeModalTitle">
@@ -6858,7 +6978,6 @@
             const menuInputStatus = document.getElementById("menuInputStatus");
             const selectInputStatus = document.getElementById("selectInputStatus");
             const p2NormalContent = document.getElementById("p2NormalContent");
-            const editP2Btn = document.getElementById("editP2Btn");
             const tournamentSidePanel = document.getElementById("tournamentSidePanel");
             const tournamentPreviewList = document.getElementById("tournamentPreviewList");
             const tSubButtons = Array.from(document.querySelectorAll(".t-sub-btn"));
@@ -6883,9 +7002,15 @@
             const menuControlsBtn = document.getElementById("menuControlsBtn");
             const menuStatsBtn = document.getElementById("menuStatsBtn");
             const menuAudioBtn = document.getElementById("menuAudioBtn");
-            const menuOnlineBtn = document.getElementById("menuOnlineBtn");
             const menuBattleOnlineBtn = document.getElementById("menuBattleOnlineBtn");
             const menuSpectatorBtn = document.getElementById("menuSpectatorBtn");
+            const controlsPanelCloseBtn = document.getElementById("controlsPanelCloseBtn");
+            const storyTouchHintBar = document.getElementById("storyTouchHintBar");
+            const storyTouchHintText = document.getElementById("storyTouchHintText");
+            const storyTouchSkipBtn = document.getElementById("storyTouchSkipBtn");
+            const countdownTouchBar = document.getElementById("countdownTouchBar");
+            const countdownTouchText = document.getElementById("countdownTouchText");
+            const countdownTouchSkipBtn = document.getElementById("countdownTouchSkipBtn");
             const selectControlsBtn = document.getElementById("selectControlsBtn");
             const openRulesDrawerBtn = document.getElementById("openRulesDrawerBtn");
             const rulesSummaryBadge = document.getElementById("rulesSummaryBadge");
@@ -7565,7 +7690,15 @@
                 const isTouchUi = isTouchCapableDevice();
                 if (document.body && document.body.classList) {
                     document.body.classList.toggle("da-touch-ui", isTouchUi);
+                    document.body.classList.toggle("da-is-touch", isTouchUi);
                 }
+                const langNow = typeof DA.getLanguage === "function" ? DA.getLanguage() : "pt-BR";
+                const tapTxt = langNow === "en" ? "👆 Tap to continue" : "👆 Toque para continuar";
+                const skipTxt = langNow === "en" ? "⏭️ Skip" : "⏭️ Pular";
+                if (storyTouchHintText) storyTouchHintText.textContent = tapTxt;
+                if (countdownTouchText) countdownTouchText.textContent = tapTxt;
+                if (storyTouchSkipBtn) storyTouchSkipBtn.textContent = skipTxt;
+                if (countdownTouchSkipBtn) countdownTouchSkipBtn.textContent = skipTxt;
 
                 const gp = gameState.gamepadStatus || { count: 0, p1Index: -1, p2Index: -1 };
                 const gpCount = gp.count || 0;
@@ -7743,8 +7876,21 @@
             if (panelControlsBtn) panelControlsBtn.addEventListener("click", openControlsModal);
             if (controlsToggleHint && controlsPanel) {
                 controlsToggleHint.addEventListener("click", () => {
+                    if (isTouchCapableDevice()) return;
                     const isHidden = controlsPanel.classList.toggle("hidden");
+                    controlsPanel.classList.toggle("manual-open", !isHidden);
                     controlsToggleHint.classList.toggle("visible", isHidden);
+                });
+            }
+            if (controlsPanelCloseBtn && controlsPanel) {
+                controlsPanelCloseBtn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    controlsPanel.classList.add("hidden");
+                    controlsPanel.classList.remove("manual-open");
+                    if (controlsToggleHint && !isTouchCapableDevice()) {
+                        controlsToggleHint.classList.add("visible");
+                    }
+                    playUiSfx("ui_move");
                 });
             }
 
@@ -8016,7 +8162,6 @@
                 }
 
                 if (p2NormalContent) p2NormalContent.style.display = isTorneio ? "none" : "flex";
-                if (editP2Btn) editP2Btn.style.display = isTorneio ? "none" : "inline-block";
                 if (tournamentSidePanel) tournamentSidePanel.classList.toggle("active", isTorneio);
                 if (tournamentSeedingGroup) tournamentSeedingGroup.style.display = (isTorneio && tFormat !== "JOGOS_CELL") ? "flex" : "none";
                 if (tournamentGauntletGroup) tournamentGauntletGroup.style.display = (isTorneio && tFormat === "JOGOS_CELL") ? "flex" : "none";
@@ -9108,10 +9253,19 @@
                 const inFight = screen === "LUTANDO";
                 const isStoryActive = Boolean(gameState.story && gameState.story.active);
                 const isDialogueActive = Boolean(isStoryActive && gameState.story.dialogueActive);
+                const isTouchDev = isTouchCapableDevice();
                 const isP2Local = gameState.selectedMode === "P1_VS_P2" ||
                     (gameState.selectedMode === "MODO_2V2" && gameState.team2v2 && gameState.team2v2.subMode === "COOP_P1_P2_VS_CPU");
-                controlsPanel.classList.toggle("in-fight", inFight && !isDialogueActive);
-                controlsToggleHint.classList.toggle("in-fight", inFight && !isDialogueActive);
+                if (syncUI._prevScreen !== screen && screen === "LUTANDO") {
+                    controlsPanel.classList.add("hidden");
+                    controlsPanel.classList.remove("manual-open");
+                }
+                syncUI._prevScreen = screen;
+
+                const manualOpen = controlsPanel.classList.contains("manual-open") && !controlsPanel.classList.contains("hidden");
+                controlsPanel.classList.toggle("in-fight", (inFight && !isDialogueActive && !isTouchDev) || manualOpen);
+                controlsToggleHint.classList.toggle("in-fight", inFight && !isDialogueActive && !isTouchDev);
+                controlsToggleHint.classList.toggle("visible", inFight && !isDialogueActive && !isTouchDev && controlsPanel.classList.contains("hidden"));
                 if (controlsRowsDefault) controlsRowsDefault.style.display = isP2Local ? "none" : "block";
                 if (controlsRowsP2) controlsRowsP2.style.display = isP2Local ? "block" : "none";
                 if (pauseSelectBtn) {
@@ -9120,7 +9274,7 @@
                         : (isStoryActive ? daT("pause.storyMap") : daT("pause.select"));
                 }
                 if (pauseSubHint) {
-                    if (isTouchCapableDevice()) {
+                    if (isTouchDev) {
                         pauseSubHint.textContent = daT("pause.subTouch");
                     } else {
                         pauseSubHint.textContent = isP2Local
@@ -9129,7 +9283,7 @@
                     }
                 }
                 if (skillDock) {
-                    skillDock.classList.toggle("in-fight", inFight && !gameState.paused && !showKO && !isDialogueActive);
+                    skillDock.classList.toggle("in-fight", inFight && !gameState.paused && !showKO && !isDialogueActive && !isTouchDev);
                 }
                 if (typeof syncOrientationNotice === "function") {
                     syncOrientationNotice();
@@ -9141,7 +9295,7 @@
                 const isCpuSim = typeof DA.isAnyCpuVsCpuActive === "function"
                     ? DA.isAnyCpuVsCpuActive()
                     : (gameState.selectedMode === "CPU_VS_CPU");
-                const showSimSpeed = inFight && isCpuSim;
+                const showSimSpeed = inFight && isCpuSim && !isTouchDev;
                 simSpeedControl.classList.toggle("active", showSimSpeed);
                 const curSimSpeed = [1, 2, 4].includes(gameState.simSpeed) ? gameState.simSpeed : 1;
                 simSpeedButtons.forEach((btn) => {
@@ -9723,22 +9877,6 @@
             });
 
             // Eventos da Tela de Seleção
-            document.getElementById("editP1Btn").addEventListener("click", () => {
-                activeEditSlot = 1;
-                if (gameState.selectedMode === "MODO_2V2" && !activeTeamSubSlot.startsWith("1")) {
-                    activeTeamSubSlot = "1A";
-                }
-                playUiSfx("ui_move");
-                refreshSelectionPanel();
-            });
-            document.getElementById("editP2Btn").addEventListener("click", () => {
-                activeEditSlot = 2;
-                if (gameState.selectedMode === "MODO_2V2" && !activeTeamSubSlot.startsWith("2")) {
-                    activeTeamSubSlot = "2A";
-                }
-                playUiSfx("ui_move");
-                refreshSelectionPanel();
-            });
             team2v2SlotButtons.forEach((btn) => {
                 btn.addEventListener("click", (ev) => {
                     ev.stopPropagation();
@@ -10296,6 +10434,44 @@
                         if (typeof DA.advanceStoryDialogue === "function") {
                             DA.advanceStoryDialogue();
                         }
+                    } else if (isTouchCapableDevice() && gameState.screen === "LUTANDO" && !gameState.paused &&
+                        gameState.countdown && gameState.countdown.active &&
+                        !(DA.net && DA.net.status === "connected" && DA.net.role === "guest" && gameState.onlineMode)) {
+                        if (typeof DA.skipMatchCountdown === "function") {
+                            DA.skipMatchCountdown();
+                        }
+                    }
+                });
+            }
+            if (storyTouchHintBar) {
+                storyTouchHintBar.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    if (typeof DA.advanceStoryDialogue === "function") {
+                        DA.advanceStoryDialogue();
+                    }
+                });
+            }
+            if (storyTouchSkipBtn) {
+                storyTouchSkipBtn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    if (typeof DA.skipStoryDialogue === "function") {
+                        DA.skipStoryDialogue();
+                    }
+                });
+            }
+            if (countdownTouchBar) {
+                countdownTouchBar.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    if (typeof DA.skipMatchCountdown === "function") {
+                        DA.skipMatchCountdown();
+                    }
+                });
+            }
+            if (countdownTouchSkipBtn) {
+                countdownTouchSkipBtn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    if (typeof DA.skipMatchCountdown === "function") {
+                        DA.skipMatchCountdown();
                     }
                 });
             }
@@ -11308,13 +11484,6 @@
                 if (onlineLobbyModal) onlineLobbyModal.classList.remove("active");
             }
 
-            if (menuOnlineBtn) {
-                menuOnlineBtn.addEventListener("click", (ev) => {
-                    ev.stopPropagation();
-                    playUiSfx("ui_confirm");
-                    openOnlineLobbyModal(false);
-                });
-            }
             if (menuBattleOnlineBtn) {
                 menuBattleOnlineBtn.addEventListener("click", (ev) => {
                     ev.stopPropagation();
