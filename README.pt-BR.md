@@ -133,6 +133,14 @@ O jogo possui **3 predefinições de teclado** (`SOLO_CLASSICO`, `COMPACTO_TKL` 
 
 ---
 
+## 📖 Documentação Aberta de Game Design (GDD & Estudo de Balanceamento)
+
+Para ajudar outros desenvolvedores independentes, estudantes e modders a entenderem como o **Dragon Arena 2D** foi projetado e equilibrado do zero, o **Game Design Document (GDD)** completo está aberto para consulta:
+
+- 🧠 **[Caderno Interativo do GDD (NotebookLM)](https://notebook.google.com/notebook/0d5e9e3a-90aa-443d-be17-917de7d1c7e5)** — Explore as fórmulas de combate, a matriz de 13 raças × 5 classes, ergonomia mobile PWA e o relatório de balanceamento de `20.400` partidas (`v13.0 → v13.1`).
+- 🛠️ **[Guia de Modding & Conversão Total](MODDING_GUIDE.pt-BR.md)** — Manual técnico passo a passo para expandir o motor `window.DA`.
+
+---
 ## 🧩 Arquitetura Modular (`window.DA`) & Como Criar Variações
 
 Para funcionar tanto em **`file://`** (sem bloqueios de CORS de ES Modules) quanto em **GitHub Pages / PWA**, todo o motor usa scripts clássicos IIFE conectados por um único namespace compartilhado: `window.DA`.
